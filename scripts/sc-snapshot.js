@@ -11,6 +11,10 @@ const OUT = process.env.SC_SNAPSHOT_FILE || path.join(ROOT, 'data', 'sc-snapshot
 const SITE = process.env.SC_SITE || 'https://blogsmithai.blogspot.com/';
 const SITEMAP = SITE + 'sitemap.xml';
 const DAYS = Number(process.argv[2] || 3);
+// Optional explicit end date (YYYY-MM-DD). The daily run leaves it unset and stops at
+// yesterday, which is the newest day Search Console has data for. The 19 December
+// report run passes the 19th so the capture reaches the day of the report.
+const END = process.argv[3] || null;
 
 function envValue(key) {
   const p = '/downloads/blogsmith-env.txt';
@@ -47,6 +51,15 @@ function isoDay(offset) {
   return d.toISOString().slice(0, 10);
 }
 
+function windowBounds() {
+  if (END) {
+    const end = new Date(END + 'T00:00:00Z');
+    const start = new Date(end.getTime() - (DAYS - 1) * 86400000);
+    return [start.toISOString().slice(0, 10), END];
+  }
+  return [isoDay(DAYS), isoDay(1)];
+}
+
 async function post(token, url, body) {
   const r = await fetch(url, {
     method: 'POST',
@@ -66,15 +79,18 @@ async function get(token, url) {
 (async () => {
   const capturedAt = new Date().toISOString();
   const token = await accessToken();
+  const grantOk = Boolean(token);
   const rows = [];
+  rows.push({ kind: 'grantHealth', capturedAt, refreshGrantOk: grantOk });
   const enc = encodeURIComponent(SITE);
 
   // 1. Search analytics, both data states for the same window.
   for (const state of ['all', 'final']) {
+    const [startDate, endDate] = windowBounds();
     const res = await post(token, `https://www.googleapis.com/webmasters/v3/sites/${enc}/searchAnalytics/query`, {
-      startDate: isoDay(DAYS), endDate: isoDay(1), dimensions: ['date', 'query', 'page'], dataState: state, rowLimit: 250,
+      startDate, endDate, dimensions: ['date', 'query', 'page'], dataState: state, rowLimit: 250,
     });
-    rows.push({ kind: 'searchAnalytics', dataState: state, capturedAt, window: [isoDay(DAYS), isoDay(1)], status: res.status, rows: (res.json && res.json.rows) || [], error: res.json && res.json.error ? res.json.error.message : undefined });
+    rows.push({ kind: 'searchAnalytics', dataState: state, capturedAt, window: [startDate, endDate], status: res.status, rows: (res.json && res.json.rows) || [], error: res.json && res.json.error ? res.json.error.message : undefined });
   }
 
   // 2. Sitemaps.
