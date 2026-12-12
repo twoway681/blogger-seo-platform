@@ -7,3 +7,5 @@ public/bundle.js
 *.log
 client/dev-harness.html
 .vercel
+data/sc-snapshots.jsonl
+.rt
