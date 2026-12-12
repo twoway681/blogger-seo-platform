@@ -66,8 +66,9 @@ test('lint endpoint returns issues and stats', async () => {
   try {
     const start = await fetch(`${base}/auth/google`, { redirect: 'manual' });
     const cb = new URL(start.headers.get('location'));
-    const cbRes = await fetch(`${base}${cb.pathname}${cb.search}`, { redirect: 'manual' });
-    const cookie = cbRes.headers.get('set-cookie').split(';')[0];
+    const ostate = ((start.headers.getSetCookie && start.headers.getSetCookie()) || []).map((s) => s.split(';')[0]).filter((s) => s.startsWith('ostate=')).join('; ');
+    const cbRes = await fetch(`${base}${cb.pathname}${cb.search}`, { redirect: 'manual', headers: ostate ? { Cookie: ostate } : {} });
+    const cookie = ((cbRes.headers.getSetCookie && cbRes.headers.getSetCookie()) || []).map((s) => s.split(';')[0]).filter((s) => s.startsWith('sid=')).join('; ') || cookie;
     const res = await fetch(`${base}/api/seo/lint`, {
       method: 'POST',
       headers: { Cookie: cookie, 'Content-Type': 'application/json' },

@@ -20,6 +20,16 @@ async function call(method, p, { body, form, redirect = 'manual' } = {}) {
   if (form) { payload = form; }
   else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
   const res = await fetch(`${base}${p}`, { method, headers, body: payload, redirect });
+  const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  if (setCookies.length) {
+    const kept = new Map((cookie ? cookie.split('; ') : []).map((c) => [c.split('=')[0], c]));
+    for (const sc of setCookies) {
+      const kv = sc.split(';')[0];
+      const name = kv.split('=')[0];
+      if (kv.endsWith('=')) kept.delete(name); else kept.set(name, kv);
+    }
+    cookie = [...kept.values()].join('; ');
+  }
   return res;
 }
 async function json(res) { return res.json(); }
@@ -37,7 +47,7 @@ test('fake OAuth flow signs in and returns a session', async () => {
   const cb = new URL(start.headers.get('location'));
   const cbRes = await call('GET', cb.pathname + cb.search);
   assert.equal(cbRes.status, 302);
-  cookie = cbRes.headers.get('set-cookie').split(';')[0];
+  cookie = ((cbRes.headers.getSetCookie && cbRes.headers.getSetCookie()) || []).map((s) => s.split(';')[0]).filter((s) => s.startsWith('sid=')).join('; ') || cookie;
   assert.ok(cookie.startsWith('sid='));
   const me = await json(await call('GET', '/api/me'));
   assert.equal(me.provider, 'fake');

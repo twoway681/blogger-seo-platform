@@ -70,7 +70,7 @@ function renderLogin() {
         <div class="feat"><span class="tick">&#10003;</span>One-click publishing, scheduling and social repurposing</div>
       </div>
       <button class="btn-primary" id="connect">Connect Google Blogger</button>
-      <p class="fine">Made for blogs on Blogger. Without Google credentials configured, Blogsmith runs in demo mode with a simulated Blogger - no real blog is touched.</p>
+      <p class="fine">Made for blogs on Blogger.</p>
     </div></div>`));
   document.getElementById('connect').onclick = () => { window.location.href = '/auth/google'; };
 }
@@ -976,10 +976,32 @@ async function save() {
 }
 
 async function publish(mode, when) {
-  await save();
+  // A failed autosave must not block publishing: the editor state is what gets sent.
+  try { await save(); } catch (err) { /* keep going */ }
   if (!confirm(confirmText(mode))) return;
   try {
-    const res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { mode, scheduledAt: when } });
+    let res;
+    try {
+      res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { mode, scheduledAt: when } });
+    } catch (err) {
+      if (mode === 'schedule') throw err;
+      // The saved draft can live on a different serverless instance than this
+      // request. Publish what the editor is actually showing instead of failing.
+      const labels = String((document.getElementById('f-labels') || {}).value || '')
+        .split(',').map((t) => t.trim()).filter(Boolean);
+      res = await api('/publish-now', {
+        method: 'POST',
+        body: {
+          blogId: state.post.blogId,
+          title: (document.getElementById('f-title') || {}).value || state.post.title || '',
+          html: state.editor ? state.editor.getHTML() : state.post.html,
+          metaDescription: (document.getElementById('f-meta') || {}).value || '',
+          focusKeyword: (document.getElementById('f-keyword') || {}).value || '',
+          labels,
+          mode,
+        },
+      });
+    }
     if (res.dryRun) {
       toast('Dry run complete - payload built, nothing sent. Use View payload to inspect it.');
     } else if (res.result && res.result.url) {

@@ -108,11 +108,12 @@ const api = {
     blogger(token, 'POST', `/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(postId)}/publish${publishDate ? `?publishDate=${encodeURIComponent(publishDate)}` : ''}`),
   updatePost: (token, blogId, postId, payload) => blogger(token, 'PATCH', `/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(postId)}`, payload),
   deletePost: (token, blogId, postId) => blogger(token, 'DELETE', `/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(postId)}`),
-  listPosts: (token, blogId) => blogger(token, 'GET', `/blogs/${encodeURIComponent(blogId)}/posts?maxResults=50`),
+  listPosts: (token, blogId) => blogger(token, 'GET', `/blogs/${encodeURIComponent(blogId)}/posts?maxResults=150`),
   // Blogger pages API: static pages (About, Privacy, Disclosure). pages.list
   // returns full resources including content; pages.insert publishes a page.
   listPages: (token, blogId) => blogger(token, 'GET', `/blogs/${encodeURIComponent(blogId)}/pages`),
   insertPage: (token, blogId, payload) => blogger(token, 'POST', `/blogs/${encodeURIComponent(blogId)}/pages/`, payload),
+  updatePage: (token, blogId, pageId, payload) => blogger(token, 'PUT', `/blogs/${encodeURIComponent(blogId)}/pages/${encodeURIComponent(pageId)}`, payload),
 };
 
 module.exports = api;

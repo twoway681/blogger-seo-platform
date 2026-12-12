@@ -18,7 +18,18 @@ async function call(method, p, { body, redirect = 'manual' } = {}) {
   const headers = cookie ? { Cookie: cookie } : {};
   let payload;
   if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
-  return fetch(`${base}${p}`, { method, headers, body: payload, redirect });
+  const res = await fetch(`${base}${p}`, { method, headers, body: payload, redirect });
+  const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  if (setCookies.length) {
+    const kept = new Map((cookie ? cookie.split('; ') : []).map((c) => [c.split('=')[0], c]));
+    for (const sc of setCookies) {
+      const kv = sc.split(';')[0];
+      const name = kv.split('=')[0];
+      if (kv.endsWith('=')) kept.delete(name); else kept.set(name, kv);
+    }
+    cookie = [...kept.values()].join('; ');
+  }
+  return res;
 }
 const json = (r) => r.json();
 
@@ -29,7 +40,7 @@ test.before(async () => {
   const start = await call('GET', '/auth/google');
   const cb = new URL(start.headers.get('location'));
   const cbRes = await call('GET', cb.pathname + cb.search);
-  cookie = cbRes.headers.get('set-cookie').split(';')[0];
+  cookie = ((cbRes.headers.getSetCookie && cbRes.headers.getSetCookie()) || []).map((s) => s.split(';')[0]).filter((s) => s.startsWith('sid=')).join('; ') || cookie;
   await call('GET', '/api/blogs');
 });
 test.after(() => server && server.close());

@@ -183,3 +183,60 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; color: var(--ink)
 .stock-picked img { width: 100%; max-height: 280px; object-fit: cover; border-radius: 10px; margin-bottom: 0.7rem; }
 .stock-picked label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3rem; }
 .stock-picked input { width: 100%; }
+
+/* ---------- Phone (<=480px): the Galaxy A20s class of device ---------- */
+@media (max-width: 480px) {
+  /* Header: brand + status + actions in one compact stack, nothing wrapping into a third row */
+  .topbar { padding: 0.5rem 0.75rem; gap: 0.4rem 0.5rem; align-items: center; }
+  .topbar .brand { font-size: 1.05rem; gap: 0.45rem; margin-right: 0; }
+  .topbar .brand img { width: 24px; height: 24px; }
+  .topbar .badge { font-size: 0.6rem; padding: 0.2rem 0.45rem; letter-spacing: 0.03em; }
+  .topbar .badge.live { order: 3; }
+  .topbar #nav-dash, .topbar #signout { min-height: 44px; padding: 0 0.7rem; font-size: 0.82rem; }
+  .topbar .spacer { display: none; }
+
+  /* Every tap target clears 44px and nothing sits on top of anything else */
+  button, .btn-primary, .btn-ghost, .btn-danger { min-height: 44px; padding: 0.65rem 0.95rem; font-size: 0.88rem; }
+  .toolbar button { min-height: 44px; min-width: 44px; padding: 0.45rem 0.55rem; }
+  input, textarea, select { font-size: 16px; }
+  input:not([type="checkbox"]):not([type="radio"]), select { min-height: 44px; } /* stops iOS zoom-on-focus and keeps type readable */
+  a { padding: 2px 0; }
+
+  /* Content column: full width, no wasted gutter */
+  .container { padding: 0.9rem 0.85rem 2.5rem; }
+  .login-card { padding: 2rem 1.15rem 1.6rem; }
+  .login-card h1 { font-size: 1.75rem; }
+  .login-card .tagline { font-size: 0.95rem; }
+  .login-wrap { padding: 1rem; }
+
+  /* The domain nudge: icon above the copy instead of squeezing it to ~180px */
+  .notice { flex-direction: column; gap: 0.55rem; padding: 0.9rem 0.95rem; }
+  .notice .icon { width: 28px; height: 28px; font-size: 0.9rem; }
+  .notice ol { margin: 0.4rem 0 0.2rem; padding-left: 1.15rem; list-style-position: outside; }
+  .notice li { padding-left: 0.15rem; line-height: 1.55; }
+  .notice h3 { font-size: 0.97rem; }
+  .notice p, .notice .hint { font-size: 0.85rem; }
+
+  /* Editor: the writing column is the page, not a card with 2.6rem of air */
+  .editor-main { padding: 1.1rem 1rem; border-radius: var(--radius); }
+  .editor-title { font-size: 1.45rem; line-height: 1.25; }
+  .ProseMirror { font-size: 1.02rem; line-height: 1.68; min-height: 260px; }
+  .ProseMirror h2 { font-size: 1.25rem; }
+  .ProseMirror h3 { font-size: 1.08rem; }
+  .toolbar { gap: 0.15rem; }
+  .seo-panel { position: static; padding: 0.95rem 0.95rem; }
+  .publish-bar { gap: 0.5rem; }
+  .publish-bar input[type="datetime-local"] { width: 100%; }
+  .publish-bar button { flex: 1 1 45%; }
+  .save-state { margin-left: 0; width: 100%; text-align: left; }
+
+  /* Cards and grids */
+  .blog-grid { grid-template-columns: 1fr; }
+  .blog-card { padding: 1rem; }
+  .stock-grid { grid-template-columns: repeat(2, 1fr); }
+  .modal { padding: 1.1rem 1rem; width: 94vw; }
+  .modal .row { flex-wrap: wrap; }
+  .modal .row button { flex: 1 1 45%; }
+  .section-title { margin-top: 1.5rem; }
+  h1 { font-size: 1.5rem; }
+}

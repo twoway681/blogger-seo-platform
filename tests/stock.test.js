@@ -36,8 +36,9 @@ test.before(async () => {
   // login through the fake provider
   const start = await fetch(`${base}/auth/google`, { redirect: 'manual' });
   const cb = new URL(start.headers.get('location'));
-  const cbRes = await fetch(`${base}${cb.pathname}${cb.search}`, { redirect: 'manual' });
-  cookie = cbRes.headers.get('set-cookie').split(';')[0];
+  const ostate = ((start.headers.getSetCookie && start.headers.getSetCookie()) || []).map((s) => s.split(';')[0]).filter((s) => s.startsWith('ostate=')).join('; ');
+  const cbRes = await fetch(`${base}${cb.pathname}${cb.search}`, { redirect: 'manual', headers: ostate ? { Cookie: ostate } : {} });
+  cookie = ((cbRes.headers.getSetCookie && cbRes.headers.getSetCookie()) || []).map((s) => s.split(';')[0]).filter((s) => s.startsWith('sid=')).join('; ') || cookie;
 });
 test.after(() => server && server.close());
 

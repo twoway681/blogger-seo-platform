@@ -199,7 +199,56 @@ router.post('/images', requireAuth, upload.single('image'), async (req, res) => 
 // mode: 'publish' (now) | 'draft' (Blogger draft) | 'schedule' (future timestamp)
 // Core publish flow, shared by the single-post route and batch publish.
 // Throws on failure; the caller maps errors to HTTP.
+// Crawl paths: every new post gets a "Related reading" block pointing at two or
+// three earlier posts that share terms with it, so Google has somewhere to go from
+// a brand new URL. Skips posts that already carry the block.
+async function withRelatedLinks(user, post, saveTokens) {
+  const html = String(post.html || '');
+  if (!html || /Related reading/i.test(html)) return { html, added: [] };
+  try {
+    const list = await provider.listPosts(user, post.blogId, saveTokens);
+    const earlier = (list.items || [])
+      .filter((p) => p.url && p.url !== post.publishedUrl)
+      .map((p) => ({ title: p.title || '', url: p.url }));
+    const picks = suggestInternalLinks({ html, posts: earlier, max: 3 });
+    if (!picks.length) return { html, added: [] };
+    const items = picks.map((p) => `<li><a href="${p.url}">${p.title}</a></li>`).join('');
+    return { html: `${html}\n<h2>Related reading</h2>\n<ul>${items}</ul>`, added: picks.map((p) => p.url) };
+  } catch (err) {
+    return { html, added: [] };
+  }
+}
+
+// One page that links to every post, kept current on each publish. Google can
+// reach the whole archive from the homepage through this, and readers can too.
+async function syncHubPage(user, blogId, saveTokens) {
+  try {
+    const list = await provider.listPosts(user, blogId, saveTokens);
+    const posts = (list.items || []).filter((p) => p.url);
+    if (!posts.length) return null;
+    const rows = posts
+      .map((p) => {
+        const when = p.published ? new Date(p.published).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+        return `<li><a href="${p.url}">${p.title || 'Untitled'}</a>${when ? ` <span style="color:#6b7280">- ${when}</span>` : ''}</li>`;
+      })
+      .join('\n');
+    const content = `<p>Every story we have published, newest first.</p>\n<ul>\n${rows}\n</ul>`;
+    const pages = await provider.listPages(user, blogId, saveTokens);
+    const existing = (pages.items || []).find((pg) => String(pg.title || '').trim().toLowerCase() === 'all posts');
+    if (existing && existing.id) {
+      await provider.updatePage(user, blogId, existing.id, { title: 'All posts', content }, saveTokens);
+      return { id: existing.id, updated: true };
+    }
+    const created = await provider.insertPage(user, blogId, { title: 'All posts', content }, saveTokens);
+    return { id: created && created.id, created: true };
+  } catch (err) {
+    return null;
+  }
+}
+
 async function performPublish(user, post, mode, scheduledAt) {
+  const related = mode === 'publish' ? await withRelatedLinks(user, post, saveTokens) : { html: post.html, added: [] };
+  if (related.added.length) post = { ...post, html: related.html };
   const analysis = analyzePost({
     title: post.title, html: post.html, metaDescription: post.metaDescription,
     focusKeyword: post.focusKeyword, siteUrl: blogUrlFor(user.id, post.blogId),
@@ -241,7 +290,7 @@ async function performPublish(user, post, mode, scheduledAt) {
     WHERE id = ?`)
     .run(newStatus, result.id || null, result.url || null,
       mode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
-      JSON.stringify(analysis), JSON.stringify({ payload, canonicalUrl, result }), post.id);
+      JSON.stringify(analysis), JSON.stringify({ payload, canonicalUrl, result, relatedLinks: related.added }), post.id);
 
   // On publish, do the two things Google actually supports for blog posts:
   // resubmit the sitemap (a discovery hint only - sitemaps never guarantee
@@ -250,6 +299,7 @@ async function performPublish(user, post, mode, scheduledAt) {
   // to JobPosting and livestream BroadcastEvent pages. Tolerant: never fails
   // the publish itself.
   let indexing = null;
+  let hub = null;
   const postUrl = result && result.url;
   if (postUrl && mode === 'publish') {
     try {
@@ -269,9 +319,10 @@ async function performPublish(user, post, mode, scheduledAt) {
     } catch (err) {
       indexing = { url: postUrl, error: err.message };
     }
+    hub = await syncHubPage(user, post.blogId, saveTokens(user.id));
   }
 
-  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing };
+  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, hub, relatedLinks: related.added };
 }
 
 // Batch publish: several drafts through the same audited flow, one by one.
@@ -292,6 +343,34 @@ router.post('/posts/batch/publish', requireAuth, async (req, res) => {
   res.json({ ok: results.every((r) => r.ok), results });
 });
 
+
+// Publish straight from the editor with no stored draft. On a serverless host the
+// draft row may live on another instance, so publishing must not depend on it: the
+// client sends the post it is looking at, and this runs the same audited pipeline.
+router.post('/publish-now', requireAuth, async (req, res) => {
+  const {
+    blogId, title = '', html = '', metaDescription = '', focusKeyword = '', labels = [], mode = 'publish',
+  } = req.body || {};
+  if (!blogId) return res.status(400).json({ error: 'blogId required' });
+  if (!String(title).trim() || !String(html).trim()) return res.status(400).json({ error: 'title_and_body_required' });
+  if (!['publish', 'draft'].includes(mode)) return res.status(400).json({ error: 'invalid_mode' });
+  const post = {
+    id: null,
+    blogId: String(blogId),
+    title,
+    html,
+    metaDescription,
+    focusKeyword,
+    labels: JSON.stringify(Array.isArray(labels) ? labels : []),
+    publishedUrl: null,
+    status: 'draft',
+  };
+  try {
+    res.json(await performPublish(req.user, post, mode));
+  } catch (err) {
+    res.status(502).json({ error: 'publish_failed', message: err.message });
+  }
+});
 
 router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   const post = getPost(req, res);

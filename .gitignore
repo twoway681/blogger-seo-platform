@@ -6,3 +6,4 @@ public/uploads/*
 public/bundle.js
 *.log
 client/dev-harness.html
+.vercel

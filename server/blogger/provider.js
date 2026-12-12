@@ -53,4 +53,9 @@ async function insertPage(user, blogId, payload, saveTokens) {
   return google.withFreshToken(user, saveTokens, (t) => google.insertPage(t, blogId, payload));
 }
 
-module.exports = { isGoogle, authUrl, exchangeCode, userinfo, listBlogs, listPosts, insertPost, publishPost, listPages, insertPage };
+async function updatePage(user, blogId, pageId, payload, saveTokens) {
+  if (!isGoogle()) return { id: pageId, url: '' };
+  return google.withFreshToken(user, saveTokens, (t) => google.updatePage(t, blogId, pageId, payload));
+}
+
+module.exports = { isGoogle, authUrl, exchangeCode, userinfo, listBlogs, listPosts, insertPost, publishPost, listPages, insertPage, updatePage };
