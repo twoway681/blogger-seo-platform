@@ -96,8 +96,9 @@ test('blogs list, draft CRUD, SEO analyze, image upload, publish + payload audit
   const audit = await json(await call('GET', `/api/posts/${post.id}/payload`));
   const content = audit.payload.content;
   assert.ok(content.includes('application/ld+json'), 'JSON-LD in payload');
-  assert.ok(content.includes('"@type":"Article"'));
-  assert.ok(content.includes('rel="canonical"'));
+  assert.ok(content.includes('"@type":"BreadcrumbList"'), 'breadcrumb JSON-LD');
+  assert.ok(!content.includes('"@type":"Article"'), 'no competing Article node (Blogger emits BlogPosting)');
+  assert.ok(!content.includes('rel="canonical"'), 'no canonical link in the body');
   assert.ok(content.includes('srcset='));
   assert.ok(!/<h1/i.test(content));
   assert.deepEqual(audit.payload.labels, ['Photography', 'Guides']);

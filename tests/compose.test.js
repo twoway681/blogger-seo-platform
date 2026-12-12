@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { composePostPayload, sanitizeHtml } = require('../server/seo/compose');
 
-test('payload matches Blogger API v3 shape with schema + canonical injected', () => {
+test('payload matches Blogger API v3 shape with breadcrumb JSON-LD and no body canonical', () => {
   const { payload, canonicalUrl, schema } = composePostPayload({
     blogId: 'fake-blog-1', blogUrl: 'https://my-demo-blog.blogspot.com',
     title: 'Test Post', html: '<p>Body text.</p><img src="https://cdn.example.com/a.webp" alt="alt text">',
@@ -15,10 +15,11 @@ test('payload matches Blogger API v3 shape with schema + canonical injected', ()
   assert.equal(payload.title, 'Test Post');
   assert.deepEqual(payload.labels, ['Guides', 'Beginners']);
   assert.ok(payload.content.includes('application/ld+json'), 'JSON-LD script injected');
-  assert.ok(payload.content.includes('rel="canonical"'), 'canonical link injected');
+  assert.ok(!payload.content.includes('rel="canonical"'), 'no canonical link in the body');
   assert.ok(payload.content.indexOf('application/ld+json') < payload.content.indexOf('<p>Body'), 'schema comes before body');
   assert.equal(canonicalUrl, 'https://my-demo-blog.blogspot.com');
-  assert.equal(schema['@type'], 'Article');
+  assert.equal(schema['@type'], 'BreadcrumbList');
+  assert.equal(schema.itemListElement.length, 2);
   assert.equal(schema.headline, 'Test Post');
   assert.deepEqual(schema.image, ['https://cdn.example.com/a.webp']);
   assert.equal(schema.author.name, 'Demo Creator');

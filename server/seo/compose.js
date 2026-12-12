@@ -3,7 +3,7 @@
 // sanitized semantic HTML + responsive <img> normalization + JSON-LD Article schema
 // + canonical tag. Pure functions so tests can assert the exact payload.
 
-const { buildArticleSchema, schemaScriptTag } = require('./schema');
+const { buildArticleSchema, buildBreadcrumbSchema, schemaScriptTag } = require('./schema');
 
 // Minimal HTML sanitizer for editor output: keep a semantic allowlist, strip scripts,
 // event handlers and javascript: URLs. The editor (TipTap) already outputs clean HTML;
@@ -63,13 +63,13 @@ function composePostPayload({ blogId, blogUrl, title, html, metaDescription, lab
     datePublished: publishedIso || scheduledAtIso || now, dateModified: now,
   });
 
-  // JSON-LD goes first so it survives even if a theme truncates the body.
-  // NOTE: Blogger templates emit their own <link rel="canonical"> in <head> pointing at
-  // the post URL, which fixes the ?m=1 mobile duplication for standard themes. We also
-  // embed a canonical <link> in the body as a belt-and-braces hint for themes that don't;
-  // Google primarily honors the head tag + sitemap. Documented in README.
-  const canonicalLink = canonical ? `<link rel="canonical" href="${escapeAttr(canonical)}" />` : '';
-  const finalHtml = `${schemaScriptTag(schema)}${canonicalLink}\n${cleanHtml}`;
+  // NO canonical link in the body. Blogger emits the correct self-canonical in <head>;
+  // a second one in the body pointing anywhere else is the most dangerous tag a post can
+  // carry, so the platform stopped emitting it entirely.
+  // One JSON-LD node only: a BreadcrumbList. Blogger's own BlogPosting already describes
+  // the article, with the post URL as mainEntityOfPage and the image attached.
+  const crumbs = buildBreadcrumbSchema({ blogName, blogUrl, title, canonicalUrl: canonical });
+  const finalHtml = `${schemaScriptTag(crumbs)}\n${cleanHtml}`;
 
   const payload = {
     kind: 'blogger#post',
@@ -81,7 +81,7 @@ function composePostPayload({ blogId, blogUrl, title, html, metaDescription, lab
   if (isDraft) payload.isDraft = true;
   if (scheduledAtIso) payload.published = scheduledAtIso; // Blogger schedules future-dated posts.
 
-  return { payload, finalHtml, canonicalUrl: canonical, schema };
+  return { payload, finalHtml, canonicalUrl: canonical, schema: crumbs };
 }
 
 function escapeAttr(s) {

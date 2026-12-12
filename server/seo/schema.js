@@ -38,4 +38,20 @@ function schemaScriptTag(schema) {
   return `<script type="application/ld+json">${json}</script>`;
 }
 
-module.exports = { buildArticleSchema, schemaScriptTag };
+// Blogger already emits a BlogPosting for the post URL in every stock theme, so the
+// platform no longer ships a competing Article node. It adds the one thing Blogger
+// leaves out: a BreadcrumbList tied to the same post URL.
+function buildBreadcrumbSchema({ blogName, blogUrl, title, canonicalUrl }) {
+  const home = String(blogUrl || '').replace(/\/?$/, '/');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    '@id': `${canonicalUrl}#breadcrumb`,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: blogName || 'Home', item: home },
+      { '@type': 'ListItem', position: 2, name: String(title || '').slice(0, 110), item: canonicalUrl },
+    ],
+  };
+}
+
+module.exports = { buildArticleSchema, buildBreadcrumbSchema, schemaScriptTag };
