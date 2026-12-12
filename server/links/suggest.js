@@ -38,7 +38,9 @@ function suggestInternalLinks({ html, posts, max = 5 }) {
     if (!titleTokens.length) continue;
     const matched = [...new Set(titleTokens.filter((t) => draftTokens.has(t)))];
     const coverage = matched.length / new Set(titleTokens).size;
-    if (coverage < 0.34) continue; // need at least a third of the title terms in the draft
+    // Two shared terms is a real connection even when the title is long; the
+    // coverage rule alone missed most of our posts.
+    if (coverage < 0.34 && matched.length < 2) continue;
     suggestions.push({
       title: post.title,
       url: post.url,

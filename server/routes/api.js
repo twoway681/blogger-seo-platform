@@ -204,18 +204,27 @@ router.post('/images', requireAuth, upload.single('image'), async (req, res) => 
 // a brand new URL. Skips posts that already carry the block.
 async function withRelatedLinks(user, post, saveTokens) {
   const html = String(post.html || '');
-  if (!html || /Related reading/i.test(html)) return { html, added: [] };
+  const dbg = { htmlLen: html.length, blogId: post.blogId, publishedUrl: post.publishedUrl || null };
+  // Only the block we inject counts, not the words appearing in a sentence.
+  if (!html || /<h2>\s*Related reading\s*<\/h2>/i.test(html)) return { html, added: [], dbg: { ...dbg, skip: 'html' } };
   try {
     const list = await provider.listPosts(user, post.blogId, saveTokens);
+    dbg.items = (list && list.items ? list.items.length : -1);
     const earlier = (list.items || [])
       .filter((p) => p.url && p.url !== post.publishedUrl)
       .map((p) => ({ title: p.title || '', url: p.url }));
-    const picks = suggestInternalLinks({ html, posts: earlier, max: 3 });
-    if (!picks.length) return { html, added: [] };
+    dbg.earlier = earlier.length;
+    let picks = suggestInternalLinks({ html, posts: earlier, max: 3 });
+    if (!picks.length) {
+      // Nothing shares enough terms: still give the new URL somewhere to be found
+      // from by pointing at the most recent earlier posts.
+      picks = earlier.slice(0, 2).map((p) => ({ title: p.title, url: p.url }));
+    }
+    if (!picks.length) return { html, added: [], dbg: { ...dbg, skip: 'no-picks' } };
     const items = picks.map((p) => `<li><a href="${p.url}">${p.title}</a></li>`).join('');
-    return { html: `${html}\n<h2>Related reading</h2>\n<ul>${items}</ul>`, added: picks.map((p) => p.url) };
+    return { html: `${html}\n<h2>Related reading</h2>\n<ul>${items}</ul>`, added: picks.map((p) => p.url), dbg };
   } catch (err) {
-    return { html, added: [] };
+    return { html, added: [], error: err.message, dbg };
   }
 }
 
@@ -247,7 +256,7 @@ async function syncHubPage(user, blogId, saveTokens) {
 }
 
 async function performPublish(user, post, mode, scheduledAt) {
-  const related = mode === 'publish' ? await withRelatedLinks(user, post, saveTokens) : { html: post.html, added: [] };
+  const related = mode === 'publish' ? await withRelatedLinks(user, post, () => saveTokens(user.id)) : { html: post.html, added: [] };
   if (related.added.length) post = { ...post, html: related.html };
   const analysis = analyzePost({
     title: post.title, html: post.html, metaDescription: post.metaDescription,
@@ -322,7 +331,7 @@ async function performPublish(user, post, mode, scheduledAt) {
     hub = await syncHubPage(user, post.blogId, saveTokens(user.id));
   }
 
-  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, hub, relatedLinks: related.added };
+  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, hub, relatedLinks: related.added, relatedError: related.error, relatedDbg: related.dbg };
 }
 
 // Batch publish: several drafts through the same audited flow, one by one.
