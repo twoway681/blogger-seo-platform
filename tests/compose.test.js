@@ -20,9 +20,8 @@ test('payload matches Blogger API v3 shape with breadcrumb JSON-LD and no body c
   assert.equal(canonicalUrl, 'https://my-demo-blog.blogspot.com');
   assert.equal(schema['@type'], 'BreadcrumbList');
   assert.equal(schema.itemListElement.length, 2);
-  assert.equal(schema.headline, 'Test Post');
-  assert.deepEqual(schema.image, ['https://cdn.example.com/a.webp']);
-  assert.equal(schema.author.name, 'Demo Creator');
+  assert.equal(schema.itemListElement[1].name, 'Test Post');
+  assert.equal(schema.itemListElement[1].item, 'https://my-demo-blog.blogspot.com');
 });
 
 test('draft and schedule modes set Blogger fields', () => {
