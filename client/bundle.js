@@ -23628,11 +23628,93 @@ ${prefix}
     }
     return data;
   }
-  function toast(msg) {
-    document.querySelectorAll(".toast").forEach((t2) => t2.remove());
+  function liveRegion(kind) {
+    let region = document.getElementById(`live-${kind}`);
+    if (!region) {
+      region = document.createElement("div");
+      region.id = `live-${kind}`;
+      region.className = "toasts";
+      region.setAttribute("role", kind === "alert" ? "alert" : "status");
+      region.setAttribute("aria-live", kind === "alert" ? "assertive" : "polite");
+      region.setAttribute("aria-atomic", "false");
+      document.body.appendChild(region);
+    }
+    return region;
+  }
+  function toast(msg, kind = "status") {
+    const region = liveRegion(kind);
+    region.querySelectorAll(".toast").forEach((t2) => t2.remove());
     const t = el(`<div class="toast">${esc(msg)}</div>`);
-    document.body.appendChild(t);
-    setTimeout(() => t.remove(), 3200);
+    region.appendChild(t);
+    setTimeout(() => t.remove(), kind === "alert" ? 5200 : 3200);
+  }
+  var modalSeq = 0;
+  function openModal(html) {
+    const backdrop = el(html);
+    const dialog = backdrop.querySelector(".modal");
+    const heading = dialog.querySelector("h3");
+    const opener = document.activeElement;
+    if (heading) {
+      heading.id = `modal-title-${++modalSeq}`;
+      dialog.setAttribute("aria-labelledby", heading.id);
+    }
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("tabindex", "-1");
+    const focusables = () => [...dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((n) => n.offsetWidth || n.offsetHeight || n.getClientRects().length);
+    const close2 = () => {
+      document.removeEventListener("keydown", onKey, true);
+      backdrop.remove();
+      document.body.classList.remove("modal-open");
+      if (opener && typeof opener.focus === "function" && document.contains(opener)) opener.focus();
+    };
+    function onKey(e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        close2();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const f = focusables();
+      if (!f.length) {
+        e.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first2 = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first2 || document.activeElement === dialog)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first2.focus();
+      }
+    }
+    document.addEventListener("keydown", onKey, true);
+    backdrop.onclick = (e) => {
+      if (e.target === backdrop) close2();
+    };
+    document.body.appendChild(backdrop);
+    document.body.classList.add("modal-open");
+    const firstControl = focusables().find((n) => n.id !== "close-modal");
+    (firstControl || dialog).focus();
+    backdrop.close = close2;
+    return backdrop;
+  }
+  var STATUS_WORD = { pass: "Pass", warn: "Needs work", fail: "Fix" };
+  var statusWord = (status) => STATUS_WORD[status] || "Status";
+  var statusPrefix = (status) => `<span class="sr-only">${esc(statusWord(status))}: </span>`;
+  function activateOn(node, fn) {
+    node.setAttribute("role", "button");
+    node.tabIndex = 0;
+    node.onclick = fn;
+    node.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fn(e);
+      }
+    };
   }
   init2();
   async function init2() {
@@ -23649,14 +23731,14 @@ ${prefix}
     app.innerHTML = "";
     app.appendChild(el(`
     <div class="login-wrap"><div class="login-card">
-      <img class="logo" src="/logo.svg" alt="Blogsmith logo" />
+      <img class="logo" src="/logo.svg" alt="" />
       <h1>Blogsmith</h1>
       <p class="tagline">The SEO studio for Blogger.</p>
       <div class="login-feats">
-        <div class="feat"><span class="tick">&#10003;</span>Live SEO checklist while you write, score included</div>
-        <div class="feat"><span class="tick">&#10003;</span>Images auto-compressed to fast WebP with responsive markup</div>
-        <div class="feat"><span class="tick">&#10003;</span>Article schema and canonical tags injected on publish</div>
-        <div class="feat"><span class="tick">&#10003;</span>One-click publishing, scheduling and social repurposing</div>
+        <div class="feat"><span class="tick" aria-hidden="true">&#10003;</span>Live SEO checklist while you write, score included</div>
+        <div class="feat"><span class="tick" aria-hidden="true">&#10003;</span>Images auto-compressed to fast WebP with responsive markup</div>
+        <div class="feat"><span class="tick" aria-hidden="true">&#10003;</span>Article schema and canonical tags injected on publish</div>
+        <div class="feat"><span class="tick" aria-hidden="true">&#10003;</span>One-click publishing, scheduling and social repurposing</div>
       </div>
       <button class="btn-primary" id="connect">Connect Google Blogger</button>
       <p class="fine">Made for blogs on Blogger.</p>
@@ -23674,8 +23756,9 @@ ${prefix}
     app.innerHTML = "";
     app.appendChild(el(`
     <div>
-      <div class="topbar">
-        <div class="brand"><img src="/logo.svg" alt="Blogsmith logo" />Blogsmith</div>
+      <a class="skip-link" href="#view">Skip to main content</a>
+      <header class="topbar">
+        <div class="brand"><img src="/logo.svg" alt="" />Blogsmith</div>
         <span class="topbar-status">${statusChips}</span>
         <div class="spacer"></div>
         <button class="btn-ghost" id="nav-dash">Dashboard</button>
@@ -23690,8 +23773,8 @@ ${prefix}
           <div class="userchip">${who}</div>
           <button class="btn-ghost" id="logout-menu">Sign out</button>
         </div>
-      </div>
-      <div class="container" id="view"></div>
+      </header>
+      <main class="container" id="view" tabindex="-1"></main>
     </div>`));
     const logout = async () => {
       await api("/logout", { method: "POST" }).catch(() => {
@@ -23740,15 +23823,15 @@ ${prefix}
         </ol>
         <p class="hint">Your posts, SEO scores and Search Console setup carry over - this platform works the same either way, and the sitemap resubmits itself on the next publish.</p>
       </div></div>` : ""}
-    <div class="section-title">Connected blogs</div>
+    <h2 class="section-title">Connected blogs</h2>
     <div class="blog-grid" id="blogs"></div>
-    <div class="section-title section-title-actions">Your drafts &amp; posts <button class="btn-ghost" id="batch-publish" style="float:right;display:none">Publish selected</button></div>
-    <div id="posts"></div>
-    <div class="section-title">Content refresh queue</div>
-    <div id="refresh"></div>
-    <div class="section-title">Search traffic (last 28 days)</div>
-    <div id="traffic"></div>
-    <div class="section-title">SEO-clean Blogger templates</div>
+    <h2 class="section-title section-title-actions">Your drafts &amp; posts <button class="btn-ghost" id="batch-publish" style="float:right;display:none">Publish selected</button></h2>
+    <div id="posts" role="region" aria-label="Drafts and posts" tabindex="0"></div>
+    <h2 class="section-title">Content refresh queue</h2>
+    <div id="refresh" role="region" aria-label="Content refresh queue" tabindex="0"></div>
+    <h2 class="section-title">Search traffic (last 28 days)</h2>
+    <div id="traffic" role="region" aria-label="Search traffic" tabindex="0"></div>
+    <h2 class="section-title">SEO-clean Blogger templates</h2>
     <div id="templates"></div>`;
     const blogWrap = v.querySelector("#blogs");
     if (!state.blogs.length) blogWrap.innerHTML = '<div class="empty">No blogs found on this account.</div>';
@@ -23784,7 +23867,7 @@ ${prefix}
           const r = await api(`/searchconsole/${b.id}/setup`, { method: "POST", body: {} });
           toast(`Search Console ready - sitemap submitted: ${r.sitemapUrl}`);
         } catch (e) {
-          toast(`Setup failed: ${e.message}`);
+          toast(`Setup failed: ${e.message}`, "alert");
         }
         refreshSc();
       };
@@ -23799,12 +23882,13 @@ ${prefix}
       postWrap.innerHTML = `<div class="empty">${onBlogger ? `No drafts in Blogsmith yet - pick a blog above and start writing. Your ${onBlogger === 1 ? "blog already has 1 post" : `blogs already have ${onBlogger} posts`} on Blogger; posts you publish from Blogsmith show up in this list too.` : "No drafts or posts yet - pick a blog above and start writing."}</div>`;
       return;
     }
-    const table = el(`<table class="post-table"><thead><tr>
-    <th><span class="sr-only">Select</span></th><th>Title</th><th>Blog</th><th>Status</th><th>SEO</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table>`);
+    const table = el(`<table class="post-table"><caption class="sr-only">Drafts and posts</caption><thead><tr>
+    <th scope="col"><span class="sr-only">Select</span></th><th scope="col">Title</th><th scope="col">Blog</th><th scope="col">Status</th><th scope="col">SEO</th><th scope="col">Updated</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table>`);
     const tbody = table.querySelector("tbody");
     for (const p of state.posts) {
       const blogName = (state.blogs.find((b) => String(b.id) === String(p.blogId)) || {}).name || p.blogId;
       const seo = p.seoJson ? JSON.parse(p.seoJson).score : null;
+      const postTitle = p.title || "(untitled)";
       const tr2 = el(`<tr>
       <td class="col-pick" data-label="Select"><input type="checkbox" class="rowpick" value="${esc(p.id)}" title="Select for batch publish" aria-label="Select ${esc(p.title || "untitled")} for batch publish" /></td>
       <td class="col-title" data-label="Title">${esc(p.title || "(untitled)")}</td>
@@ -23812,7 +23896,7 @@ ${prefix}
       <td data-label="Status"><span class="status ${esc(p.status)}">${esc(p.status.replace("_", " "))}</span></td>
       <td data-label="SEO">${seo === null ? "-" : seo + "/100"}</td>
       <td data-label="Updated">${esc((p.updatedAt || "").replace("T", " ").slice(0, 16))}</td>
-      <td class="col-actions"><button class="btn-ghost act-open">Open</button> <button class="btn-danger act-del" title="Delete">Delete</button></td></tr>`);
+      <td class="col-actions"><button class="btn-ghost act-open">Open</button> <button class="btn-danger act-del" aria-label="Delete ${esc(p.title || "untitled")}">Delete</button></td></tr>`);
       tr2.onclick = (e) => {
         if (e.target.closest("button, input, label")) return;
         openEditor(p.id);
@@ -23848,7 +23932,7 @@ ${prefix}
         const okCount = r.results.filter((x) => x.ok).length;
         toast(r.ok ? `Published ${okCount} post${okCount === 1 ? "" : "s"}` : `Published ${okCount}/${ids.length} - check failures`);
       } catch (e) {
-        toast(`Batch publish failed: ${e.message}`);
+        toast(`Batch publish failed: ${e.message}`, "alert");
       }
       loadDashboard();
     };
@@ -23862,8 +23946,8 @@ ${prefix}
         wrap2.innerHTML = `<div class="empty">Nothing stale. Live posts older than ${data.refreshAfterDays} days without an update will appear here - freshness is the one signal AI engines and Google both reward.</div>`;
         return;
       }
-      const table = el(`<table class="post-table"><thead><tr>
-      <th>Post</th><th>Stale for</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table>`);
+      const table = el(`<table class="post-table"><caption class="sr-only">Content refresh queue</caption><thead><tr>
+      <th scope="col">Post</th><th scope="col">Stale for</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table>`);
       const tbody = table.querySelector("tbody");
       for (const p of data.items) {
         const tr2 = el(`<tr>
@@ -23877,7 +23961,7 @@ ${prefix}
             await api(`/posts/${p.id}/publish`, { method: "POST", body: { mode: "publish" } });
             toast(`Refreshed: ${p.title || "post"} re-published with a fresh date`);
           } catch (e) {
-            toast(`Refresh failed: ${e.message}`);
+            toast(`Refresh failed: ${e.message}`, "alert");
           }
           loadDashboard();
         };
@@ -23909,7 +23993,7 @@ ${prefix}
     wrap2.innerHTML = "";
     for (const { blog, items } of blocks) {
       const table = el(`<table class="post-table" style="margin-bottom:1rem"><caption class="table-caption">${esc(blog.name || "Blog")}</caption><thead><tr>
-      <th>${esc(blog.name || "Blog")}</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Avg position</th></tr></thead><tbody></tbody></table>`);
+      <th scope="col">${esc(blog.name || "Blog")}</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Avg position</th></tr></thead><tbody></tbody></table>`);
       const tbody = table.querySelector("tbody");
       for (const it of items.slice(0, 10)) {
         tbody.appendChild(el(`<tr>
@@ -23935,7 +24019,7 @@ ${prefix}
         <h3>${esc(t.name)}</h3><div class="url">${esc(t.description || "")}</div>
         <div class="hint" style="margin-top:0.4rem">v${esc(t.version || "1")} by ${esc(t.author || "unknown")}</div>
         <div style="display:flex;gap:0.5rem;margin-top:0.7rem">
-          <a href="${esc(t.downloadUrl)}" download><button class="btn-primary" ${t.available ? "" : "disabled"}>Download XML</button></a>
+          <a class="btn btn-primary" href="${esc(t.downloadUrl)}" download ${t.available ? "" : 'aria-disabled="true" tabindex="-1"'}>Download XML</a>
           <button class="btn-ghost">Install steps</button>
         </div></div>`);
         card.querySelector(".btn-ghost").onclick = () => showInstallSteps(t.guide ? `/templates/${t.guide}` : data.installGuideUrl);
@@ -23948,7 +24032,7 @@ ${prefix}
     }
   }
   async function showLlmsTxt(blog) {
-    const modal = el(`<div class="modal-backdrop"><div class="modal">
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal">
     <h3>llms.txt - ${esc(blog.name || "blog")}</h3>
     <p class="hint">A standard file that describes this blog to AI crawlers (ChatGPT, Gemini, Claude, Perplexity), generated live from your published posts. Honest expectation: studies find most llms.txt files get few or no crawler requests yet - treat it as a free maybe, not a traffic driver. Blogger can't host root files, so serve it from wherever Blogsmith is deployed, or paste it into any static host.</p>
     <pre style="white-space:pre-wrap" id="llms-body">Loading...</pre>
@@ -23957,12 +24041,7 @@ ${prefix}
       <button class="btn-primary" id="llms-dl">Download llms.txt</button>
       <button class="btn-ghost" id="close-modal">Close</button>
     </div></div></div>`);
-    document.body.appendChild(modal);
-    const close2 = () => modal.remove();
-    modal.querySelector("#close-modal").onclick = close2;
-    modal.onclick = (e) => {
-      if (e.target === modal) close2();
-    };
+    const close2 = modal.close;
     let text = "";
     try {
       const res = await fetch(`/api/blogs/${encodeURIComponent(blog.id)}/llms.txt`);
@@ -23977,7 +24056,7 @@ ${prefix}
         await navigator.clipboard.writeText(text);
         toast("llms.txt copied");
       } catch {
-        toast("Copy failed - select the text manually");
+        toast("Copy failed - select the text manually", "alert");
       }
     };
     modal.querySelector("#llms-dl").onclick = () => {
@@ -23989,7 +24068,7 @@ ${prefix}
     };
   }
   async function showMonetization(blog) {
-    const modal = el(`<div class="modal-backdrop"><div class="modal">
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal">
     <h3>Monetization readiness - ${esc(blog.name || "blog")}</h3>
     <p class="hint">What AdSense (and later, premium ad networks) look for before approving a blog. Green items are done; the page generator below fixes the legal pages in one click.</p>
     <div id="money-checks"><div class="hint" style="padding:0.4rem 0">Checking...</div></div>
@@ -23998,12 +24077,7 @@ ${prefix}
     <div class="row" id="money-pages" style="margin-top:0.4rem"></div>
     <div class="row" style="margin-top:0.8rem"><button class="btn-ghost" id="close-modal">Close</button></div>
   </div></div>`);
-    document.body.appendChild(modal);
-    const close2 = () => modal.remove();
-    modal.querySelector("#close-modal").onclick = close2;
-    modal.onclick = (e) => {
-      if (e.target === modal) close2();
-    };
+    const close2 = modal.close;
     const render2 = async () => {
       let d;
       try {
@@ -24015,8 +24089,8 @@ ${prefix}
       const list = modal.querySelector("#money-checks");
       list.innerHTML = "";
       for (const c of d.checklist) {
-        list.appendChild(el(`<div class="check"><span class="dot ${c.status}"></span>
-        <div><div class="label">${esc(c.label)}${c.manual ? ' <span class="hint">(confirm)</span>' : ""}</div>
+        list.appendChild(el(`<div class="check"><span class="dot ${c.status}" aria-hidden="true"></span>
+        <div><div class="label">${statusPrefix(c.status)}${esc(c.label)}${c.manual ? ' <span class="hint">(confirm)</span>' : ""}</div>
         <div class="detail">${esc(c.detail)}</div></div></div>`));
       }
       modal.querySelector("#money-aff").textContent = d.affiliateLinks ? `${d.affiliateLinks} affiliate link(s) found in published posts - a Disclosure page is required.` : "No affiliate links in published posts yet.";
@@ -24033,7 +24107,7 @@ ${prefix}
             toast(r.dryRun ? `${r.title} page built (dry run - payload stored, nothing sent)` : `${r.title} page published${r.url ? ": " + r.url : ""}`);
             render2();
           } catch (e) {
-            toast(`Page failed: ${e.message}`);
+            toast(`Page failed: ${e.message}`, "alert");
             b2.disabled = false;
           }
         };
@@ -24043,17 +24117,12 @@ ${prefix}
     render2();
   }
   async function showOrphans(blog) {
-    const modal = el(`<div class="modal-backdrop"><div class="modal">
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal">
     <h3>Orphan posts - ${esc(blog.name || "blog")}</h3>
     <p class="hint">Published posts no other post links to. Crawlers rarely find them and readers never do - open a related post and use "Suggest links" to fix each one.</p>
     <div id="orphan-list"><div class="hint" style="padding:0.4rem 0">Scanning internal links...</div></div>
     <div class="row" style="margin-top:0.8rem"><button class="btn-ghost" id="close-modal">Close</button></div>
   </div></div>`);
-    document.body.appendChild(modal);
-    modal.querySelector("#close-modal").onclick = () => modal.remove();
-    modal.onclick = (e) => {
-      if (e.target === modal) modal.remove();
-    };
     let d;
     try {
       d = await api(`/blogs/${encodeURIComponent(blog.id)}/orphans`);
@@ -24066,27 +24135,22 @@ ${prefix}
     list.appendChild(el(`<div class="hint" style="margin-bottom:0.5rem">${d.orphanCount} orphan(s) across ${d.total} published post(s).</div>`));
     if (!d.orphans.length) list.appendChild(el('<div class="empty">No orphans - every published post has at least one internal link pointing to it.</div>'));
     for (const o of d.orphans) {
-      list.appendChild(el(`<div class="check"><span class="dot fail"></span>
-      <div><div class="label">${esc(o.title)}</div>
+      list.appendChild(el(`<div class="check"><span class="dot fail" aria-hidden="true"></span>
+      <div><div class="label">${statusPrefix("fail")}${esc(o.title)}</div>
       <div class="detail">${esc(o.url)} - 0 internal links point here</div></div></div>`));
     }
     for (const l of (d.linked || []).slice(0, 8)) {
-      list.appendChild(el(`<div class="check"><span class="dot ${l.inbound >= 2 ? "pass" : "warn"}"></span>
-      <div><div class="label">${esc(l.title)}</div>
+      list.appendChild(el(`<div class="check"><span class="dot ${l.inbound >= 2 ? "pass" : "warn"}" aria-hidden="true"></span>
+      <div><div class="label">${statusPrefix(l.inbound >= 2 ? "pass" : "warn")}${esc(l.title)}</div>
       <div class="detail">${l.inbound} internal link(s) point here${l.inbound === 1 ? " - one more would help" : ""}</div></div></div>`));
     }
   }
   async function showInstallSteps(url) {
     const md = await fetch(url || "/templates/INSTALL.md").then((r) => r.text()).catch(() => "Install guide unavailable.");
-    const modal = el(`<div class="modal-backdrop"><div class="modal">
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal">
     <h3>Installing a template</h3>
     <pre style="white-space:pre-wrap">${esc(md)}</pre>
     <div class="row"><button class="btn-ghost" id="close-modal">Close</button></div></div></div>`);
-    modal.querySelector("#close-modal").onclick = () => modal.remove();
-    modal.onclick = (e) => {
-      if (e.target === modal) modal.remove();
-    };
-    document.body.appendChild(modal);
   }
   async function newPost(blog) {
     const post = await api("/posts", { method: "POST", body: { blogId: blog.id, title: "" } });
@@ -24100,19 +24164,20 @@ ${prefix}
     v.innerHTML = `
     <div class="editor-layout">
       <div class="editor-main">
+        <label class="sr-only" for="f-title">Post title</label>
         <input class="editor-title" id="f-title" placeholder="Post title - this becomes the H1" value="${esc(post.title)}" />
-        <div class="toolbar" id="toolbar"></div>
+        <div class="toolbar" id="toolbar" role="toolbar" aria-label="Text formatting"></div>
         <div id="editor"></div>
         <div class="post-details" id="post-details">
           <button type="button" class="details-toggle" id="details-toggle" aria-expanded="false" aria-controls="post-fields">
             <span>Post details</span><span class="details-hint">keyword, description, labels</span><span class="chev" aria-hidden="true">&#9662;</span>
           </button>
           <div class="post-fields" id="post-fields">
-            <label>Focus keyword</label>
+            <label for="f-keyword">Focus keyword</label>
             <input id="f-keyword" placeholder="e.g. mobile photography tips" value="${esc(post.focusKeyword)}" />
-            <label>Search description (meta description)</label>
+            <label for="f-meta">Search description (meta description)</label>
             <textarea id="f-meta" rows="2" placeholder="120-160 characters shown in Google results">${esc(post.metaDescription)}</textarea>
-            <label>Labels</label>
+            <label for="f-labels">Labels</label>
             <input id="f-labels" placeholder="Comma separated, e.g. Photography, Guides" value="${esc(JSON.parse(post.labels || "[]").join(", "))}" />
           </div>
         </div>
@@ -24123,14 +24188,15 @@ ${prefix}
             <button class="btn-ghost publish-more-toggle" id="more-toggle" aria-expanded="false" aria-controls="publish-more">More</button>
           </div>
           <div class="publish-more" id="publish-more">
-            <input type="datetime-local" id="schedule-at" title="Schedule date/time" />
+            <label class="sr-only" for="schedule-at">Schedule date and time</label>
+            <input type="datetime-local" id="schedule-at" />
             <button class="btn-ghost" id="pub-schedule">Schedule</button>
             <button class="btn-ghost" id="suggest-links">Suggest links</button>
             <button class="btn-ghost" id="qa-suggest">Suggest Q&amp;A block</button>
             <button class="btn-ghost" id="insert-disclosure" title="Adds an FTC affiliate disclosure at the top of the post">Insert disclosure</button>
             <button class="btn-ghost" id="repurpose">Repurpose for social</button>
             <button class="btn-ghost" id="view-payload">View payload</button>
-            <span class="save-state" id="save-state"></span>
+            <span class="save-state" id="save-state" role="status" aria-live="polite"></span>
             <div class="hint publish-hint" id="pub-hint"></div>
           </div>
         </div>
@@ -24138,9 +24204,9 @@ ${prefix}
       <div class="seo-panel">
         <div class="seo-score" id="seo-score"></div>
         <div id="seo-checks"></div>
-        <div class="section-title" style="margin-top:1rem">Writing quality</div>
+        <h2 class="section-title" style="margin-top:1rem">Writing quality</h2>
         <div id="lint-list"></div>
-        <div class="section-title" style="margin-top:1rem">Keyword ideas</div>
+        <h2 class="section-title" style="margin-top:1rem">Keyword ideas</h2>
         <button class="btn-ghost" id="kw-ideas" style="width:100%">Get ideas for focus keyword</button>
         <button class="btn-ghost" id="kw-research" style="width:100%;margin-top:0.4rem">Deep research (scored, slower)</button>
         <button class="btn-ghost" id="kw-questions" style="width:100%;margin-top:0.4rem">Find questions people ask</button>
@@ -24185,6 +24251,7 @@ ${prefix}
       },
       onSelectionUpdate: refreshToolbar,
       editorProps: {
+        attributes: { role: "textbox", "aria-multiline": "true", "aria-label": "Post body" },
         handleDrop: (view2, event) => {
           const file = event.dataTransfer && [...event.dataTransfer.files].find((f) => f.type.startsWith("image/"));
           if (file) {
@@ -24214,7 +24281,7 @@ ${prefix}
     document.getElementById("pub-draft").onclick = () => publish("draft");
     document.getElementById("pub-schedule").onclick = () => {
       const when = document.getElementById("schedule-at").value;
-      if (!when) return toast("Pick a date/time to schedule first");
+      if (!when) return toast("Pick a date/time to schedule first", "alert");
       publish("schedule", when);
     };
     document.getElementById("view-payload").onclick = showPayload;
@@ -24245,7 +24312,7 @@ ${prefix}
     ];
     bar.innerHTML = "";
     for (const [label, run3, active] of items) {
-      const b = el(`<button type="button">${esc(label)}</button>`);
+      const b = el(`<button type="button" aria-pressed="false">${esc(label)}</button>`);
       b._activeFn = active;
       b.onclick = (ev) => {
         ev.preventDefault();
@@ -24260,7 +24327,9 @@ ${prefix}
     if (!bar || !state.editor) return;
     bar.querySelectorAll("button").forEach((b) => {
       try {
-        b.classList.toggle("active", !!(b._activeFn && b._activeFn(state.editor)));
+        const on = !!(b._activeFn && b._activeFn(state.editor));
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
       } catch {
       }
     });
@@ -24302,30 +24371,26 @@ ${prefix}
       const saved = Math.max(0, 100 - Math.round(img.variants.reduce((a, v) => a + v.bytes, 0) / Math.max(1, img.bytesIn) * 100));
       toast(`Image optimized to WebP (${saved}% smaller) and inserted responsively.`);
     } catch (e) {
-      toast(`Image upload failed: ${e.message}`);
+      toast(`Image upload failed: ${e.message}`, "alert");
     }
   }
   function stockPicker() {
-    const modal = el(`<div class="modal-backdrop"><div class="modal modal-wide">
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal modal-wide">
     <h3>Stock photos</h3>
     <p class="hint" id="stock-provider-hint"></p>
     <div class="row" style="margin-bottom:0.8rem">
+      <label class="sr-only" for="stock-q">Search stock photos</label>
       <input id="stock-q" placeholder="Search photos, e.g. misty forest hike" style="flex:1" value="${esc(document.getElementById("f-keyword").value.trim() || document.getElementById("f-title").value.trim())}" />
       <button class="btn-primary" id="stock-go">Search</button>
       <button class="btn-ghost" id="close-modal">Close</button>
     </div>
     <div id="stock-grid"><div class="hint" style="padding:0.4rem 0">Search to see photos. Alt text is written automatically from the photo description and inserted with the image.</div></div>
   </div></div>`);
-    document.body.appendChild(modal);
-    const close2 = () => modal.remove();
-    modal.querySelector("#close-modal").onclick = close2;
-    modal.onclick = (e) => {
-      if (e.target === modal) close2();
-    };
+    const close2 = modal.close;
     const grid = modal.querySelector("#stock-grid");
     const search = async () => {
       const q = modal.querySelector("#stock-q").value.trim();
-      if (!q) return toast("Type what the photo should show");
+      if (!q) return toast("Type what the photo should show", "alert");
       grid.innerHTML = '<div class="hint" style="padding:0.4rem 0">Searching...</div>';
       try {
         const data = await api(`/stock/search?q=${encodeURIComponent(q)}`);
@@ -24341,7 +24406,8 @@ ${prefix}
           <img src="${esc(photo.previewUrl || "")}" alt="${esc(photo.altText)}" loading="lazy" />
           <div class="stock-alt">${esc(photo.altText)}</div>
         </div>`);
-          tile.onclick = () => pickStockPhoto(modal, photo);
+          activateOn(tile, () => pickStockPhoto(modal, photo));
+          tile.setAttribute("aria-label", `Use photo: ${photo.altText}`);
           tiles.appendChild(tile);
         }
         grid.appendChild(tiles);
@@ -24362,7 +24428,7 @@ ${prefix}
     const grid = modal.querySelector("#stock-grid");
     grid.innerHTML = `<div class="stock-picked">
     <img src="${esc(photo.previewUrl || "")}" alt="${esc(photo.altText)}" />
-    <label>Alt text (auto-written - edit freely)</label>
+    <label for="stock-alt">Alt text (auto-written - edit freely)</label>
     <input id="stock-alt" value="${esc(photo.altText)}" />
     ${photo.credit ? `<div class="hint">Photo: ${esc(photo.credit)}</div>` : ""}
     <div class="row">
@@ -24380,9 +24446,9 @@ ${prefix}
         scheduleAnalyze();
         const saved = Math.max(0, 100 - Math.round(img.variants.reduce((a, v) => a + v.bytes, 0) / Math.max(1, img.bytesIn) * 100));
         toast(`Photo optimized to WebP (${saved}% smaller) and inserted with alt text.`);
-        modal.remove();
+        modal.close();
       } catch (e) {
-        toast(`Insert failed: ${e.message}`);
+        toast(`Insert failed: ${e.message}`, "alert");
       }
     };
   }
@@ -24415,13 +24481,13 @@ ${prefix}
       const data = await api("/seo/lint", { method: "POST", body: { title: f.title, html: f.html } });
       list.innerHTML = "";
       if (!data.issues.length) {
-        list.appendChild(el(`<div class="check"><span class="dot pass"></span>
+        list.appendChild(el(`<div class="check"><span class="dot pass" aria-hidden="true"></span>
         <div><div class="label">Clean writing</div><div class="detail">No readability or grammar issues found in ${data.stats.sentences} sentences.</div></div></div>`));
         return;
       }
       for (const issue of data.issues) {
-        list.appendChild(el(`<div class="check"><span class="dot ${issue.severity === "fail" ? "fail" : "warn"}"></span>
-        <div><div class="label">${esc(issue.label)}</div><div class="detail">${esc(issue.detail)}</div></div></div>`));
+        list.appendChild(el(`<div class="check"><span class="dot ${issue.severity === "fail" ? "fail" : "warn"}" aria-hidden="true"></span>
+        <div><div class="label">${statusPrefix(issue.severity === "fail" ? "fail" : "warn")}${esc(issue.label)}</div><div class="detail">${esc(issue.detail)}</div></div></div>`));
       }
     } catch {
       list.innerHTML = '<div class="hint" style="padding:0.2rem 0">Writing lint unavailable.</div>';
@@ -24437,7 +24503,7 @@ ${prefix}
     const color = score >= 80 ? "var(--pass)" : score >= 55 ? "var(--warn)" : "var(--fail)";
     const R = 24, C = 2 * Math.PI * R;
     wrap2.innerHTML = `
-    <svg class="score-ring" viewBox="0 0 58 58">
+    <svg class="score-ring" viewBox="0 0 58 58" aria-hidden="true" focusable="false">
       <circle class="bg" cx="29" cy="29" r="${R}"></circle>
       <circle class="fg" cx="29" cy="29" r="${R}" stroke="${color}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - score / 100)}"></circle>
     </svg>
@@ -24458,8 +24524,8 @@ ${prefix}
     const seen = /* @__PURE__ */ new Set();
     const renderCheck = (c) => {
       seen.add(c.id);
-      list.appendChild(el(`<div class="check"><span class="dot ${c.status}"></span>
-      <div><div class="label">${esc(c.label)}</div><div class="detail">${esc(c.detail)}</div></div></div>`));
+      list.appendChild(el(`<div class="check"><span class="dot ${c.status}" aria-hidden="true"></span>
+      <div><div class="label">${statusPrefix(c.status)}${esc(c.label)}</div><div class="detail">${esc(c.detail)}</div></div></div>`));
     };
     for (const [name, ids] of GROUPS) {
       const group = ids.map((id) => byId.get(id)).filter(Boolean);
@@ -24476,7 +24542,7 @@ ${prefix}
   }
   async function keywordIdeas() {
     const seed = document.getElementById("f-keyword").value.trim() || document.getElementById("f-title").value.trim();
-    if (!seed) return toast("Set a focus keyword or title first");
+    if (!seed) return toast("Set a focus keyword or title first", "alert");
     const list = document.getElementById("kw-list");
     list.innerHTML = '<div class="hint" style="padding:0.4rem 0">Thinking...</div>';
     try {
@@ -24487,15 +24553,16 @@ ${prefix}
       }
       list.innerHTML = "";
       for (const s of data.suggestions.slice(0, 12)) {
-        const item = el(`<div class="check" style="cursor:pointer"><span class="dot pass"></span>
+        const item = el(`<div class="check check-clickable"><span class="dot pass" aria-hidden="true"></span>
         <div><div class="label" style="font-weight:500">${esc(s.keyword)}</div>
         <div class="detail">${esc(s.source)}${s.score != null ? " - opportunity " + s.score + "/100" : ""}</div></div></div>`);
-        item.onclick = () => {
+        activateOn(item, () => {
           document.getElementById("f-keyword").value = s.keyword;
           markDirty();
           scheduleAnalyze();
           toast(`Focus keyword set to "${s.keyword}"`);
-        };
+        });
+        item.setAttribute("aria-label", `Use "${s.keyword}" as the focus keyword`);
         list.appendChild(item);
       }
     } catch (e) {
@@ -24504,7 +24571,7 @@ ${prefix}
   }
   async function questionIdeas() {
     const seed = document.getElementById("f-keyword").value.trim() || document.getElementById("f-title").value.trim();
-    if (!seed) return toast("Set a focus keyword or title first");
+    if (!seed) return toast("Set a focus keyword or title first", "alert");
     const list = document.getElementById("kw-list");
     list.innerHTML = '<div class="hint" style="padding:0.4rem 0">Mining question phrasing...</div>';
     try {
@@ -24516,15 +24583,16 @@ ${prefix}
       list.innerHTML = "";
       for (const q of data.questions.slice(0, 15)) {
         const covered = Boolean(q.coveredBy);
-        const item = el(`<div class="check" style="cursor:pointer"><span class="dot ${covered ? "pass" : "warn"}"></span>
+        const item = el(`<div class="check check-clickable"><span class="dot ${covered ? "pass" : "warn"}" aria-hidden="true"></span>
         <div><div class="label" style="font-weight:500">${esc(q.question)}</div>
         <div class="detail">${covered ? `Covered by "${esc(q.coveredBy)}"` : "No post answers this yet - strong candidate"}</div></div></div>`);
-        item.onclick = () => {
+        activateOn(item, () => {
           document.getElementById("f-keyword").value = q.question;
           markDirty();
           scheduleAnalyze();
           toast(`Focus keyword set to "${q.question}"`);
-        };
+        });
+        item.setAttribute("aria-label", `Use the question "${q.question}" as the focus keyword`);
         list.appendChild(item);
       }
     } catch (e) {
@@ -24533,7 +24601,7 @@ ${prefix}
   }
   async function keywordResearch() {
     const seed = document.getElementById("f-keyword").value.trim() || document.getElementById("f-title").value.trim();
-    if (!seed) return toast("Set a focus keyword or title first");
+    if (!seed) return toast("Set a focus keyword or title first", "alert");
     const list = document.getElementById("kw-list");
     list.innerHTML = '<div class="hint" style="padding:0.4rem 0">Researching across ~50 query variations - takes up to a minute...</div>';
     try {
@@ -24545,15 +24613,16 @@ ${prefix}
       list.innerHTML = "";
       for (const r of data.results.slice(0, 15)) {
         const color = r.score >= 60 ? "pass" : r.score >= 35 ? "warn" : "fail";
-        const item = el(`<div class="check" style="cursor:pointer"><span class="dot ${color}"></span>
+        const item = el(`<div class="check check-clickable"><span class="dot ${color}" aria-hidden="true"></span>
         <div><div class="label" style="font-weight:500">${esc(r.keyword)} <span class="hint">(${r.score})</span></div>
         <div class="detail">${esc((r.reasons || []).slice(0, 2).join("; "))}</div></div></div>`);
-        item.onclick = () => {
+        activateOn(item, () => {
           document.getElementById("f-keyword").value = r.keyword;
           markDirty();
           scheduleAnalyze();
           toast(`Focus keyword set to "${r.keyword}"`);
-        };
+        });
+        item.setAttribute("aria-label", `Use "${r.keyword}" as the focus keyword`);
         list.appendChild(item);
       }
     } catch (e) {
@@ -24573,8 +24642,8 @@ ${prefix}
   }
   async function qaSuggest() {
     const f = currentFields();
-    if (!f.html || f.html.replace(/<[^>]+>/g, "").trim().split(/\s+/).length < 30) return toast("Write a bit more body text first");
-    const modal = el(`<div class="modal-backdrop"><div class="modal">
+    if (!f.html || f.html.replace(/<[^>]+>/g, "").trim().split(/\s+/).length < 30) return toast("Write a bit more body text first", "alert");
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal">
     <h3>Q&amp;A block - how readers ask AI</h3>
     <p class="hint">Question-and-answer pairs written from your own sections, phrased the way people ask ChatGPT and Gemini. Inserted as visible content (no FAQ schema - Google retired it). Readers and featured snippets benefit directly; recent studies are mixed on whether Q&amp;A blocks earn AI citations, so write them for readers first.</p>
     <div id="qa-list"><div class="hint" style="padding:0.4rem 0">Thinking...</div></div>
@@ -24582,12 +24651,7 @@ ${prefix}
       <button class="btn-primary" id="qa-insert" disabled>Insert at end of post</button>
       <button class="btn-ghost" id="close-modal">Close</button>
     </div></div></div>`);
-    document.body.appendChild(modal);
-    const close2 = () => modal.remove();
-    modal.querySelector("#close-modal").onclick = close2;
-    modal.onclick = (e) => {
-      if (e.target === modal) close2();
-    };
+    const close2 = modal.close;
     let suggestions = [];
     try {
       const data = await api("/qa/suggest", { method: "POST", body: f });
@@ -24601,7 +24665,7 @@ ${prefix}
       return;
     }
     for (const s of suggestions) {
-      list.appendChild(el(`<div class="check"><span class="dot pass"></span>
+      list.appendChild(el(`<div class="check"><span class="dot pass" aria-hidden="true"></span>
       <div><div class="label">${esc(s.question)}</div><div class="detail">${esc(s.answer)}</div></div></div>`));
     }
     const insertBtn = modal.querySelector("#qa-insert");
@@ -24619,7 +24683,7 @@ ${prefix}
     await save();
     try {
       const data = await api("/links/suggest", { method: "POST", body: { blogId: state.post.blogId, html: state.editor.getHTML() } });
-      const modal = el(`<div class="modal-backdrop"><div class="modal">
+      const modal = openModal(`<div class="modal-backdrop"><div class="modal">
       <h3>Internal link suggestions</h3>
       <p class="hint">Older posts on this blog that match what you're writing. Insert as a link to fix orphaned pages.</p>
       <div id="link-list"></div>
@@ -24627,7 +24691,7 @@ ${prefix}
       const list = modal.querySelector("#link-list");
       if (!data.suggestions.length) list.innerHTML = '<div class="empty">No strong matches yet - write more body text or publish more posts first.</div>';
       for (const sug of data.suggestions) {
-        const row = el(`<div class="check"><span class="dot pass"></span>
+        const row = el(`<div class="check"><span class="dot pass" aria-hidden="true"></span>
         <div style="flex:1"><div class="label">${esc(sug.title)}</div>
         <div class="detail">${esc(sug.url)} - ${sug.score}% match</div></div>
         <button class="btn-primary" style="flex-shrink:0">Insert link</button></div>`);
@@ -24638,20 +24702,15 @@ ${prefix}
         };
         list.appendChild(row);
       }
-      modal.querySelector("#close-modal").onclick = () => modal.remove();
-      modal.onclick = (e) => {
-        if (e.target === modal) modal.remove();
-      };
-      document.body.appendChild(modal);
     } catch (e) {
-      toast(`Link suggestions failed: ${e.message}`);
+      toast(`Link suggestions failed: ${e.message}`, "alert");
     }
   }
   async function repurposeModal() {
     await save();
     try {
       const d = await api(`/posts/${state.post.id}/repurpose`, { method: "POST", body: {} });
-      const modal = el(`<div class="modal-backdrop"><div class="modal">
+      const modal = openModal(`<div class="modal-backdrop"><div class="modal">
       <h3>Share this post everywhere</h3>
       ${d.preview ? '<p class="hint">Post is not published yet - content below uses a preview URL. Publish first for the real link.</p>' : `<p class="hint">Built from the live URL: ${esc(d.url)}</p>`}
       <div id="rep-body"></div>
@@ -24662,8 +24721,8 @@ ${prefix}
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem">
           <strong>${esc(title)}</strong>
           <span style="display:flex;gap:0.4rem">
-            <button class="btn-ghost" style="padding:0.2rem 0.6rem;font-size:0.75rem">Copy</button>
-            ${intentUrl ? `<a href="${esc(intentUrl)}" target="_blank" rel="noopener"><button class="btn-primary" style="padding:0.2rem 0.6rem;font-size:0.75rem">Open & post</button></a>` : ""}
+            <button class="btn-ghost btn-sm" aria-label="Copy ${esc(title)} text">Copy</button>
+            ${intentUrl ? `<a class="btn btn-primary btn-sm" href="${esc(intentUrl)}" target="_blank" rel="noopener">Open &amp; post</a>` : ""}
           </span></div>
         <pre style="white-space:pre-wrap;font-size:0.8rem">${esc(text)}</pre></div>`);
         sec.querySelector("button").onclick = () => {
@@ -24679,13 +24738,8 @@ ${d.pinterestPin.description}`, d.intentUrls.pinterest));
       const wa = section("WhatsApp / Reddit", `WhatsApp: ${d.intentUrls.whatsapp}
 Reddit: ${d.intentUrls.reddit}`, null);
       body.appendChild(wa);
-      modal.querySelector("#close-modal").onclick = () => modal.remove();
-      modal.onclick = (e) => {
-        if (e.target === modal) modal.remove();
-      };
-      document.body.appendChild(modal);
     } catch (e) {
-      toast(`Repurpose failed: ${e.message}`);
+      toast(`Repurpose failed: ${e.message}`, "alert");
     }
   }
   function markDirty() {
@@ -24740,7 +24794,7 @@ Reddit: ${d.intentUrls.reddit}`, null);
       renderSeo(res.seo);
       state.post.status = res.status;
     } catch (e) {
-      toast(`Publish failed: ${e.message}`);
+      toast(`Publish failed: ${e.message}`, "alert");
     }
   }
   function confirmText(mode) {
@@ -24756,16 +24810,11 @@ Reddit: ${d.intentUrls.reddit}`, null);
       });
       data = await api(`/posts/${state.post.id}/payload`);
     }
-    const modal = el(`<div class="modal-backdrop"><div class="modal">
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal">
     <h3>Exact Blogger API payload</h3>
     <p class="hint">This JSON is what goes to <code>POST /blogger/v3/blogs/{blogId}/posts/</code> - including the injected JSON-LD Article schema and canonical tag.</p>
     <pre>${esc(JSON.stringify(data.payload || data, null, 2))}</pre>
     <div class="row"><button class="btn-ghost" id="close-modal">Close</button></div>
   </div></div>`);
-    modal.querySelector("#close-modal").onclick = () => modal.remove();
-    modal.onclick = (e) => {
-      if (e.target === modal) modal.remove();
-    };
-    document.body.appendChild(modal);
   }
 })();
