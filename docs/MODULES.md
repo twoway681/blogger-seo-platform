@@ -36,3 +36,7 @@ repurposing) should take a published post's URL + content from the local `posts`
 table after publish, and must stay stubbed behind config flags until the user
 approves connecting each social account. No live posting without explicit approval,
 same rule as `PUBLISH_MODE`.
+
+## See also
+
+- [blogger-api-gotchas.md](blogger-api-gotchas.md) - API behaviour that silently does nothing, checked against the live blog.
