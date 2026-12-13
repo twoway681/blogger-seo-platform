@@ -11,6 +11,7 @@ const stock = require('../images/stock');
 const { generateLlmsTxt } = require('../aeo/llmstxt');
 const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
+const { buildBreadcrumbSchema } = require('../seo/schema');
 const { processImage } = require('../images/pipeline');
 const { optimizeHtmlImages } = require('../images/remote');
 const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keywords/provider');
@@ -282,6 +283,30 @@ async function syncHubPage(user, blogId, saveTokens) {
 // Every publish attempt goes through here and is written to the durable publish
 // ledger, including the ones that fail. A ledger problem must never break a
 // publish, so the record call is best effort and reports its own errors.
+// The breadcrumb can only be written once Blogger has given the post its URL, so it
+// is added here rather than in composePostPayload. Without this, a first publish
+// shipped a BreadcrumbList whose post entry pointed at the blog root.
+async function addBreadcrumb(user, post, result, saveTokens) {
+  try {
+    const url = result && result.url;
+    if (!url || !/\/\d{4}\/\d{2}\//.test(url) || !result.id) return false;
+    const blog = db.prepare('SELECT name, url FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id);
+    const crumbs = buildBreadcrumbSchema({
+      blogName: (blog && blog.name) || '', blogUrl: (blog && blog.url) || '', title: result.title || post.title, canonicalUrl: url,
+    });
+    const current = String(result.content || '');
+    const stripped = current.replace(/<script type="application\/ld\+json">[\s\S]*?BreadcrumbList[\s\S]*?<\/script>/i, '');
+    if (/BreadcrumbList/.test(stripped)) return false;
+    await provider.updatePost(user, post.blogId, result.id, {
+      id: result.id, title: result.title || post.title, content: `<script type="application/ld+json">${JSON.stringify(crumbs)}</script>` + stripped,
+    }, () => saveTokens(user.id));
+    return true;
+  } catch (err) {
+    console.error('[breadcrumb] could not add:', err.message);
+    return false;
+  }
+}
+
 async function performPublish(user, post, mode, scheduledAt) {
   const startedAt = new Date().toISOString();
   const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt };
@@ -378,6 +403,7 @@ async function runPublish(user, post, mode, scheduledAt) {
   let indexing = null;
   let sitemap = null;
   let hub = null;
+  let breadcrumb = false;
   const postUrl = result && result.url;
   if (postUrl && mode === 'publish') {
     const blog = db.prepare('SELECT url FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id);
@@ -415,9 +441,10 @@ async function runPublish(user, post, mode, scheduledAt) {
       }
     }
     hub = await syncHubPage(user, post.blogId, saveTokens(user.id));
+    breadcrumb = await addBreadcrumb(user, post, result, saveTokens);
   }
 
-  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub, relatedLinks: related.added, relatedLane: related.lane || null, relatedError: related.error, relatedDbg: related.dbg };
+  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub, relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb, relatedError: related.error, relatedDbg: related.dbg };
 }
 
 // Batch publish: several drafts through the same audited flow, one by one.

@@ -26,6 +26,7 @@
   --shadow-md: 0 2px 6px rgba(31,36,31,0.07), 0 10px 28px rgba(31,36,31,0.06);
   --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --placeholder: #6A7064; /* 5.1:1 on white, 4.6:1 on paper - legible hint text, not decoration */
 }
 * { box-sizing: border-box; }
 ::selection { background: rgba(22,107,76,0.18); }
@@ -75,6 +76,9 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; color: var(--ink)
 .topbar #nav-dash::after { content: ""; position: absolute; left: 1.05rem; right: 1.05rem; bottom: 4px; height: 2px; border-radius: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.18s ease-out; }
 .topbar #nav-dash:hover { color: var(--accent); }
 .topbar #nav-dash:hover::after { transform: scaleX(1); }
+.topbar-status { display: flex; align-items: center; gap: 0.9rem; }
+/* Phone-only controls: the menu toggle and its panel appear in the <=480px block */
+.nav-toggle, .nav-menu { display: none; }
 .badge { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; padding: 0.24rem 0.6rem; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--muted); background: var(--surface2); }
 .badge.demo { border-color: #E4C98F; color: var(--warn); background: var(--warn-soft); }
 .badge.live { border-color: #E0A79E; color: var(--fail); background: var(--fail-soft); }
@@ -141,11 +145,12 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; color: var(--ink)
 
 /* Editor */
 .editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; align-items: start; }
-@media (max-width: 940px) { .editor-layout { grid-template-columns: 1fr; } }
+/* minmax(0,1fr): the sideways-scrolling toolbar must not widen the grid track */
+@media (max-width: 940px) { .editor-layout { grid-template-columns: minmax(0, 1fr); } .editor-main, .seo-panel { min-width: 0; } }
 .editor-main { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 2.2rem 2.6rem; }
 .editor-title { font-family: var(--font-serif); font-size: 1.9rem; font-weight: 600; letter-spacing: -0.01em; background: transparent; border: 0; padding: 0.15rem 0; border-radius: 0; }
 .editor-title:focus { outline: none; border: 0; box-shadow: none; }
-.editor-title::placeholder { color: #B9B4A6; }
+.editor-title::placeholder { color: var(--placeholder); opacity: 1; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.55rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0.7rem 0 0.3rem; }
 .toolbar button { background: transparent; color: var(--ink-soft); border: 1px solid transparent; padding: 0.32rem 0.55rem; font-size: 0.8rem; font-weight: 600; border-radius: var(--radius-sm); }
 .toolbar button:hover { background: var(--accent-soft); color: var(--accent); }
@@ -158,7 +163,16 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; color: var(--ink)
 .ProseMirror blockquote { border-left: 3px solid var(--accent); margin: 0 0 1.1rem; padding: 0.1rem 0 0.1rem 1.1rem; color: var(--muted); font-style: italic; }
 .ProseMirror pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; background: var(--surface2); border: 1px solid var(--line); padding: 0.9rem 1rem; border-radius: 10px; overflow-x: auto; }
 .ProseMirror a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
-.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; color: #B9B4A6; pointer-events: none; height: 0; font-style: italic; }
+.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; color: var(--placeholder); pointer-events: none; height: 0; font-style: italic; }
+
+/* Editor structure. On wide screens the post details and the secondary publish
+   actions are ordinary inline content; the phone block below turns them into a
+   disclosure and a sticky publish dock. */
+.details-toggle { display: none; }
+.post-fields { display: block; }
+.publish-primary, .publish-more { display: contents; }
+.publish-more-toggle { display: none; }
+.publish-bar .publish-hint { flex: 1 0 100%; margin: 0.45rem 0 0; }
 
 /* SEO sidebar */
 .seo-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 1.15rem 1.25rem; position: sticky; top: 74px; }
@@ -216,14 +230,24 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; color: var(--ink)
 
 /* ---------- Phone (<=480px): the Galaxy A20s class of device ---------- */
 @media (max-width: 480px) {
-  /* Header: brand + status + actions in one compact stack, nothing wrapping into a third row */
-  .topbar { padding: 0.5rem 0.75rem; gap: 0.4rem 0.5rem; align-items: center; }
-  .topbar .brand { font-size: 1.05rem; gap: 0.45rem; margin-right: 0; }
-  .topbar .brand img { width: 24px; height: 24px; }
-  .topbar .badge { font-size: 0.6rem; padding: 0.2rem 0.45rem; letter-spacing: 0.03em; }
-  .topbar .badge.live { order: 3; }
-  .topbar #nav-dash, .topbar #signout { min-height: 44px; padding: 0 0.7rem; font-size: 0.82rem; }
-  .topbar .spacer { display: none; }
+  /* Header: one ~52px row. Brand, a status dot, and a menu that holds the rest,
+     so the bar stops eating the top third of the screen. */
+  .topbar { flex-wrap: nowrap; padding: 0.3rem 0.6rem; gap: 0.45rem; min-height: 52px; }
+  .topbar .brand { font-size: 1.02rem; gap: 0.4rem; margin-right: 0; }
+  .topbar .brand img { width: 22px; height: 22px; }
+  .topbar-status, .topbar #nav-dash, .topbar .userchip, .topbar #logout { display: none; }
+  .topbar .spacer { display: block; }
+  .topbar .nav-toggle { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0 0.7rem; font-size: 0.82rem; font-weight: 600; background: var(--surface); color: var(--ink-soft); border: 1px solid var(--line-strong); }
+  .nav-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .nav-dot.demo { background: var(--warn); }
+  .nav-dot.dry { background: var(--pass); }
+  .nav-dot.live { background: var(--fail); }
+  .topbar .nav-menu { position: absolute; top: calc(100% - 1px); left: 0; right: 0; z-index: 12; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.8rem 0.75rem 0.9rem; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-md); }
+  .topbar .nav-menu[hidden] { display: none; }
+  .nav-menu-status { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .topbar .nav-menu .badge { font-size: 0.62rem; padding: 0.2rem 0.5rem; letter-spacing: 0.03em; }
+  .topbar .nav-menu button { width: 100%; }
+  .topbar .nav-menu .userchip { display: block; font-size: 0.8rem; }
 
   /* Every tap target clears 44px and nothing sits on top of anything else */
   button, .btn-primary, .btn-ghost, .btn-danger { min-height: 44px; padding: 0.65rem 0.95rem; font-size: 0.88rem; }
@@ -247,20 +271,45 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; color: var(--ink)
   .notice h3 { font-size: 0.97rem; }
   .notice p, .notice .hint { font-size: 0.85rem; }
 
-  /* Editor: the writing column is the page, not a card with 2.6rem of air */
-  .editor-main { padding: 1.1rem 1rem; border-radius: var(--radius); }
-  .editor-title { font-size: 1.45rem; line-height: 1.25; }
-  .ProseMirror { font-size: 1.02rem; line-height: 1.68; min-height: 260px; }
+  /* Editor: the writing column is the page, not a card with 2.6rem of air.
+     Full-bleed sheet, one toolbar row that scrolls sideways, and a writing area
+     that fills the screen instead of a fixed 260px box. */
+  .editor-main { margin: 0 -0.85rem; padding: 0.35rem 0.85rem 0; border: 0; border-radius: 0; box-shadow: none; }
+  .editor-title { font-size: 1.32rem; line-height: 1.28; padding: 0.4rem 0 0.2rem; }
+  .ProseMirror { font-size: 1.02rem; line-height: 1.68; min-height: 260px; min-height: calc(100dvh - 235px); padding-bottom: 2.5rem; }
   .ProseMirror h2 { font-size: 1.25rem; }
   .ProseMirror h3 { font-size: 1.08rem; }
-  .toolbar { gap: 0.15rem; }
-  .seo-panel { position: static; padding: 0.95rem 0.95rem; }
-  .publish-bar { gap: 0.5rem; }
-  .publish-bar input[type="datetime-local"] { width: 100%; }
-  .publish-bar button { flex: 1 1 45%; }
-  .save-state { margin-left: 0; width: 100%; text-align: left; }
+  .toolbar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 0.1rem; margin: 0.5rem 0 0.1rem; padding: 0.3rem 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .toolbar button { flex: 0 0 auto; }
+
+  /* Post details fold away so they stop pushing the publish actions off-screen */
+  .post-details { margin-top: 0.9rem; border-top: 1px solid var(--line); }
+  .details-toggle { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 44px; padding: 0 0.1rem; background: transparent; color: var(--ink-soft); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; }
+  .details-toggle:not(:disabled):hover, .details-toggle:not(:disabled):active { background: transparent; box-shadow: none; transform: none; }
+  .details-toggle .details-hint { min-width: 0; margin-left: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.74rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+  .details-toggle .chev { color: var(--muted); font-size: 0.7rem; transition: transform 0.15s; }
+  .post-details.open .chev { transform: rotate(180deg); }
+  .post-details:not(.open) .post-fields { display: none; }
+
+  /* Publish dock: pinned to the bottom edge of the screen while you write */
+  .publish-bar { position: sticky; bottom: 0; z-index: 15; flex-wrap: nowrap; align-items: center; gap: 0.45rem; margin: 0.9rem -0.85rem 0; padding: 0.55rem 0.85rem calc(0.55rem + env(safe-area-inset-bottom)); background: rgba(255,255,255,0.97); backdrop-filter: blur(6px); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(31,36,31,0.06); }
+  .publish-primary { display: flex; flex: 1; gap: 0.45rem; }
+  .publish-primary #pub-now { flex: 1 1 auto; }
+  .publish-primary #pub-draft { flex: 0 0 auto; }
+  .publish-primary button { min-height: 44px; padding: 0.55rem 0.8rem; font-size: 0.85rem; }
+  .publish-more-toggle { display: inline-flex; align-items: center; }
+  .publish-more { display: none; }
+  .publish-more.open { position: absolute; left: 0; right: 0; bottom: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; max-height: 62dvh; overflow: auto; padding: 0.75rem 0.85rem 0.85rem; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -10px 26px rgba(31,36,31,0.1); }
+  .publish-more input[type="datetime-local"] { grid-column: 1 / -1; width: 100%; }
+  .publish-more button { width: 100%; min-height: 44px; padding: 0.5rem 0.6rem; font-size: 0.85rem; }
+  .publish-more .save-state { grid-column: 1 / -1; margin: 0; width: auto; text-align: left; }
+  .publish-more .publish-hint { grid-column: 1 / -1; margin: 0.1rem 0 0; }
+
+  .seo-panel { position: static; padding: 0.95rem 0.95rem; margin-top: 1rem; }
 
   /* Cards and grids */
+  html { scroll-padding-bottom: 5.5rem; } /* keeps the focused line clear of the dock */
   .blog-grid { grid-template-columns: 1fr; }
   .blog-card { padding: 1rem; }
   .stock-grid { grid-template-columns: repeat(2, 1fr); }

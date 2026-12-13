@@ -70,8 +70,12 @@ function composePostPayload({ blogId, blogUrl, title, html, metaDescription, lab
   // carry, so the platform stopped emitting it entirely.
   // One JSON-LD node only: a BreadcrumbList. Blogger's own BlogPosting already describes
   // the article, with the post URL as mainEntityOfPage and the image attached.
-  const crumbs = buildBreadcrumbSchema({ blogName, blogUrl, title, canonicalUrl: canonical });
-  const finalHtml = `${schemaScriptTag(crumbs)}\n${cleanHtml}`;
+  // The breadcrumb needs the real post URL. On a first publish that URL only exists
+  // after Blogger creates the post, so it is added right after the insert instead of
+  // being guessed here as the blog root (which shipped a breadcrumb pointing at "/").
+  const isPostUrl = /\/\d{4}\/\d{2}\//.test(String(canonical || ''));
+  const crumbs = isPostUrl ? buildBreadcrumbSchema({ blogName, blogUrl, title, canonicalUrl: canonical }) : null;
+  const finalHtml = crumbs ? `${schemaScriptTag(crumbs)}\n${cleanHtml}` : cleanHtml;
 
   const payload = {
     kind: 'blogger#post',

@@ -14,14 +14,17 @@ test('payload matches Blogger API v3 shape with breadcrumb JSON-LD and no body c
   assert.equal(payload.blog.id, 'fake-blog-1');
   assert.equal(payload.title, 'Test Post');
   assert.deepEqual(payload.labels, ['Guides', 'Beginners']);
-  assert.ok(payload.content.includes('application/ld+json'), 'JSON-LD script injected');
+  assert.ok(!payload.content.includes('application/ld+json'), 'no breadcrumb before the post URL exists');
   assert.ok(!payload.content.includes('rel="canonical"'), 'no canonical link in the body');
-  assert.ok(payload.content.indexOf('application/ld+json') < payload.content.indexOf('<p>Body'), 'schema comes before body');
+  assert.equal(schema, null);
   assert.equal(canonicalUrl, 'https://my-demo-blog.blogspot.com');
-  assert.equal(schema['@type'], 'BreadcrumbList');
-  assert.equal(schema.itemListElement.length, 2);
-  assert.equal(schema.itemListElement[1].name, 'Test Post');
-  assert.equal(schema.itemListElement[1].item, 'https://my-demo-blog.blogspot.com');
+  const published = composePostPayload({
+    blogId: 'fake-blog-1', blogUrl: 'https://my-demo-blog.blogspot.com', title: 'Test Post',
+    html: '<p>Body text.</p>', metaDescription: 'd',
+    canonicalUrl: 'https://my-demo-blog.blogspot.com/2026/12/test-post.html',
+  });
+  assert.ok(published.payload.content.includes('"@type":"BreadcrumbList"'), 'breadcrumb once the post URL is known');
+  assert.equal(published.schema.itemListElement[1].item, 'https://my-demo-blog.blogspot.com/2026/12/test-post.html');
 });
 
 test('draft and schedule modes set Blogger fields', () => {

@@ -95,8 +95,10 @@ test('blogs list, draft CRUD, SEO analyze, image upload, publish + payload audit
 
   const audit = await json(await call('GET', `/api/posts/${post.id}/payload`));
   const content = audit.payload.content;
-  assert.ok(content.includes('application/ld+json'), 'JSON-LD in payload');
-  assert.ok(content.includes('"@type":"BreadcrumbList"'), 'breadcrumb JSON-LD');
+  // No JSON-LD in the composed payload: the breadcrumb is added after the post URL exists.
+  assert.ok(!content.includes('application/ld+json'), 'no JSON-LD before the post URL exists');
+  // The breadcrumb is written after the post exists, not in the composed payload.
+  assert.ok(!content.includes('"@type":"BreadcrumbList"'), 'no breadcrumb before the post URL exists');
   assert.ok(!content.includes('"@type":"Article"'), 'no competing Article node (Blogger emits BlogPosting)');
   assert.ok(!content.includes('rel="canonical"'), 'no canonical link in the body');
   assert.ok(content.includes('srcset='));

@@ -78,22 +78,46 @@ function renderLogin() {
 // ---------- shell ----------
 function renderShell() {
   const demo = state.me.provider === 'fake';
+  const livePublishing = state.me.livePublishingEnabled;
+  // Same two status chips everywhere: inline in the desktop bar, and inside the
+  // phone menu, where the bar only has room for a colored dot.
+  const statusChips = `<span class="badge ${demo ? 'demo' : 'live'}">${demo ? 'DEMO MODE' : 'GOOGLE CONNECTED'}</span>
+        <span class="badge ${livePublishing ? 'live' : 'dry'}">${livePublishing ? 'LIVE PUBLISHING' : 'DRY RUN - nothing sent live'}</span>`;
+  const who = esc(state.me.user.name || state.me.user.email);
   app.innerHTML = '';
   app.appendChild(el(`
     <div>
       <div class="topbar">
         <div class="brand"><img src="/logo.svg" alt="Blogsmith logo" />Blogsmith</div>
-        <span class="badge ${demo ? 'demo' : 'live'}">${demo ? 'DEMO MODE' : 'GOOGLE CONNECTED'}</span>
-        <span class="badge ${state.me.livePublishingEnabled ? 'live' : 'dry'}">${state.me.livePublishingEnabled ? 'LIVE PUBLISHING' : 'DRY RUN - nothing sent live'}</span>
+        <span class="topbar-status">${statusChips}</span>
         <div class="spacer"></div>
         <button class="btn-ghost" id="nav-dash">Dashboard</button>
-        <div class="userchip">${esc(state.me.user.name || state.me.user.email)}</div>
+        <div class="userchip">${who}</div>
         <button class="btn-ghost" id="logout">Sign out</button>
+        <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu">
+          <span class="nav-dot ${livePublishing ? 'live' : demo ? 'demo' : 'dry'}" aria-hidden="true"></span>Menu
+        </button>
+        <div class="nav-menu" id="nav-menu" hidden>
+          <div class="nav-menu-status">${statusChips}</div>
+          <button class="btn-ghost" id="nav-dash-menu">Dashboard</button>
+          <div class="userchip">${who}</div>
+          <button class="btn-ghost" id="logout-menu">Sign out</button>
+        </div>
       </div>
       <div class="container" id="view"></div>
     </div>`));
-  document.getElementById('logout').onclick = async () => { await api('/logout', { method: 'POST' }).catch(() => {}); location.href = '/'; };
+  const logout = async () => { await api('/logout', { method: 'POST' }).catch(() => {}); location.href = '/'; };
+  document.getElementById('logout').onclick = logout;
+  document.getElementById('logout-menu').onclick = logout;
   document.getElementById('nav-dash').onclick = () => loadDashboard();
+  document.getElementById('nav-dash-menu').onclick = () => loadDashboard();
+  const navToggle = document.getElementById('nav-toggle');
+  const navMenu = document.getElementById('nav-menu');
+  const setMenu = (open) => { navMenu.hidden = !open; navToggle.setAttribute('aria-expanded', String(open)); };
+  navToggle.onclick = (ev) => { ev.stopPropagation(); setMenu(navMenu.hidden); };
+  document.addEventListener('click', (ev) => {
+    if (!navMenu.hidden && !navMenu.contains(ev.target) && !navToggle.contains(ev.target)) setMenu(false);
+  });
 }
 const view = () => document.getElementById('view');
 
@@ -462,25 +486,37 @@ async function openEditor(id) {
         <input class="editor-title" id="f-title" placeholder="Post title - this becomes the H1" value="${esc(post.title)}" />
         <div class="toolbar" id="toolbar"></div>
         <div id="editor"></div>
-        <label>Focus keyword</label>
-        <input id="f-keyword" placeholder="e.g. mobile photography tips" value="${esc(post.focusKeyword)}" />
-        <label>Search description (meta description)</label>
-        <textarea id="f-meta" rows="2" placeholder="120-160 characters shown in Google results">${esc(post.metaDescription)}</textarea>
-        <label>Labels</label>
-        <input id="f-labels" placeholder="Comma separated, e.g. Photography, Guides" value="${esc(JSON.parse(post.labels || '[]').join(', '))}" />
-        <div class="publish-bar">
-          <button class="btn-primary" id="pub-now">Publish now</button>
-          <button class="btn-ghost" id="pub-draft">Save as Blogger draft</button>
-          <input type="datetime-local" id="schedule-at" title="Schedule date/time" />
-          <button class="btn-ghost" id="pub-schedule">Schedule</button>
-          <button class="btn-ghost" id="suggest-links">Suggest links</button>
-          <button class="btn-ghost" id="qa-suggest">Suggest Q&amp;A block</button>
-          <button class="btn-ghost" id="insert-disclosure" title="Adds an FTC affiliate disclosure at the top of the post">Insert disclosure</button>
-          <button class="btn-ghost" id="repurpose">Repurpose for social</button>
-          <button class="btn-ghost" id="view-payload">View payload</button>
-          <span class="save-state" id="save-state"></span>
+        <div class="post-details" id="post-details">
+          <button type="button" class="details-toggle" id="details-toggle" aria-expanded="false" aria-controls="post-fields">
+            <span>Post details</span><span class="details-hint">keyword, description, labels</span><span class="chev" aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="post-fields" id="post-fields">
+            <label>Focus keyword</label>
+            <input id="f-keyword" placeholder="e.g. mobile photography tips" value="${esc(post.focusKeyword)}" />
+            <label>Search description (meta description)</label>
+            <textarea id="f-meta" rows="2" placeholder="120-160 characters shown in Google results">${esc(post.metaDescription)}</textarea>
+            <label>Labels</label>
+            <input id="f-labels" placeholder="Comma separated, e.g. Photography, Guides" value="${esc(JSON.parse(post.labels || '[]').join(', '))}" />
+          </div>
         </div>
-        <div class="hint" style="margin-top:0.5rem" id="pub-hint"></div>
+        <div class="publish-bar" id="publish-bar">
+          <div class="publish-primary">
+            <button class="btn-primary" id="pub-now">Publish now</button>
+            <button class="btn-ghost" id="pub-draft">Save draft</button>
+            <button class="btn-ghost publish-more-toggle" id="more-toggle" aria-expanded="false" aria-controls="publish-more">More</button>
+          </div>
+          <div class="publish-more" id="publish-more">
+            <input type="datetime-local" id="schedule-at" title="Schedule date/time" />
+            <button class="btn-ghost" id="pub-schedule">Schedule</button>
+            <button class="btn-ghost" id="suggest-links">Suggest links</button>
+            <button class="btn-ghost" id="qa-suggest">Suggest Q&amp;A block</button>
+            <button class="btn-ghost" id="insert-disclosure" title="Adds an FTC affiliate disclosure at the top of the post">Insert disclosure</button>
+            <button class="btn-ghost" id="repurpose">Repurpose for social</button>
+            <button class="btn-ghost" id="view-payload">View payload</button>
+            <span class="save-state" id="save-state"></span>
+            <div class="hint publish-hint" id="pub-hint"></div>
+          </div>
+        </div>
       </div>
       <div class="seo-panel">
         <div class="seo-score" id="seo-score"></div>
@@ -500,6 +536,27 @@ async function openEditor(id) {
     : state.me.provider === 'fake'
       ? 'Demo mode: publishing simulates the Blogger API - you can review the exact payload that would be sent.'
       : 'Dry run: the full Blogger payload is built and stored for review, but nothing is sent (set PUBLISH_MODE=live to enable).';
+
+  // Phone-only disclosures: post details and the secondary publish actions stay
+  // out of the writing column until asked for. On desktop both are always open
+  // (the toggles are display:none there), so the handlers only matter on phones.
+  const detailsToggle = document.getElementById('details-toggle');
+  const postDetails = document.getElementById('post-details');
+  detailsToggle.onclick = () => {
+    const open = !postDetails.classList.contains('open');
+    postDetails.classList.toggle('open', open);
+    detailsToggle.setAttribute('aria-expanded', String(open));
+  };
+  const moreToggle = document.getElementById('more-toggle');
+  const publishMore = document.getElementById('publish-more');
+  const setMore = (open) => {
+    publishMore.classList.toggle('open', open);
+    moreToggle.setAttribute('aria-expanded', String(open));
+  };
+  moreToggle.onclick = (ev) => { ev.stopPropagation(); setMore(!publishMore.classList.contains('open')); };
+  document.addEventListener('click', (ev) => {
+    if (publishMore.classList.contains('open') && !publishMore.contains(ev.target) && !moreToggle.contains(ev.target)) setMore(false);
+  });
 
   buildToolbar();
   state.editor = new Editor({
