@@ -46,6 +46,14 @@ config.paths.objects = path.join(config.paths.data, 'objects');
 // BLOB_READ_WRITE_TOKEN when the store is linked to the project; a project that
 // uses OIDC instead supplies a store id plus a runtime OIDC token, which the SDK
 // picks up on its own when no token is passed.
+// Drafts live in their own store, and it is private: a draft is never public
+// content, so a public blob URL that anyone can read is the wrong home for it.
+// Images keep the public store because published posts embed those URLs.
+config.draftsBlob = {
+  token: process.env.DRAFTS_BLOB_READ_WRITE_TOKEN || config.blob.token,
+  access: (process.env.DRAFTS_BLOB_ACCESS || (process.env.DRAFTS_BLOB_READ_WRITE_TOKEN ? 'private' : config.blob.access)).toLowerCase(),
+};
+
 config.blobConfigured = Boolean(config.blob.token
   || (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN));
 

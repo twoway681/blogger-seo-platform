@@ -86,7 +86,7 @@ function blobSdk() {
   if (!sdk) sdk = require('@vercel/blob');
   return sdk;
 }
-const token = () => config.blob.token || undefined;
+const token = () => config.draftsBlob.token || undefined;
 
 // A store has one access mode, and a wrong guess fails every write. Try the
 // configured mode first, then the other one once, and remember what the store
@@ -95,13 +95,13 @@ const token = () => config.blob.token || undefined;
 let resolvedAccess = null;
 function accessOrder() {
   if (resolvedAccess) return [resolvedAccess];
-  return config.blob.access === 'public' ? ['public', 'private'] : ['private', 'public'];
+  return config.draftsBlob.access === 'public' ? ['public', 'private'] : ['private', 'public'];
 }
 function noteAccess(access) {
   if (resolvedAccess) return;
   resolvedAccess = access;
-  if (access !== config.blob.access) {
-    console.warn(`[storage] the Blob store only accepts access "${access}" (BLOB_ACCESS is "${config.blob.access}"); using "${access}" - set BLOB_ACCESS=${access} to skip this probe.`);
+  if (access !== config.draftsBlob.access) {
+    console.warn(`[storage] the drafts Blob store only accepts access "${access}" (DRAFTS_BLOB_ACCESS is "${config.draftsBlob.access}"); using "${access}" - set BLOB_ACCESS=${access} to skip this probe.`);
   }
 }
 
@@ -136,7 +136,7 @@ const vercelBlob = {
     try {
       // useCache: false - a draft rewritten a moment ago must never come back
       // from the CDN as the previous version.
-      const result = await blobSdk().get(pathname, { access: resolvedAccess || config.blob.access, token: token(), useCache: false });
+      const result = await blobSdk().get(pathname, { access: resolvedAccess || config.draftsBlob.access, token: token(), useCache: false });
       if (!result || result.statusCode !== 200 || !result.stream) return null;
       return await new Response(result.stream).text();
     } catch (err) {

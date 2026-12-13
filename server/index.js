@@ -86,7 +86,7 @@ let storageLogged = false;
 function logStorageOnce() {
   if (storageLogged) return;
   storageLogged = true;
-  const d = config.objectStore === 'blob' ? `blob (access: ${config.blob.access})` : config.paths.objects;
+  const d = config.objectStore === 'blob' ? `blob (access: ${config.draftsBlob.access}, token: ${config.draftsBlob.token === config.blob.token ? 'shared' : 'drafts'})` : config.paths.objects;
   const i = config.imageStorage === 'blob' ? `blob (access: ${config.blob.access})` : 'local disk';
   console.log(`Storage: drafts -> ${d} | images -> ${i}`);
 }
