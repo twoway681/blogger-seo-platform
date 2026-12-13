@@ -16,6 +16,7 @@ const crypto = require('crypto');
 const db = require('../db');
 const config = require('../config');
 const blobStore = require('./blobStore');
+const draftsRepo = require('../posts/repo');
 
 // One place mapping database columns to the field names the API and Blob objects use.
 const FIELDS = [
@@ -102,25 +103,58 @@ function setDurable(id, durable) {
 }
 
 // Older installs published before the ledger existed. One idempotent pass copies
-// what the posts table still knows into a ledger row, flagged so a report never
-// mistakes an estimated time for an observed one.
-function backfill() {
-  const sql = `
-    INSERT INTO publishes (id, user_id, blog_id, post_id, blogger_post_id, url, title, focus_keyword,
-      seo_score, seo_json, mode, status, dry_run, provider, published_at, published_at_estimated,
-      source, durable, created_at)
-    SELECT 'pub_bf_' || p.id, p.user_id, p.blog_id, p.id, p.blogger_post_id, p.published_url, p.title,
-      p.focus_keyword,
-      CASE WHEN json_valid(p.seo_json) THEN json_extract(p.seo_json, '$.score') END,
-      p.seo_json, 'publish', p.status, CASE WHEN p.status = 'live_dry_run' THEN 1 ELSE 0 END,
-      'unknown', p.updated_at, 1, 'backfill', 'local_only', datetime('now')
-    FROM posts p
-    WHERE p.status IN ('published', 'live_dry_run')
-      AND p.published_url IS NOT NULL AND p.published_url <> ''
-      AND NOT EXISTS (SELECT 1 FROM publishes x WHERE x.post_id = p.id)`;
+// what the drafts still know into a ledger row, flagged so a report never mistakes
+// an estimated time for an observed one. Drafts live in the object store (a
+// serverless instance's SQLite file is per-instance), so this reads them through
+// the repository rather than joining a table that no longer exists.
+async function backfill() {
   try {
-    const res = db.prepare(sql).run();
-    if (res && res.changes) console.log(`[ledger] backfilled ${res.changes} already-published post(s) from the posts table`);
+    const users = db.prepare('SELECT id FROM users').all();
+    let added = 0;
+    for (const user of users) {
+      let posts = [];
+      try {
+        posts = await draftsRepo.list(user.id);
+      } catch (err) {
+        console.warn('[ledger] backfill could not read drafts:', err.message);
+        continue;
+      }
+      for (const post of posts) {
+        if (!['published', 'live_dry_run'].includes(post.status)) continue;
+        if (!post.publishedUrl) continue;
+        const seen = db.prepare('SELECT 1 FROM publishes WHERE post_id = ?').get(post.id);
+        if (seen) continue;
+        let score = null;
+        try {
+          const parsed = post.seoJson ? JSON.parse(post.seoJson) : null;
+          score = parsed && typeof parsed.score === 'number' ? parsed.score : null;
+        } catch (err) { score = null; }
+        insert(toRow({
+          id: `pub_bf_${post.id}`,
+          userId: post.userId,
+          blogId: post.blogId,
+          postId: post.id,
+          bloggerPostId: post.bloggerPostId,
+          url: post.publishedUrl,
+          title: post.title,
+          focusKeyword: post.focusKeyword,
+          seoScore: score,
+          seoJson: post.seoJson,
+          mode: 'publish',
+          status: post.status,
+          dryRun: post.status === 'live_dry_run',
+          provider: 'unknown',
+          publishedAt: post.updatedAt,
+          publishedAtEstimated: true,
+          indexingRequested: 0,
+          source: 'backfill',
+          durable: 'local_only',
+          createdAt: new Date().toISOString(),
+        }));
+        added += 1;
+      }
+    }
+    if (added) console.log(`[ledger] backfilled ${added} already-published post(s) from the drafts store`);
   } catch (err) {
     console.warn('[ledger] backfill skipped:', err.message);
   }
@@ -336,8 +370,9 @@ function summarise(rows) {
 }
 
 // Called once at load: cheap, idempotent, and it makes the ledger useful for the
-// posts that were published before it existed.
-backfill();
+// posts that were published before it existed. Async now that drafts come from the
+// object store; a failure there must not stop the app from booting.
+backfill().catch((err) => console.warn('[ledger] backfill failed:', err.message));
 
 module.exports = {
   recordPublish, listPublishes, getPublish, markIndexingRequested, toCsv, summarise, backfill, newId,

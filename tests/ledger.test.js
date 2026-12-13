@@ -19,6 +19,7 @@ const db = require('../server/db');
 const ledger = require('../server/ledger');
 const blobStore = require('../server/ledger/blobStore');
 const provider = require('../server/blogger/provider');
+const drafts = require('../server/posts/repo');
 const { createApp } = require('../server/index');
 
 let base; let server; let cookie;
@@ -176,12 +177,16 @@ test('a manual Search Console indexing request can be recorded on the row', asyn
 
 test('already-published posts are backfilled once, flagged as estimated', async () => {
   const userId = db.prepare('SELECT id FROM users LIMIT 1').get().id;
-  db.prepare(`INSERT INTO posts (id, user_id, blog_id, title, html, meta_description, focus_keyword, labels,
-    status, published_url, seo_json, updated_at)
-    VALUES ('legacy-1', ?, 'fake-blog-1', 'An older post', '<p>x</p>', '', 'legacy keyword', '[]',
-      'published', 'https://my-demo-blog.blogspot.com/2026/12/older.html', '{"score":81,"checks":[]}', '2026-12-10 09:00:00')`).run(userId);
-  ledger.backfill();
-  ledger.backfill(); // idempotent
+  // A post published before the ledger existed: it lives in the drafts store.
+  await drafts.save({
+    id: 'legacy-1', userId, blogId: 'fake-blog-1', title: 'An older post', html: '<p>x</p>',
+    metaDescription: '', focusKeyword: 'legacy keyword', labels: '[]', status: 'published',
+    publishedUrl: 'https://my-demo-blog.blogspot.com/2026/12/older.html',
+    seoJson: '{"score":81,"checks":[]}',
+    createdAt: '2026-12-10T09:00:00.000Z', updatedAt: '2026-12-10T09:00:00.000Z',
+  });
+  await ledger.backfill();
+  await ledger.backfill(); // idempotent
   const rows = db.prepare("SELECT * FROM publishes WHERE post_id = 'legacy-1'").all();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].source, 'backfill');

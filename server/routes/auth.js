@@ -6,14 +6,11 @@ const config = require('../config');
 const provider = require('../blogger/provider');
 
 const session = require('../lib/session');
+const { newId } = require('../lib/ids');
 
 const router = express.Router();
 const SESSION_COOKIE = 'sid';
 const STATE_COOKIE = 'ostate';
-
-function newId(prefix) {
-  return `${prefix}_${crypto.randomBytes(12).toString('hex')}`;
-}
 
 function setSessionCookie(res, token) {
   res.cookie(SESSION_COOKIE, token, {

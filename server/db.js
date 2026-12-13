@@ -41,24 +41,9 @@ CREATE TABLE IF NOT EXISTS blogs (
   raw_json TEXT,
   synced_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE TABLE IF NOT EXISTS posts (
-  id TEXT PRIMARY KEY,          -- local id
-  user_id TEXT NOT NULL REFERENCES users(id),
-  blog_id TEXT NOT NULL,
-  blogger_post_id TEXT,         -- set after publish
-  title TEXT NOT NULL DEFAULT '',
-  html TEXT NOT NULL DEFAULT '',
-  meta_description TEXT NOT NULL DEFAULT '',
-  focus_keyword TEXT NOT NULL DEFAULT '',
-  labels TEXT NOT NULL DEFAULT '[]',
-  status TEXT NOT NULL DEFAULT 'draft',   -- draft | scheduled | published | live_dry_run
-  scheduled_at TEXT,
-  published_url TEXT,
-  seo_json TEXT,                -- last SEO analysis snapshot
-  last_payload_json TEXT,       -- last composed Blogger payload (for review/audit)
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
+-- Local drafts used to live here (posts table). They now live in object
+-- storage - Vercel Blob in production - because this SQLite file is per-instance
+-- on a serverless host. See server/posts/repo.js.
 CREATE TABLE IF NOT EXISTS search_console (
   blog_id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id),
@@ -153,5 +138,9 @@ for (const [col, decl] of [
 ]) {
   try { db.exec(`ALTER TABLE publishes ADD COLUMN ${col} ${decl}`); } catch { /* column already present */ }
 }
+
+// A database from before the move still has an unused `posts` table. It is left
+// untouched here (no boot-time data shuffling on a serverless host); run
+// scripts/migrate-posts-to-blob.js to copy those rows into the store and drop it.
 
 module.exports = db;

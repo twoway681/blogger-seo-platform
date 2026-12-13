@@ -22,8 +22,8 @@ instant offline flow against a **simulated Blogger** (two fake `.blogspot.com` b
 and "publishing" exercises the full pipeline and stores the exact API payload for
 review — nothing touches a real blog and nothing costs anything.
 
-Run the test suite (12 tests: SEO engine, payload composition, sanitizer, image
-pipeline, full API flow):
+Run the test suite (73 tests: SEO engine, payload composition, sanitizer, image
+pipeline, draft storage on both drivers, full API flow):
 
 ```bash
 npm test
@@ -90,27 +90,78 @@ client/            TipTap SPA (dashboard, editor + live SEO sidebar, publish bar
 server/
   index.js         Express 5 app, sessions (httpOnly cookie), static hosting
   routes/auth.js   OAuth start/callback/logout (+ fake round-trip in demo mode)
-  routes/api.js    blogs, local drafts, /seo/analyze, /images, /posts/:id/publish, payload audit
+  routes/api.js    blogs, drafts, /seo/analyze, /images, /posts/:id/publish, payload audit
+  posts/repo.js    draft storage (one JSON object per draft in the object store)
+  storage/        objects.js - object store: Vercel Blob | local disk
   blogger/         provider switch: googleClient.js (real) | fakeProvider.js (offline)
   seo/             analyzer.js, schema.js, compose.js (sanitize + normalize + payload build)
-  images/          pipeline.js (sharp), storage.js (CDN abstraction)
-data/              node:sqlite database (users, sessions, blogs, posts, images)
-public/uploads/    locally-hosted image variants (stand-in for the CDN)
+  images/          pipeline.js (sharp), storage.js (image CDN: Vercel Blob | local disk | R2 stub)
+data/              node:sqlite database (users, sessions, blogs, search_console, indexing, images)
+data/objects/      drafts, when no Blob store is connected (local development only)
+public/uploads/    image variants, when no Blob store is connected (local development only)
 ```
 
 Deliberate stack simplifications vs. the blueprint's "recommended" column, all
 reversible: no Next.js (plain SPA + Express ships the MVP sooner), node:sqlite instead
-of Postgres, local disk instead of R2, no job queue yet (scheduling is delegated to
-Blogger's own future-publish).
+of Postgres, no job queue yet (scheduling is delegated to Blogger's own future-publish).
+
+## Where drafts and images live (serverless-safe storage)
+
+A serverless host runs every request on some instance, each with its own disk, and
+that disk is wiped on the next deploy. Anything a user wrote or uploaded has to live
+somewhere shared, or it disappears as soon as a different instance answers.
+
+- **Drafts** - one JSON object per draft at `drafts/<userId>/<postId>.json` in the
+  object store (`server/posts/repo.js`). Listing reads the objects under the user's
+  prefix, so there is no shared index that two instances could clobber. Draft bodies
+  are read from origin (`useCache: false`), never from the CDN, so a save is visible
+  immediately.
+- **Image variants** - WebP variants are uploaded to the same store under `images/`
+  and the post HTML carries the store's CDN URLs (`server/images/storage.js`).
+- **SQLite keeps everything else** - users, sessions, blog metadata, Search Console
+  rows, indexing observations, image metadata. Those are either reconstructible from
+  the provider or scoped to one instance; a user's own writing is not.
+
+Storage is chosen once at boot (`server/config.js`):
+
+| `DRAFTS_STORAGE` / `IMAGE_STORAGE` | Behaviour |
+| --- | --- |
+| `auto` (default) | Vercel Blob when `BLOB_READ_WRITE_TOKEN` (or a store id + OIDC token) is present, local disk otherwise |
+| `blob` | Always Vercel Blob; fails loudly if no store is connected |
+| `local` | Always disk (`data/objects`, `public/uploads`) - localhost and tests |
+
+The publish ledger (`server/ledger/`) already mirrors its rows to the same store under
+`publish-ledger/`; `LEDGER_BLOB_ACCESS` is separate from `BLOB_ACCESS` because the two
+records have different audiences.
+
+`BLOB_ACCESS` must match the store: `public` (Vercel's default) or `private`. Image
+variants have to be public - they are embedded in published posts - so a private
+store only works for drafts.
+
+To connect the store on Vercel: Project → Storage → the Blob store → **Connect to
+Project**. That sets `BLOB_READ_WRITE_TOKEN`; redeploy so the function picks it up.
+`/healthz` and the boot log show which driver is active:
+
+```
+Storage: drafts -> blob (access: public) | images -> blob
+```
+
+Drafts from a database created before this change live in an unused `posts` table.
+Copy them into the store once with:
+
+```bash
+node scripts/migrate-posts-to-blob.js --dry-run   # show what would move
+node scripts/migrate-posts-to-blob.js             # copy, then drop the table
+```
 
 ## Connecting paid/production services later (none required now)
 
 | Blueprint component | Free/local equivalent used here | Production upgrade path |
 | --- | --- | --- |
-| Image CDN | Local disk served at `/uploads` | Cloudflare R2 (free 10 GB, zero egress) or Cloudinary free tier: implement `put()` in `server/images/storage.js`, set `IMAGE_STORAGE=r2` |
-| Database | node:sqlite file | Supabase/Neon Postgres free tier: swap `server/db.js` queries |
+| Image CDN | Vercel Blob (free tier), or local disk for localhost | Cloudflare R2 (zero egress): implement `put()` in `server/images/storage.js`, set `IMAGE_STORAGE=r2` |
+| Database | node:sqlite file (per-instance on serverless) | Supabase/Neon Postgres free tier: swap `server/db.js` queries |
 | Background jobs (sitemap pings, social cross-posting) | Not in Phase 1 | BullMQ + free Upstash Redis, or a cron endpoint |
-| Hosting | `localhost` | Any free Node host (Render/Fly free tiers); set `BASE_URL` + OAuth redirect to match |
+| Hosting | `localhost` | Vercel (with a Blob store for drafts + images), or any Node host with a persistent disk; set `BASE_URL` + OAuth redirect to match |
 
 ## Module seams (already wired for parallel work streams)
 

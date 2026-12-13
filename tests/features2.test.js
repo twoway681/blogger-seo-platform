@@ -12,6 +12,7 @@ process.env.PUBLISH_MODE = 'dry_run';
 const { createApp } = require('../server/index');
 const { suggestQuestions } = require('../server/keywords/provider');
 const db = require('../server/db');
+const drafts = require('../server/posts/repo');
 
 let base; let server; let cookie;
 async function call(method, p, { body, redirect = 'manual' } = {}) {
@@ -54,7 +55,10 @@ test('refresh queue flags stale live posts and re-publishing clears them', async
   let queue = await json(await call('GET', '/api/refresh-queue'));
   assert.ok(!queue.items.some((i) => i.id === post.id), 'freshly published post is not stale');
 
-  db.prepare("UPDATE posts SET updated_at = datetime('now', '-40 days') WHERE id = ?").run(post.id);
+  // Age the stored draft the way a 40-day-old post would be aged.
+  const userId = db.prepare('SELECT id FROM users LIMIT 1').get().id;
+  const stored = await drafts.get(userId, post.id);
+  await drafts.save({ ...stored, updatedAt: new Date(Date.now() - 40 * 86400_000).toISOString() });
   queue = await json(await call('GET', '/api/refresh-queue'));
   const item = queue.items.find((i) => i.id === post.id);
   assert.ok(item, 'post older than the freshness window is flagged');

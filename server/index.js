@@ -53,9 +53,13 @@ function createApp() {
   app.use('/auth', auth.router);
   app.use('/api', api);
 
-  // Static: editor app (client/) and uploaded images (public/uploads).
+  // Static: editor app (client/) and, when images are stored on disk, the
+  // uploads directory. With Blob storage the pipeline returns Blob CDN URLs, so
+  // there is nothing local to serve.
   app.use(express.static(path.join(config.paths.root, 'client')));
-  app.use('/uploads', express.static(config.paths.uploads, { maxAge: '30d', immutable: true }));
+  if (config.imageStorage === 'local') {
+    app.use('/uploads', express.static(config.paths.uploads, { maxAge: '30d', immutable: true }));
+  }
   app.use('/templates', express.static(path.join(config.paths.root, 'templates')));
 
   app.get('/healthz', (req, res) => res.json({ ok: true, provider: config.effectiveProvider, publishMode: config.publishMode }));
@@ -79,6 +83,7 @@ if (require.main === module) {
   app.listen(config.port, () => {
     console.log(`Blogger SEO platform listening on ${config.baseUrl}`);
     console.log(`Provider: ${config.effectiveProvider} | publish mode: ${config.publishMode} | live publishing: ${config.livePublishingEnabled ? 'ON' : 'OFF (dry run)'}`);
+    console.log(`Storage: drafts -> ${config.objectStore}${config.objectStore === 'blob' ? ` (access: ${config.blob.access})` : ` (${config.paths.objects})`} | images -> ${config.imageStorage}`);
   });
 }
 

@@ -2,9 +2,10 @@
 const express = require('express');
 const multer = require('multer');
 const db = require('../db');
+const drafts = require('../posts/repo');
 const config = require('../config');
 const provider = require('../blogger/provider');
-const { requireAuth, saveTokens, newId } = require('./auth');
+const { requireAuth, saveTokens } = require('./auth');
 const { analyzePost } = require('../seo/analyzer');
 const { lintHtml } = require('../seo/lint');
 const stock = require('../images/stock');
@@ -26,12 +27,11 @@ const path = require('path');
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 
-const postCols = `id, blog_id AS blogId, blogger_post_id AS bloggerPostId, title, html, meta_description AS metaDescription,
-  focus_keyword AS focusKeyword, labels, status, scheduled_at AS scheduledAt, published_url AS publishedUrl,
-  seo_json AS seoJson, created_at AS createdAt, updated_at AS updatedAt`;
-
-function getPost(req, res) {
-  const post = db.prepare(`SELECT ${postCols} FROM posts WHERE id = ? AND user_id = ?`).get(req.params.id, req.user.id);
+// Drafts live in object storage (server/posts/repo.js), not SQLite: a serverless
+// instance's disk is per-instance, so a draft saved on one instance has to be
+// readable by whichever instance serves the next request.
+async function getPost(req, res) {
+  const post = await drafts.get(req.user.id, req.params.id);
   if (!post) res.status(404).json({ error: 'post_not_found' });
   return post;
 }
@@ -82,41 +82,42 @@ router.get('/blogs/:blogId/posts', requireAuth, async (req, res) => {
 });
 
 // --- Local drafts ------------------------------------------------------
-router.get('/posts', requireAuth, (req, res) => {
-  const rows = db.prepare(`SELECT ${postCols} FROM posts WHERE user_id = ? ORDER BY updated_at DESC`).all(req.user.id);
-  res.json({ items: rows });
+router.get('/posts', requireAuth, async (req, res) => {
+  const rows = await drafts.list(req.user.id);
+  res.json({ items: rows.map(drafts.toApi) });
 });
 
-router.post('/posts', requireAuth, (req, res) => {
+router.post('/posts', requireAuth, async (req, res) => {
   const { blogId, title = '' } = req.body || {};
   if (!blogId) return res.status(400).json({ error: 'blogId required' });
-  const id = newId('post');
-  db.prepare('INSERT INTO posts (id, user_id, blog_id, title) VALUES (?, ?, ?, ?)').run(id, req.user.id, String(blogId), title);
-  const post = db.prepare(`SELECT ${postCols} FROM posts WHERE id = ?`).get(id);
-  res.status(201).json(post);
+  const post = await drafts.create(req.user.id, { blogId: String(blogId), title });
+  res.status(201).json(drafts.toApi(post));
 });
 
-router.get('/posts/:id', requireAuth, (req, res) => {
-  const post = getPost(req, res);
-  if (post) res.json(post);
+router.get('/posts/:id', requireAuth, async (req, res) => {
+  const post = await getPost(req, res);
+  if (post) res.json(drafts.toApi(post));
 });
 
-router.put('/posts/:id', requireAuth, (req, res) => {
-  const post = getPost(req, res);
+router.put('/posts/:id', requireAuth, async (req, res) => {
+  const post = await getPost(req, res);
   if (!post) return;
   const { title, html, metaDescription, focusKeyword, labels } = req.body || {};
-  db.prepare(`UPDATE posts SET title = COALESCE(?, title), html = COALESCE(?, html),
-    meta_description = COALESCE(?, meta_description), focus_keyword = COALESCE(?, focus_keyword),
-    labels = COALESCE(?, labels), updated_at = datetime('now') WHERE id = ?`)
-    .run(title ?? null, html ?? null, metaDescription ?? null, focusKeyword ?? null,
-      labels ? JSON.stringify(labels) : null, post.id);
-  res.json(db.prepare(`SELECT ${postCols} FROM posts WHERE id = ?`).get(post.id));
+  // Only the fields actually sent are written (the old COALESCE update behaviour).
+  const patch = {};
+  if (title != null) patch.title = title;
+  if (html != null) patch.html = html;
+  if (metaDescription != null) patch.metaDescription = metaDescription;
+  if (focusKeyword != null) patch.focusKeyword = focusKeyword;
+  if (labels) patch.labels = JSON.stringify(labels);
+  const next = await drafts.update(req.user.id, post.id, patch);
+  res.json(drafts.toApi(next || post));
 });
 
-router.delete('/posts/:id', requireAuth, (req, res) => {
-  const post = getPost(req, res);
+router.delete('/posts/:id', requireAuth, async (req, res) => {
+  const post = await getPost(req, res);
   if (!post) return;
-  db.prepare('DELETE FROM posts WHERE id = ?').run(post.id);
+  await drafts.remove(req.user.id, post.id);
   res.json({ ok: true });
 });
 
@@ -133,11 +134,13 @@ router.post('/seo/analyze', requireAuth, (req, res) => {
 });
 
 // --- AEO: llms.txt + Q&A suggestions (visible content; no retired FAQ schema) --
-router.get('/blogs/:blogId/llms.txt', requireAuth, (req, res) => {
+router.get('/blogs/:blogId/llms.txt', requireAuth, async (req, res) => {
   const blog = db.prepare('SELECT * FROM blogs WHERE id = ? AND user_id = ?').get(req.params.blogId, req.user.id);
   if (!blog) return res.status(404).json({ error: 'blog_not_found' });
-  const posts = db.prepare(`SELECT title, html, meta_description, status, published_url FROM posts
-    WHERE blog_id = ? AND user_id = ? ORDER BY updated_at DESC`).all(req.params.blogId, req.user.id);
+  const rows = await drafts.listForBlog(req.user.id, req.params.blogId);
+  const posts = rows.map((p) => ({
+    title: p.title, html: p.html, meta_description: p.metaDescription, status: p.status, published_url: p.publishedUrl,
+  }));
   res.type('text/plain').send(generateLlmsTxt({ blog, posts }));
 });
 
@@ -387,12 +390,30 @@ async function runPublish(user, post, mode, scheduledAt) {
   }
 
   const newStatus = dryRun ? 'live_dry_run' : mode === 'draft' ? 'draft' : mode === 'schedule' ? 'scheduled' : 'published';
-  db.prepare(`UPDATE posts SET status = ?, blogger_post_id = COALESCE(?, blogger_post_id),
-    published_url = COALESCE(?, published_url), scheduled_at = ?, seo_json = ?, last_payload_json = ?, updated_at = datetime('now')
-    WHERE id = ?`)
-    .run(newStatus, result.id || null, result.url || null,
-      mode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
-      JSON.stringify(analysis), JSON.stringify({ payload, canonicalUrl, result, relatedLinks: related.added, relatedLane: related.lane || null }), post.id);
+  // /publish-now publishes a post that has no stored draft (post.id is null);
+  // every stored draft gets its publish result written back to the store.
+  // A store hiccup here must not read as a failed publish - the post is already
+  // live on Blogger, and an error would invite the user to publish it twice.
+  let draftSaveError = null;
+  if (post.id) {
+    const patch = {
+      status: newStatus,
+      scheduledAt: mode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
+      seoJson: JSON.stringify(analysis),
+      lastPayloadJson: JSON.stringify({
+        payload, canonicalUrl, result, relatedLinks: related.added, relatedLane: related.lane || null,
+      }),
+    };
+    // Keep the ids already recorded when a re-publish returns no new ones.
+    if (result.id) patch.bloggerPostId = result.id;
+    if (result.url) patch.publishedUrl = result.url;
+    try {
+      await drafts.update(user.id, post.id, patch);
+    } catch (err) {
+      draftSaveError = err.message;
+      console.warn(`[publish] post ${post.id} published but the draft record could not be updated: ${err.message}`);
+    }
+  }
 
   // On publish, do the two things Google actually supports for blog posts:
   // resubmit the sitemap (a discovery hint only - sitemaps never guarantee
@@ -444,7 +465,12 @@ async function runPublish(user, post, mode, scheduledAt) {
     breadcrumb = await addBreadcrumb(user, post, result, saveTokens);
   }
 
-  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub, relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb, relatedError: related.error, relatedDbg: related.dbg };
+  return {
+    ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub,
+    relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb,
+    relatedError: related.error, relatedDbg: related.dbg,
+    ...(draftSaveError ? { draftSaveError } : {}),
+  };
 }
 
 // Batch publish: several drafts through the same audited flow, one by one.
@@ -453,7 +479,7 @@ router.post('/posts/batch/publish', requireAuth, async (req, res) => {
   if (!ids.length) return res.status(400).json({ error: 'ids required' });
   const results = [];
   for (const id of ids) {
-    const post = db.prepare(`SELECT ${postCols} FROM posts WHERE id = ? AND user_id = ?`).get(String(id), req.user.id);
+    const post = await drafts.get(req.user.id, String(id));
     if (!post) { results.push({ id, ok: false, error: 'not_found' }); continue; }
     try {
       const r = await performPublish(req.user, post, 'publish');
@@ -495,7 +521,7 @@ router.post('/publish-now', requireAuth, async (req, res) => {
 });
 
 router.post('/posts/:id/publish', requireAuth, async (req, res) => {
-  const post = getPost(req, res);
+  const post = await getPost(req, res);
   if (!post) return;
   const { mode = 'publish', scheduledAt } = req.body || {};
   if (mode === 'schedule' && !scheduledAt) return res.status(400).json({ error: 'scheduledAt required for schedule mode' });
@@ -563,14 +589,21 @@ router.post('/publish-log/:id/indexing-requested', requireAuth, (req, res) => {
 // Content refresh queue: live posts whose freshness window has decayed.
 // (2026 studies put AI-citation half-life at roughly a month; 28 days is the flag.)
 const REFRESH_AFTER_DAYS = 28;
-router.get('/refresh-queue', requireAuth, (req, res) => {
-  const cutoff = new Date(Date.now() - REFRESH_AFTER_DAYS * 86400_000).toISOString();
-  const stale = db.prepare(`SELECT id, blog_id AS blogId, title, published_url AS publishedUrl, updated_at AS updatedAt
-    FROM posts WHERE user_id = ? AND status IN ('published','live_dry_run') AND updated_at < ?
-    ORDER BY updated_at ASC`).all(req.user.id, cutoff);
+router.get('/refresh-queue', requireAuth, async (req, res) => {
+  const cutoff = Date.now() - REFRESH_AFTER_DAYS * 86400_000;
+  const stale = (await drafts.list(req.user.id))
+    .filter((p) => (p.status === 'published' || p.status === 'live_dry_run') && Date.parse(p.updatedAt) < cutoff)
+    .sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt)));
   res.json({
     refreshAfterDays: REFRESH_AFTER_DAYS,
-    items: stale.map((p) => ({ ...p, daysSinceUpdate: Math.floor((Date.now() - new Date(p.updatedAt.replace(' ', 'T') + 'Z')) / 86400_000) })),
+    items: stale.map((p) => ({
+      id: p.id,
+      blogId: p.blogId,
+      title: p.title,
+      publishedUrl: p.publishedUrl,
+      updatedAt: p.updatedAt,
+      daysSinceUpdate: Math.floor((Date.now() - Date.parse(p.updatedAt)) / 86400_000),
+    })),
   });
 });
 
@@ -607,7 +640,7 @@ router.get('/keywords/questions', requireAuth, async (req, res) => {
     const seed = String(req.query.q || '').trim();
     if (!seed) return res.json({ seed, questions: [] });
     const questions = await suggestQuestions(seed);
-    const posts = db.prepare("SELECT title, focus_keyword AS focusKeyword FROM posts WHERE user_id = ? AND title != ''").all(req.user.id);
+    const posts = (await drafts.list(req.user.id)).filter((p) => p.title);
     const covered = (q) => {
       for (const p of posts) {
         const kw = (p.focusKeyword || '').trim().toLowerCase();
@@ -719,8 +752,9 @@ router.get('/searchconsole/:blogId/performance', requireAuth, async (req, res) =
   const blog = db.prepare('SELECT url FROM blogs WHERE id = ? AND user_id = ?').get(req.params.blogId, req.user.id);
   const siteUrl = scRow ? scRow.site_url : blog ? blog.url.replace(/\/$/, '') + '/' : null;
   if (!siteUrl) return res.status(404).json({ error: 'blog_not_found' });
-  const posts = db.prepare(`SELECT id, title, published_url AS publishedUrl FROM posts
-    WHERE blog_id = ? AND user_id = ? AND published_url IS NOT NULL AND status IN ('published','live_dry_run')`).all(req.params.blogId, req.user.id);
+  const posts = (await drafts.listForBlog(req.user.id, req.params.blogId))
+    .filter((p) => p.publishedUrl && (p.status === 'published' || p.status === 'live_dry_run'))
+    .map((p) => ({ id: p.id, title: p.title, publishedUrl: p.publishedUrl }));
   try {
     const end = new Date(); const start = new Date(Date.now() - 28 * 86400_000);
     const iso = (d) => d.toISOString().slice(0, 10);
@@ -755,7 +789,7 @@ function loadRepurpose() {
 }
 
 router.post('/posts/:id/repurpose', requireAuth, async (req, res) => {
-  const post = getPost(req, res);
+  const post = await getPost(req, res);
   if (!post) return;
   if (!post.html || !post.title) return res.status(400).json({ error: 'post needs a title and body first' });
   const url = post.publishedUrl || `${(blogUrlFor(req.user.id, post.blogId) || 'https://yourblog.blogspot.com').replace(/\/$/, '')}/2026/11/preview-slug.html`;
@@ -766,10 +800,10 @@ router.post('/posts/:id/repurpose', requireAuth, async (req, res) => {
 });
 
 // Inspect the exact payload that would be / was sent to Blogger (review + audit).
-router.get('/posts/:id/payload', requireAuth, (req, res) => {
-  const row = db.prepare('SELECT last_payload_json FROM posts WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
-  if (!row) return res.status(404).json({ error: 'post_not_found' });
-  res.json(row.last_payload_json ? JSON.parse(row.last_payload_json) : null);
+router.get('/posts/:id/payload', requireAuth, async (req, res) => {
+  const post = await drafts.get(req.user.id, req.params.id);
+  if (!post) return res.status(404).json({ error: 'post_not_found' });
+  res.json(post.lastPayloadJson ? JSON.parse(post.lastPayloadJson) : null);
 });
 
 // --- Monetization readiness kit (AdSense checklist + legal page generator) ----
@@ -781,9 +815,9 @@ async function publishedContentFor(user, blogId) {
     const data = await provider.listPosts(user, blogId, saveTokens(user.id));
     providerPosts = (data.items || []).map((p) => ({ title: p.title || '', url: p.url || '', content: p.content || '', status: 'published' }));
   } catch { /* provider unreachable - local rows still count */ }
-  const local = db.prepare(`SELECT title, html, status, published_url FROM posts
-    WHERE user_id = ? AND blog_id = ? AND status IN ('published','live_dry_run')`).all(user.id, String(blogId))
-    .map((p) => ({ title: p.title, url: p.published_url || '', content: p.html || '', status: p.status }));
+  const local = (await drafts.listForBlog(user.id, String(blogId)))
+    .filter((p) => p.status === 'published' || p.status === 'live_dry_run')
+    .map((p) => ({ title: p.title, url: p.publishedUrl || '', content: p.html || '', status: p.status }));
   const seen = new Set(providerPosts.map((p) => p.url));
   return providerPosts.concat(local.filter((p) => !p.url || !seen.has(p.url)));
 }

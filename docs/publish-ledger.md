@@ -10,10 +10,10 @@ under `/api/publish-log`, reader `scripts/publish-ledger.js`.
 
 ## Why it is a separate record
 
-The `posts` table holds the draft the editor is working on. It is not a publish log:
-it is overwritten on every edit, it only exists for posts created inside the app (the
-editor's publish-now path has no draft row), and a dry run and a live publish look
-almost the same in it. The ledger is append-only: one row per attempt, including the
+The draft record holds the draft the editor is working on (`drafts/<userId>/<postId>.json`
+in the object store). It is not a publish log: it is overwritten on every edit, it only
+exists for posts created inside the app (the editor's publish-now path has no draft
+record), and a dry run and a live publish look almost the same in it. The ledger is append-only: one row per attempt, including the
 attempts that failed, and it keeps the SEO analysis and the index status as they were
 at that moment.
 
@@ -65,6 +65,9 @@ instance:
 
 1. **SQLite** (`data/app.db`, table `publishes`). Authoritative for the instance that
    served the publish, and the whole record on an install with a persistent disk.
+Backfill reads published drafts through the draft repository, not a `posts` table:
+drafts moved to the object store (see README, "Where drafts and images live").
+
 2. **Vercel Blob**, when a read-write token is present: one JSON object per row at
    `publish-ledger/<YYYY-MM-DD>/<id>.json`. One object per publish means no
    read-modify-write of a shared document, so two instances publishing at once cannot

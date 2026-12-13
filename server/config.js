@@ -10,7 +10,14 @@ const config = {
   sessionSecret: process.env.SESSION_SECRET || null,
   provider: (process.env.PROVIDER || 'fake').toLowerCase(),
   publishMode: (process.env.PUBLISH_MODE || 'dry_run').toLowerCase(), // 'dry_run' | 'live'
-  imageStorage: (process.env.IMAGE_STORAGE || 'local').toLowerCase(),
+  // 'auto' -> Vercel Blob when a store is connected, local disk otherwise.
+  imageStorage: (process.env.IMAGE_STORAGE || 'auto').toLowerCase(),
+  draftsStorage: (process.env.DRAFTS_STORAGE || 'auto').toLowerCase(),
+  blob: {
+    token: process.env.BLOB_READ_WRITE_TOKEN || '',
+    // Public stores accept access 'public'; a private store needs 'private' here.
+    access: (process.env.BLOB_ACCESS || 'public').toLowerCase(),
+  },
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID || '',
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
@@ -31,6 +38,26 @@ const config = {
     publicDir: path.join(ROOT, 'public'),
   },
 };
+// Local-disk fallback for the object store (drafts), used when no Blob store is
+// connected - dev, tests, and single-machine deployments.
+config.paths.objects = path.join(config.paths.data, 'objects');
+
+// A Blob store is connected when its read-write token is present. Vercel sets
+// BLOB_READ_WRITE_TOKEN when the store is linked to the project; a project that
+// uses OIDC instead supplies a store id plus a runtime OIDC token, which the SDK
+// picks up on its own when no token is passed.
+config.blobConfigured = Boolean(config.blob.token
+  || (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN));
+
+// Resolve the 'auto' drivers once so every caller (routes, pipeline, boot log)
+// sees the same answer.
+function resolveDriver(pref, blobName) {
+  if (pref === 'blob') return blobName;
+  if (pref === 'local') return 'local';
+  return config.blobConfigured ? blobName : 'local';
+}
+config.objectStore = resolveDriver(config.draftsStorage, 'blob');
+config.imageStorage = resolveDriver(config.imageStorage, 'blob');
 
 // Fall back to the offline fake provider whenever Google credentials are absent.
 config.googleConfigured = Boolean(config.google.clientId && config.google.clientSecret);
@@ -44,5 +71,17 @@ config.livePublishingEnabled = config.effectiveProvider === 'google' && config.p
 if (!config.sessionSecret) {
   config.sessionSecret = require('crypto').randomBytes(32).toString('hex');
   console.warn('[security] SESSION_SECRET not set - using a random per-boot secret. Set it in .env to keep sessions across restarts.');
+}
+
+// The dangerous default on a serverless host: no store connected at all, so
+// drafts and images go to a disk that disappears with the instance.
+if (process.env.VERCEL && !config.blobConfigured) {
+  console.warn('[storage] No Blob store connected on Vercel - drafts and uploaded images are being written to instance disk and will vanish. Link a Blob store to the project (sets BLOB_READ_WRITE_TOKEN).');
+}
+
+// Loud warning for the one combination that silently loses user work on a
+// serverless host: a Blob store is connected but a driver was pinned to disk.
+if (config.blobConfigured && (config.objectStore === 'local' || config.imageStorage === 'local')) {
+  console.warn(`[storage] Blob store connected but ${[config.objectStore === 'local' ? 'drafts' : null, config.imageStorage === 'local' ? 'images' : null].filter(Boolean).join(' and ')} are pinned to local disk (DRAFTS_STORAGE / IMAGE_STORAGE). On a serverless host that content disappears between instances.`);
 }
 module.exports = config;
