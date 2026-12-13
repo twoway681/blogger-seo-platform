@@ -139,6 +139,26 @@ See `docs/MODULES.md`. In short:
   `webmasters` (read/write) - if you already consented with the old readonly scope,
   sign out and reconnect to re-consent.
 
+## Publish ledger (what the app actually published)
+
+Every publish attempt writes one row to a durable record, including failed attempts and
+dry runs: URL, publish time, SEO score, focus keyword, sitemap resubmission, and the
+index status Google reported at that moment. Reports read the ledger instead of
+reconstructing it from anyone's messages.
+
+- `GET /api/publish-log` (JSON, `?format=csv`, filters `since`/`until`/`status`/`blogId`),
+  `GET /api/publish-log/:id`, `GET /api/publish-log/summary`.
+- `node scripts/publish-ledger.js --csv --since 2026-12-12` prints the same rows.
+- Storage: the `publishes` table, plus one JSON object per row on Vercel Blob when
+  `BLOB_READ_WRITE_TOKEN` is set, so the record survives a cold start on a serverless
+  host. Each row's `durable` field says which copies exist.
+- Honest by construction: `live` is false for demo-provider and dry-run rows, and
+  `indexingRequested` is false unless someone records a manual Search Console request
+  (`POST /api/publish-log/:id/indexing-requested`) - the app itself only reads index
+  status.
+
+Full field reference and report guidance: [`docs/publish-ledger.md`](docs/publish-ledger.md).
+
 ## What's left (blueprint roadmap)
 
 **Phase 2 — Discovery & Indexing Engine** - COMPLETE

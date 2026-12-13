@@ -102,9 +102,56 @@ CREATE TABLE IF NOT EXISTS images (
   variants_json TEXT NOT NULL,  -- [{width, url, bytes, format}]
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Durable record of every publish attempt: what went out, when, with which SEO
+-- score and keyword, whether the sitemap was resubmitted, and what Google's index
+-- status was at the time. Written by server/ledger, read by the reporting script.
+CREATE TABLE IF NOT EXISTS publishes (
+  id TEXT PRIMARY KEY,                    -- ledger id (pub_...), also the Blob pathname stem
+  user_id TEXT NOT NULL,
+  blog_id TEXT NOT NULL,
+  post_id TEXT,                           -- local draft id; null for editor publish-now
+  blogger_post_id TEXT,
+  url TEXT,
+  title TEXT NOT NULL DEFAULT '',
+  focus_keyword TEXT NOT NULL DEFAULT '',
+  seo_score INTEGER,
+  seo_json TEXT,                          -- full SEO analysis at publish time
+  mode TEXT NOT NULL,                     -- publish | draft | schedule
+  status TEXT NOT NULL,                   -- published | scheduled | draft | live_dry_run | failed
+  dry_run INTEGER NOT NULL DEFAULT 0,     -- 1 when nothing was sent to Blogger
+  provider TEXT NOT NULL,                 -- fake | google
+  scheduled_at TEXT,
+  published_at TEXT,                      -- ISO instant the publish completed (null for drafts/dry runs)
+  published_at_estimated INTEGER NOT NULL DEFAULT 0,
+  blogger_published_at TEXT,              -- provider-reported publish time, when it gives one
+  sitemap_url TEXT,
+  sitemap_resubmitted_at TEXT,
+  sitemap_ok INTEGER,                     -- 1 resubmitted, 0 failed, NULL not attempted
+  sitemap_error TEXT,
+  indexing_requested INTEGER NOT NULL DEFAULT 0,
+  indexing_requested_note TEXT,
+  indexing_inspected_at TEXT,             -- when the app read Google's index status
+  coverage_state TEXT,                    -- e.g. 'Submitted and indexed', 'Discovered - currently not indexed'
+  indexing_verdict TEXT,
+  related_links_json TEXT,                -- internal links injected at publish
+  error TEXT,                             -- failure message when status = failed
+  source TEXT NOT NULL DEFAULT 'publish', -- publish | backfill
+  durable TEXT,                           -- blob | local_only | error: ...
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS publishes_published_at ON publishes (published_at DESC);
+CREATE INDEX IF NOT EXISTS publishes_blog ON publishes (blog_id, published_at DESC);
 `);
 
 // Lightweight migrations for databases created before a column existed.
 try { db.exec('ALTER TABLE indexing ADD COLUMN sitemap_hint_at TEXT'); } catch { /* column already present */ }
+for (const [col, decl] of [
+  ['sitemap_error', 'TEXT'],
+  ['indexing_requested_note', 'TEXT'],
+  ['durable', 'TEXT'],
+  ['published_at_estimated', 'INTEGER NOT NULL DEFAULT 0'],
+]) {
+  try { db.exec(`ALTER TABLE publishes ADD COLUMN ${col} ${decl}`); } catch { /* column already present */ }
+}
 
 module.exports = db;

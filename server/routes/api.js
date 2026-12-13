@@ -12,11 +12,13 @@ const { generateLlmsTxt } = require('../aeo/llmstxt');
 const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
 const { processImage } = require('../images/pipeline');
+const { optimizeHtmlImages } = require('../images/remote');
 const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keywords/provider');
 const sc = require('../searchconsole/provider');
 const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock } = require('../links/suggest');
 const { findOrphans } = require('../links/orphans');
 const money = require('../monetize/kit');
+const ledger = require('../ledger');
 const fs = require('fs');
 const path = require('path');
 
@@ -277,9 +279,53 @@ async function syncHubPage(user, blogId, saveTokens) {
   }
 }
 
+// Every publish attempt goes through here and is written to the durable publish
+// ledger, including the ones that fail. A ledger problem must never break a
+// publish, so the record call is best effort and reports its own errors.
 async function performPublish(user, post, mode, scheduledAt) {
+  const startedAt = new Date().toISOString();
+  const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt };
+  try {
+    const out = await runPublish(user, post, mode, scheduledAt);
+    const row = await recordSafely({
+      ...base,
+      status: out.status,
+      dryRun: Boolean(out.dryRun),
+      provider: config.effectiveProvider,
+      post,
+      result: out.result,
+      analysis: out.seo,
+      indexing: out.indexing,
+      sitemap: out.sitemap,
+      relatedLinks: out.relatedLinks,
+      scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+      publishedAt: out.status === 'published' ? startedAt : null,
+    });
+    return { ...out, publishLogId: row ? row.id : null };
+  } catch (err) {
+    await recordSafely({ ...base, status: 'failed', dryRun: false, provider: config.effectiveProvider, post, error: err.message });
+    throw err;
+  }
+}
+
+async function recordSafely(entry) {
+  try {
+    return await ledger.recordPublish(entry);
+  } catch (err) {
+    console.error('[ledger] could not record publish:', err.message);
+    return null;
+  }
+}
+
+async function runPublish(user, post, mode, scheduledAt) {
   const related = mode === 'publish' ? await withRelatedLinks(user, post, () => saveTokens(user.id)) : { html: post.html, added: [], lane: null };
   if (related.added.length) post = { ...post, html: related.html };
+  // Right-size every remote photo before the payload is composed. Blogger's API has
+  // no image upload, so a hotlinked photo keeps its own host; this is where a 960px
+  // JPEG that fills a 293px phone slot becomes a phone-sized WebP with a desktop
+  // source behind it.
+  const optimized = await optimizeHtmlImages(post.html);
+  if (optimized.images.length) post = { ...post, html: optimized.html };
   const analysis = analyzePost({
     title: post.title, html: post.html, metaDescription: post.metaDescription,
     focusKeyword: post.focusKeyword, siteUrl: blogUrlFor(user.id, post.blogId),
@@ -330,30 +376,48 @@ async function performPublish(user, post, mode, scheduledAt) {
   // to JobPosting and livestream BroadcastEvent pages. Tolerant: never fails
   // the publish itself.
   let indexing = null;
+  let sitemap = null;
   let hub = null;
   const postUrl = result && result.url;
   if (postUrl && mode === 'publish') {
-    try {
-      const blog = db.prepare('SELECT url FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id);
-      const scRow = db.prepare('SELECT site_url FROM search_console WHERE blog_id = ? AND user_id = ?').get(post.blogId, user.id);
-      const siteUrl = scRow ? scRow.site_url : blog.url.replace(/\/$/, '') + '/';
-      const sitemap = await sc.submitSitemap(user, siteUrl, `${siteUrl}sitemap.xml`, saveTokens(user.id));
-      const sitemapHintAt = (sitemap && sitemap.lastSubmitted) || new Date().toISOString();
-      const insp = await sc.inspectUrl(user, siteUrl, postUrl, saveTokens(user.id));
-      const st = ((insp.inspectionResult || {}).indexStatusResult || {});
-      db.prepare(`INSERT INTO indexing (url, blog_id, user_id, coverage_state, last_crawl_time, sitemap_hint_at, result_json, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
-        ON CONFLICT(url) DO UPDATE SET coverage_state=excluded.coverage_state, last_crawl_time=excluded.last_crawl_time,
-          sitemap_hint_at=excluded.sitemap_hint_at, result_json=excluded.result_json, updated_at=excluded.updated_at`)
-        .run(postUrl, post.blogId, user.id, st.coverageState || null, st.lastCrawlTime || null, sitemapHintAt, JSON.stringify(insp));
-      indexing = { url: postUrl, sitemapHintAt, coverageState: st.coverageState || 'unknown' };
-    } catch (err) {
-      indexing = { url: postUrl, error: err.message };
+    const blog = db.prepare('SELECT url FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id);
+    const scRow = db.prepare('SELECT site_url FROM search_console WHERE blog_id = ? AND user_id = ?').get(post.blogId, user.id);
+    const siteUrl = scRow ? scRow.site_url : (blog && blog.url ? blog.url.replace(/\/$/, '') + '/' : '');
+    // Sitemap resubmission and index inspection are recorded separately: one can
+    // fail without the other, and the ledger has to say which.
+    const sitemapUrl = siteUrl ? `${siteUrl}sitemap.xml` : null;
+    if (sitemapUrl) {
+      try {
+        const sent = await sc.submitSitemap(user, siteUrl, sitemapUrl, saveTokens(user.id));
+        sitemap = { url: sitemapUrl, resubmittedAt: (sent && sent.lastSubmitted) || new Date().toISOString(), ok: true };
+      } catch (err) {
+        sitemap = { url: sitemapUrl, ok: false, error: err.message };
+      }
+    }
+    if (siteUrl) {
+      try {
+        const insp = await sc.inspectUrl(user, siteUrl, postUrl, saveTokens(user.id));
+        const st = ((insp.inspectionResult || {}).indexStatusResult || {});
+        const inspectedAt = new Date().toISOString();
+        db.prepare(`INSERT INTO indexing (url, blog_id, user_id, coverage_state, last_crawl_time, sitemap_hint_at, result_json, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+          ON CONFLICT(url) DO UPDATE SET coverage_state=excluded.coverage_state, last_crawl_time=excluded.last_crawl_time,
+            sitemap_hint_at=excluded.sitemap_hint_at, result_json=excluded.result_json, updated_at=excluded.updated_at`)
+          .run(postUrl, post.blogId, user.id, st.coverageState || null, st.lastCrawlTime || null,
+            (sitemap && sitemap.resubmittedAt) || null, JSON.stringify(insp));
+        indexing = {
+          url: postUrl, inspectedAt, coverageState: st.coverageState || 'unknown',
+          verdict: st.verdict || null, lastCrawlTime: st.lastCrawlTime || null,
+          sitemapHintAt: (sitemap && sitemap.resubmittedAt) || null,
+        };
+      } catch (err) {
+        indexing = { url: postUrl, error: err.message };
+      }
     }
     hub = await syncHubPage(user, post.blogId, saveTokens(user.id));
   }
 
-  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, hub, relatedLinks: related.added, relatedLane: related.lane || null, relatedError: related.error, relatedDbg: related.dbg };
+  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub, relatedLinks: related.added, relatedLane: related.lane || null, relatedError: related.error, relatedDbg: related.dbg };
 }
 
 // Batch publish: several drafts through the same audited flow, one by one.
@@ -414,6 +478,59 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   } catch (err) {
     res.status(502).json({ error: 'publish_failed', message: err.message });
   }
+});
+
+// --- Publish ledger ------------------------------------------------------
+// What the app actually published, written at publish time (server/ledger). This is
+// what the day-7 metrics report reads: URL, publish time, SEO score, focus keyword,
+// sitemap resubmission and the index status Google reported, without scraping any
+// agent's messages. `?format=csv` gives the same rows as a table.
+router.get('/publish-log', requireAuth, async (req, res) => {
+  const { since, until, blogId, status, format, source, limit } = req.query || {};
+  try {
+    const rows = await ledger.listPublishes({
+      userId: req.user.id,
+      since: since || null,
+      until: until || null,
+      blogId: blogId || null,
+      status: status || null,
+      source: ['local', 'durable', 'auto'].includes(String(source)) ? String(source) : 'auto',
+      limit,
+    });
+    const remoteError = rows.remoteError || null;
+    if (String(format).toLowerCase() === 'csv') {
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      res.set('Content-Disposition', 'attachment; filename="publish-log.csv"');
+      return res.send(ledger.toCsv(rows));
+    }
+    res.json({ count: rows.length, durableMirror: ledger.mirrorEnabled() ? 'on' : 'off', remoteError, rows });
+  } catch (err) {
+    res.status(500).json({ error: 'publish_log_failed', message: err.message });
+  }
+});
+
+router.get('/publish-log/summary', requireAuth, async (req, res) => {
+  try {
+    const rows = await ledger.listPublishes({ userId: req.user.id, since: req.query.since || null, until: req.query.until || null, limit: 2000 });
+    res.json(ledger.summarise(rows));
+  } catch (err) {
+    res.status(500).json({ error: 'publish_log_failed', message: err.message });
+  }
+});
+
+router.get('/publish-log/:id', requireAuth, (req, res) => {
+  const row = ledger.getPublish(req.user.id, req.params.id);
+  if (!row) return res.status(404).json({ error: 'publish_log_not_found' });
+  res.json(row);
+});
+
+// Record that a person or agent asked Google to index a published URL in the Search
+// Console UI. The app cannot do this itself, so the ledger states it only when told.
+router.post('/publish-log/:id/indexing-requested', requireAuth, (req, res) => {
+  const { requested = true, note = '', at = null } = req.body || {};
+  const row = ledger.markIndexingRequested(req.user.id, req.params.id, { requested: Boolean(requested), note: String(note || ''), at });
+  if (!row) return res.status(404).json({ error: 'publish_log_not_found' });
+  res.json(row);
 });
 
 // Content refresh queue: live posts whose freshness window has decayed.

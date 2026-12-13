@@ -33,6 +33,8 @@ function sanitizeHtml(html) {
 function normalizeImages(html) {
   return String(html || '').replace(/<img\b[^>]*>/gi, (tag) => {
     let t = tag;
+    // Already responsive (server/images/remote.js did the work): leave it alone.
+    if (/\bsrcset\s*=/i.test(t)) return t;
     if (!/\bloading\s*=/i.test(t)) t = t.replace(/\/?>$/, ' loading="lazy"$&');
     if (!/\bdecoding\s*=/i.test(t)) t = t.replace(/\/?>$/, ' decoding="async"$&');
     if (!/\bstyle\s*=/i.test(t)) t = t.replace(/\/?>$/, ' style="max-width:100%;height:auto;"$&');

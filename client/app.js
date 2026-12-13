@@ -124,7 +124,7 @@ function renderDashboard() {
       </div></div>` : ''}
     <div class="section-title">Connected blogs</div>
     <div class="blog-grid" id="blogs"></div>
-    <div class="section-title">Your drafts & posts <button class="btn-ghost" id="batch-publish" style="float:right;display:none">Publish selected</button></div>
+    <div class="section-title section-title-actions">Your drafts &amp; posts <button class="btn-ghost" id="batch-publish" style="float:right;display:none">Publish selected</button></div>
     <div id="posts"></div>
     <div class="section-title">Content refresh queue</div>
     <div id="refresh"></div>
@@ -170,23 +170,38 @@ function renderDashboard() {
     };
     blogWrap.appendChild(card);
   }
+  // The three sections below the post list render their own empty states, so they
+  // are loaded here - before any early return - or they would sit on the page as
+  // bare headers whenever the post list is empty.
+  loadTemplates();
+  loadRefreshQueue();
+  loadTraffic();
+
   const postWrap = v.querySelector('#posts');
-  if (!state.posts.length) { postWrap.innerHTML = '<div class="empty">No drafts yet - pick a blog above and start writing.</div>'; return; }
+  if (!state.posts.length) {
+    const onBlogger = state.blogs.reduce((n, b) => n + (Number((b.posts || {}).totalItems) || 0), 0);
+    postWrap.innerHTML = `<div class="empty">${onBlogger
+      ? `No drafts in Blogsmith yet - pick a blog above and start writing. Your ${onBlogger === 1 ? 'blog already has 1 post' : `blogs already have ${onBlogger} posts`} on Blogger; posts you publish from Blogsmith show up in this list too.`
+      : 'No drafts or posts yet - pick a blog above and start writing.'}</div>`;
+    return;
+  }
   const table = el(`<table class="post-table"><thead><tr>
-    <th></th><th>Title</th><th>Blog</th><th>Status</th><th>SEO</th><th>Updated</th><th></th></tr></thead><tbody></tbody></table>`);
+    <th><span class="sr-only">Select</span></th><th>Title</th><th>Blog</th><th>Status</th><th>SEO</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table>`);
   const tbody = table.querySelector('tbody');
   for (const p of state.posts) {
     const blogName = (state.blogs.find((b) => String(b.id) === String(p.blogId)) || {}).name || p.blogId;
     const seo = p.seoJson ? JSON.parse(p.seoJson).score : null;
     const tr = el(`<tr>
-      <td onclick="event.stopPropagation()"><input type="checkbox" class="rowpick" value="${esc(p.id)}" title="Select for batch publish" /></td>
-      <td>${esc(p.title || '(untitled)')}</td><td>${esc(blogName)}</td>
-      <td><span class="status ${esc(p.status)}">${esc(p.status.replace('_', ' '))}</span></td>
-      <td>${seo === null ? '-' : seo + '/100'}</td>
-      <td>${esc((p.updatedAt || '').replace('T', ' ').slice(0, 16))}</td>
-      <td><button class="btn-danger" title="Delete">Delete</button></td></tr>`);
-    tr.onclick = (e) => { if (e.target.tagName !== 'BUTTON') openEditor(p.id); };
-    tr.querySelector('button').onclick = async (e) => {
+      <td class="col-pick" data-label="Select"><input type="checkbox" class="rowpick" value="${esc(p.id)}" title="Select for batch publish" aria-label="Select ${esc(p.title || 'untitled')} for batch publish" /></td>
+      <td class="col-title" data-label="Title">${esc(p.title || '(untitled)')}</td>
+      <td data-label="Blog">${esc(blogName)}</td>
+      <td data-label="Status"><span class="status ${esc(p.status)}">${esc(p.status.replace('_', ' '))}</span></td>
+      <td data-label="SEO">${seo === null ? '-' : seo + '/100'}</td>
+      <td data-label="Updated">${esc((p.updatedAt || '').replace('T', ' ').slice(0, 16))}</td>
+      <td class="col-actions"><button class="btn-ghost act-open">Open</button> <button class="btn-danger act-del" title="Delete">Delete</button></td></tr>`);
+    tr.onclick = (e) => { if (e.target.closest('button, input, label')) return; openEditor(p.id); };
+    tr.querySelector('.act-open').onclick = (e) => { e.stopPropagation(); openEditor(p.id); };
+    tr.querySelector('.act-del').onclick = async (e) => {
       e.stopPropagation();
       if (!confirm(`Delete "${p.title || 'untitled'}"? This only removes the local draft.`)) return;
       await api(`/posts/${p.id}`, { method: 'DELETE' });
@@ -213,9 +228,6 @@ function renderDashboard() {
     } catch (e) { toast(`Batch publish failed: ${e.message}`); }
     loadDashboard();
   };
-  loadTemplates();
-  loadRefreshQueue();
-  loadTraffic();
 }
 
 // Content refresh queue: AI citations decay in about a month - old live posts
@@ -230,13 +242,13 @@ async function loadRefreshQueue() {
       return;
     }
     const table = el(`<table class="post-table"><thead><tr>
-      <th>Post</th><th>Stale for</th><th></th></tr></thead><tbody></tbody></table>`);
+      <th>Post</th><th>Stale for</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table>`);
     const tbody = table.querySelector('tbody');
     for (const p of data.items) {
       const tr = el(`<tr>
-        <td>${esc(p.title || '(untitled)')}</td>
-        <td><span class="status scheduled">${p.daysSinceUpdate} days</span></td>
-        <td style="white-space:nowrap"><button class="btn-primary">Refresh now</button> <button class="btn-ghost">Open</button></td></tr>`);
+        <td class="col-title" data-label="Post">${esc(p.title || '(untitled)')}</td>
+        <td data-label="Stale for"><span class="status scheduled">${p.daysSinceUpdate} days</span></td>
+        <td class="col-actions" style="white-space:nowrap"><button class="btn-primary">Refresh now</button> <button class="btn-ghost">Open</button></td></tr>`);
       const [refreshBtn, openBtn] = tr.querySelectorAll('button');
       refreshBtn.onclick = async () => {
         refreshBtn.disabled = true;
@@ -272,13 +284,14 @@ async function loadTraffic() {
   }
   wrap.innerHTML = '';
   for (const { blog, items } of blocks) {
-    const table = el(`<table class="post-table" style="margin-bottom:1rem"><thead><tr>
+    const table = el(`<table class="post-table" style="margin-bottom:1rem"><caption class="table-caption">${esc(blog.name || 'Blog')}</caption><thead><tr>
       <th>${esc(blog.name || 'Blog')}</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Avg position</th></tr></thead><tbody></tbody></table>`);
     const tbody = table.querySelector('tbody');
     for (const it of items.slice(0, 10)) {
       tbody.appendChild(el(`<tr>
-        <td>${esc(it.title)}</td><td>${it.clicks}</td><td>${it.impressions}</td>
-        <td>${it.ctr}%</td><td>${it.position === null ? '-' : it.position}</td></tr>`));
+        <td class="col-title" data-label="${esc(blog.name || 'Blog')}">${esc(it.title)}</td>
+        <td data-label="Clicks">${it.clicks}</td><td data-label="Impressions">${it.impressions}</td>
+        <td data-label="CTR">${it.ctr}%</td><td data-label="Avg position">${it.position === null ? '-' : it.position}</td></tr>`));
     }
     wrap.appendChild(table);
   }
