@@ -7,6 +7,7 @@ const auth = require('./routes/auth');
 const api = require('./routes/api');
 
 function createApp() {
+  logStorageOnce();
   const app = express();
   app.disable('x-powered-by');
 
@@ -76,6 +77,18 @@ function createApp() {
     res.status(err.status || 500).json({ error: err.code || 'server_error', message: err.message });
   });
   return app;
+}
+
+// On a serverless host this module is required, not run, so the boot line below
+// never printed. Log the resolved storage drivers once per instance instead, which
+// is what a deploy log needs to show the access mode the store accepted.
+let storageLogged = false;
+function logStorageOnce() {
+  if (storageLogged) return;
+  storageLogged = true;
+  const d = config.objectStore === 'blob' ? `blob (access: ${config.blob.access})` : config.paths.objects;
+  const i = config.imageStorage === 'blob' ? `blob (access: ${config.blob.access})` : 'local disk';
+  console.log(`Storage: drafts -> ${d} | images -> ${i}`);
 }
 
 if (require.main === module) {

@@ -9,3 +9,4 @@ client/dev-harness.html
 .vercel
 data/sc-snapshots.jsonl
 .rt
+.env*
