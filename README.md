@@ -252,5 +252,14 @@ Two revenue-adjacent tools (`server/monetize/kit.js`, `server/links/orphans.js`)
   published drafts) and lists posts with zero inbound internal links. URL matching collapses
   Blogger's variants (`?m=1`, trailing slash, http/https, www), and self-links never count.
   The fix path is the existing **Suggest links** flow from a related post.
+- **Lane-aware "Related reading" block on publish** - each published post ends with links to two
+  or three earlier posts, picked in this order: posts sharing the draft's Blogger label(s), ranked
+  by shared title terms and topped up with the newest same-label posts; then posts with a real
+  term match under a different label (same topic, no shared label); and only then the newest posts
+  from other lanes. That last case is not passed off as related: the block becomes **More from the
+  blog** and says the lane was empty ("Nothing else carries the Health label yet, so these are
+  the newest posts from other topics."). `pickRelatedPosts()` in `server/links/suggest.js` does the
+  picking, `relatedBlock()` builds the markup, and the publish response reports `relatedLane`
+  (`label` / `topic` / `cross-lane`) plus `relatedDbg` for audit.
 
 Demo mode ships a realistic corpus: three fake posts with bodies, one deliberately orphaned.

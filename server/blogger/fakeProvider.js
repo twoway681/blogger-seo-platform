@@ -47,13 +47,14 @@ function listPosts(blogId) {
   return {
     kind: 'blogger#postList',
     items: [
-      { id: 'fake-post-901', blog: { id: blog.id }, title: 'Welcome to my blog', url: `${blog.url}/2026/10/welcome-to-my-blog.html`, published: '2026-10-02T09:00:00.000Z',
+      { id: 'fake-post-901', blog: { id: blog.id }, title: 'Welcome to my blog', url: `${blog.url}/2026/10/welcome-to-my-blog.html`, published: '2026-10-02T09:00:00.000Z', labels: ['Getting started'],
         content: '<p>Welcome! This blog is where I share everything I learn. Start with my story.</p>' },
-      { id: 'fake-post-902', blog: { id: blog.id }, title: 'Beginner mistakes I made', url: `${blog.url}/2026/10/beginner-mistakes.html`, published: '2026-10-20T15:30:00.000Z',
+      { id: 'fake-post-902', blog: { id: blog.id }, title: 'Beginner mistakes I made', url: `${blog.url}/2026/10/beginner-mistakes.html`, published: '2026-10-20T15:30:00.000Z', labels: ['Getting started'],
         content: `<p>When I started, I got almost everything wrong. Read <a href="${blog.url}/2026/10/welcome-to-my-blog.html">my welcome post</a> for context, and this <a href="https://example.com/guide">external guide</a>.</p>` },
-      // Deliberately orphaned in the demo set: nothing links to it, so the
-      // orphan detector has something real to show in demo mode.
-      { id: 'fake-post-903', blog: { id: blog.id }, title: 'Hidden gems no one links to', url: `${blog.url}/2026/11/hidden-gems.html`, published: '2026-11-05T11:00:00.000Z',
+      // Deliberately orphaned AND unlabelled in the demo set: nothing links to it,
+      // and it sits in no lane, so both the orphan detector and the cross-lane
+      // related-links path have something real to show in demo mode.
+      { id: 'fake-post-903', blog: { id: blog.id }, title: 'Hidden gems no one links to', url: `${blog.url}/2026/11/hidden-gems.html`, published: '2026-11-05T11:00:00.000Z', labels: [],
         content: '<p>A quiet list of overlooked favorites. This post never got linked from anywhere else.</p>' },
     ],
   };

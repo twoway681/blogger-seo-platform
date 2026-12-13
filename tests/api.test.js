@@ -185,6 +185,50 @@ test('repurpose endpoint returns pin, thread, LinkedIn post and intent URLs', as
   assert.equal(d.preview, true, 'unpublished post is flagged as preview URL');
 });
 
+test('related reading stays in the lane on publish, and says so when it cannot', async () => {
+  // Demo blog: "Welcome to my blog" and "Beginner mistakes I made" carry the label
+  // "Getting started"; the third post carries none.
+  const inLane = await json(await call('POST', '/api/publish-now', {
+    body: {
+      blogId: 'fake-blog-1',
+      title: 'A quiet note on writing every morning',
+      html: '<p>Habits, mornings and keeping a notebook.</p>',
+      labels: ['Getting started'],
+      mode: 'publish',
+    },
+  }));
+  assert.equal(inLane.relatedLane, 'label');
+  assert.ok(inLane.relatedDbg.inLane >= 2, 'both labelled demo posts are in-lane');
+  const inLaneHtml = inLane.result.content;
+  assert.ok(inLaneHtml.includes('<h2>Related reading</h2>'));
+  assert.ok(!inLaneHtml.includes('More from the blog'));
+  assert.ok(inLaneHtml.includes('welcome-to-my-blog.html'));
+  assert.ok(inLaneHtml.includes('beginner-mistakes.html'));
+
+  const crossLane = await json(await call('POST', '/api/publish-now', {
+    body: {
+      blogId: 'fake-blog-1',
+      title: 'Nipah in Telangana: seven confirmed cases',
+      html: '<p>Nipah virus case counts from the state bulletin.</p>',
+      labels: ['Health'],
+      mode: 'publish',
+    },
+  }));
+  assert.equal(crossLane.relatedLane, 'cross-lane');
+  const fallbackHtml = crossLane.result.content;
+  assert.ok(fallbackHtml.includes('<h2>More from the blog</h2>'), 'cross-lane block is not called related');
+  assert.ok(fallbackHtml.includes('Nothing else carries the Health label yet'));
+  assert.ok(!fallbackHtml.includes('Related reading'));
+  assert.ok(fallbackHtml.includes('hidden-gems.html'), 'still links somewhere for crawlers');
+
+  // Re-publishing the block we just built must not stack a second one.
+  const again = await json(await call('POST', '/api/publish-now', {
+    body: { blogId: 'fake-blog-1', title: 'Nipah in Telangana: seven confirmed cases', html: fallbackHtml, labels: ['Health'], mode: 'publish' },
+  }));
+  assert.deepEqual(again.relatedLinks, []);
+  assert.equal((again.result.content.match(/More from the blog/g) || []).length, 1);
+});
+
 test('unauthenticated API calls are rejected', async () => {
   const res = await fetch(`${base}/api/posts`);
   assert.equal(res.status, 401);

@@ -14,7 +14,7 @@ const { composePostPayload } = require('../seo/compose');
 const { processImage } = require('../images/pipeline');
 const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keywords/provider');
 const sc = require('../searchconsole/provider');
-const { suggestInternalLinks } = require('../links/suggest');
+const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock } = require('../links/suggest');
 const { findOrphans } = require('../links/orphans');
 const money = require('../monetize/kit');
 const fs = require('fs');
@@ -200,31 +200,53 @@ router.post('/images', requireAuth, upload.single('image'), async (req, res) => 
 // Core publish flow, shared by the single-post route and batch publish.
 // Throws on failure; the caller maps errors to HTTP.
 // Crawl paths: every new post gets a "Related reading" block pointing at two or
-// three earlier posts that share terms with it, so Google has somewhere to go from
-// a brand new URL. Skips posts that already carry the block.
+// three earlier posts in its own lane (Blogger label) or, failing that, on the
+// same topic, so Google has somewhere to go from a brand new URL. A health story
+// must not end up linking to AI stories just because they were the newest posts:
+// when nothing in-lane exists the block becomes "More from the blog", names the
+// lane that came up empty and says the links are from other topics. Skips posts
+// that already carry the block.
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function parsePostLabels(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+
 async function withRelatedLinks(user, post, saveTokens) {
   const html = String(post.html || '');
-  const dbg = { htmlLen: html.length, blogId: post.blogId, publishedUrl: post.publishedUrl || null };
+  const labels = parsePostLabels(post.labels);
+  const dbg = { htmlLen: html.length, blogId: post.blogId, publishedUrl: post.publishedUrl || null, labels };
   // Only the block we inject counts, not the words appearing in a sentence.
-  if (!html || /<h2>\s*Related reading\s*<\/h2>/i.test(html)) return { html, added: [], dbg: { ...dbg, skip: 'html' } };
+  if (!html || hasRelatedBlock(html)) return { html, added: [], lane: null, dbg: { ...dbg, skip: 'html' } };
   try {
     const list = await provider.listPosts(user, post.blogId, saveTokens);
     dbg.items = (list && list.items ? list.items.length : -1);
     const earlier = (list.items || [])
       .filter((p) => p.url && p.url !== post.publishedUrl)
-      .map((p) => ({ title: p.title || '', url: p.url }));
+      .map((p) => ({ title: p.title || '', url: p.url, labels: p.labels || [], published: p.published || '' }));
     dbg.earlier = earlier.length;
-    let picks = suggestInternalLinks({ html, posts: earlier, max: 3 });
-    if (!picks.length) {
-      // Nothing shares enough terms: still give the new URL somewhere to be found
-      // from by pointing at the most recent earlier posts.
-      picks = earlier.slice(0, 2).map((p) => ({ title: p.title, url: p.url }));
-    }
-    if (!picks.length) return { html, added: [], dbg: { ...dbg, skip: 'no-picks' } };
-    const items = picks.map((p) => `<li><a href="${p.url}">${p.title}</a></li>`).join('');
-    return { html: `${html}\n<h2>Related reading</h2>\n<ul>${items}</ul>`, added: picks.map((p) => p.url), dbg };
+    const picked = pickRelatedPosts({ html, posts: earlier, labels });
+    dbg.lane = picked.lane;
+    dbg.inLane = picked.inLaneCount;
+    dbg.picks = picked.picks.map((p) => p.url);
+    if (!picked.picks.length) return { html, added: [], lane: null, dbg: { ...dbg, skip: 'no-picks' } };
+    return {
+      html: `${html}\n${relatedBlock(picked)}`,
+      added: picked.picks.map((p) => p.url),
+      lane: picked.lane,
+      dbg,
+    };
   } catch (err) {
-    return { html, added: [], error: err.message, dbg };
+    return { html, added: [], lane: null, error: err.message, dbg };
   }
 }
 
@@ -238,7 +260,7 @@ async function syncHubPage(user, blogId, saveTokens) {
     const rows = posts
       .map((p) => {
         const when = p.published ? new Date(p.published).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
-        return `<li><a href="${p.url}">${p.title || 'Untitled'}</a>${when ? ` <span style="color:#6b7280">- ${when}</span>` : ''}</li>`;
+        return `<li><a href="${escapeHtml(p.url)}">${escapeHtml(p.title || 'Untitled')}</a>${when ? ` <span style="color:#6b7280">- ${when}</span>` : ''}</li>`;
       })
       .join('\n');
     const content = `<p>Every story we have published, newest first.</p>\n<ul>\n${rows}\n</ul>`;
@@ -256,7 +278,7 @@ async function syncHubPage(user, blogId, saveTokens) {
 }
 
 async function performPublish(user, post, mode, scheduledAt) {
-  const related = mode === 'publish' ? await withRelatedLinks(user, post, () => saveTokens(user.id)) : { html: post.html, added: [] };
+  const related = mode === 'publish' ? await withRelatedLinks(user, post, () => saveTokens(user.id)) : { html: post.html, added: [], lane: null };
   if (related.added.length) post = { ...post, html: related.html };
   const analysis = analyzePost({
     title: post.title, html: post.html, metaDescription: post.metaDescription,
@@ -299,7 +321,7 @@ async function performPublish(user, post, mode, scheduledAt) {
     WHERE id = ?`)
     .run(newStatus, result.id || null, result.url || null,
       mode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
-      JSON.stringify(analysis), JSON.stringify({ payload, canonicalUrl, result, relatedLinks: related.added }), post.id);
+      JSON.stringify(analysis), JSON.stringify({ payload, canonicalUrl, result, relatedLinks: related.added, relatedLane: related.lane || null }), post.id);
 
   // On publish, do the two things Google actually supports for blog posts:
   // resubmit the sitemap (a discovery hint only - sitemaps never guarantee
@@ -331,7 +353,7 @@ async function performPublish(user, post, mode, scheduledAt) {
     hub = await syncHubPage(user, post.blogId, saveTokens(user.id));
   }
 
-  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, hub, relatedLinks: related.added, relatedError: related.error, relatedDbg: related.dbg };
+  return { ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, hub, relatedLinks: related.added, relatedLane: related.lane || null, relatedError: related.error, relatedDbg: related.dbg };
 }
 
 // Batch publish: several drafts through the same audited flow, one by one.
