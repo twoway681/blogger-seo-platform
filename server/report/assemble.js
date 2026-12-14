@@ -243,7 +243,7 @@ function pickVerdict(signals, facts) {
   if (unjudgeable) {
     return {
       code: 'NOT_YET_MEASURABLE',
-      sentence: `The week was too early to answer the question. Publishing worked (${n} posts, zero recorded failures), but Search Console's reporting window does not yet cover the week${facts.finalThrough ? `: final data ends ${facts.finalThrough}` : ', and this build could not read Search Console at all'}, and a new property can take up to a week before it reports. The report is a baseline; the question gets a real answer on ${facts.firstHonestRead}.`,
+      sentence: `The week was too early to answer the question. Publishing worked (${n} posts, zero recorded failures), but Search Console's reporting window does not yet cover the week${facts.finalThrough ? `: final data ends ${facts.finalThrough}` : ', and this build could not read Search Console at all'}, and a new property can take up to a week before it reports. The report is a baseline: it states what was measured and marks search visibility as not yet measurable, rather than promising a date for it.`,
     };
   }
   if (by.S2.pass === false || by.S3.pass === false || by.S6.pass === false) {
@@ -262,7 +262,7 @@ function pickVerdict(signals, facts) {
   }
   return {
     code: 'MEASURABLE',
-    sentence: `Publishing through Blogsmith did what it can control: ${n} posts went out on schedule with valid markup and working links, Google fetched the sitemap and indexed ${indexed} of them by day 7, and the blog recorded its own pageview total. Search traffic proper is not yet reported; the first honest read is ${facts.firstHonestRead}.`,
+    sentence: `Publishing through Blogsmith did what it can control: ${n} posts went out on schedule with valid markup and working links, Google fetched the sitemap and indexed ${indexed} of them by day 7, and the blog recorded its own pageview total. Search traffic proper is not yet reported, so search visibility stays not yet measurable here rather than being given a date.`,
   };
 }
 
@@ -435,7 +435,6 @@ function buildModel(input) {
     indexed: coverage.indexed === null ? 0 : coverage.indexed,
     knownToGoogle: coverage.known,
     finalThrough: search && search.finalThrough,
-    firstHonestRead: '22 December 2026',
   });
 
   const checks = brokenChecks({ posts, pages, sitemap, coverage, ledger, tests });

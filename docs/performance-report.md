@@ -112,7 +112,8 @@ so rather than filling them in.
 8. What is still broken: a fixed checklist, each row naming the evidence, with
    `not checked` kept distinct from `checked and clean`.
 9. The rubric applied, with the verdict code it produced.
-10. What happens next: 22 December, 26 December, 9 January.
+10. What happens next: the next capture milestones, and the day Search Console first reports
+    impressions for this property, which is observed when it happens rather than predicted.
 11. Method and limits, including which sources this build could and could not reach.
 
 ### The verdict is picked by the pattern, not the writer

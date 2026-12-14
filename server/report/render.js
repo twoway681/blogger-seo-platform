@@ -70,7 +70,12 @@ function renderMarkdown(model) {
   L.push(`1. **What ran:** ${live} posts live through Blogsmith in the window${planned ? `, of ${planned} planned` : `, against a 2-per-day plan (${planned || 'the week is not finished'})`}${model.ledger && model.ledger.available ? `, ${model.ledger.failed} recorded failures` : '; failure count needs the publish ledger'}.`);
   L.push(`2. **What Google did:** ${model.sitemap && model.sitemap.fetchedByGoogle !== undefined ? (model.sitemap.fetchedByGoogle ? `sitemap fetched ${model.sitemap.lastDownloaded}` : 'sitemap never fetched') : 'sitemap fetch state not available to this build'}; ${model.coverage.indexed !== null ? `${model.coverage.known} of ${model.coverage.total} post URLs known to Google, ${model.coverage.indexed} indexed` : 'index state needs Search Console URL Inspection'}; ${model.search && model.search.dailyTotals ? `${formatMetric(model.search.dailyTotals.impressions)}` : 'impressions not available to this build'}.`);
   L.push(`3. **What that means:** verdict code \`${model.verdict.code}\`, from the rubric below, chosen by the pattern and not by the writer.`);
-  L.push(`4. **What is not knowable yet:** ${model.search ? `final Search Console data ends ${model.search.finalThrough || 'before the window'}; impressions get a real reading on 22 December` : 'Search Console performance and index data were not reachable from this build; the 19 December run must read them with the app token or the daily snapshots'}.`);
+  const imp = model.search && model.search.dailyTotals ? model.search.dailyTotals.impressions : null;
+  const impValue = imp && typeof imp.value === 'number' ? imp.value : null;
+  const captured = impValue === null
+    ? 'nothing captured so far'
+    : `${impValue} impression${impValue === 1 ? '' : 's'} captured so far, which is provisional`;
+  L.push(`4. **What is not knowable yet:** ${model.search ? `final Search Console data ends ${model.search.finalThrough || 'before the window'}, so the week is not yet covered: ${captured}. This report does not put a date on when Google will start reporting, because nothing establishes one` : 'Search Console performance and index data were not reachable from this build; the 19 December run must read them with the app token or the daily snapshots'}.`);
   L.push('');
 
   // ---- 2. what we published
@@ -290,8 +295,8 @@ function renderMarkdown(model) {
   // ---- 10. next
   L.push('## 10. What happens next');
   L.push('');
-  L.push('- **22 December 2026:** Search Console final data now covers 12-19 December. First honest read on impressions and clicks, and on whether indexing moved.');
-  L.push('- **26 December 2026:** day 14. Indexation should be settled and queries start to appear.');
+  L.push('- **Search Console reporting:** this property is new. Google says a new property can take up to a week before it reports, with a two-to-three-day lag on top, so no date is promised here. What was captured is stated above with its own final and provisional dates; the daily snapshot will show impressions the day they first appear, and the next report reads them then.');
+  L.push('- **26 December 2026:** day 14 of the blog. A later capture point for indexation and for the first query data, if Google is reporting by then.');
   L.push('- **9 January 2027:** day 28. Enough data for a per-post comparison, which is the first point at which "which kind of post works" is answerable.');
   L.push('');
 

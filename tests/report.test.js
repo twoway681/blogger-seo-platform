@@ -226,28 +226,29 @@ const allPass = [
 
 test('a clean week with an indexation gap is mixed, not a success', () => {
   const signals = allPass.map((s) => (s.id === 'S3' ? { ...s, pass: false } : s));
-  const v = assemble.pickVerdict(signals, { postsLive: 14, postsPlanned: 14, indexed: 0, knownToGoogle: 14, finalThrough: '2026-12-16', firstHonestRead: '22 December 2026' });
+  const v = assemble.pickVerdict(signals, { postsLive: 14, postsPlanned: 14, indexed: 0, knownToGoogle: 14, finalThrough: '2026-12-16' });
   assert.strictEqual(v.code, 'MEASURABLE_MIXED');
   assert.match(v.sentence, /S3 fail/);
 });
 
 test('a pipeline that did not run leads with that, whatever else the data says', () => {
   const signals = allPass.map((s) => (s.id === 'S1' ? { ...s, pass: false } : s));
-  const v = assemble.pickVerdict(signals, { postsLive: 9, postsPlanned: 14, indexed: 3, knownToGoogle: 9, finalThrough: '2026-12-16', firstHonestRead: '22 December 2026' });
+  const v = assemble.pickVerdict(signals, { postsLive: 9, postsPlanned: 14, indexed: 3, knownToGoogle: 9, finalThrough: '2026-12-16' });
   assert.strictEqual(v.code, 'PIPELINE_FAILED');
   assert.match(v.sentence, /9 of 14/);
 });
 
 test('an unjudgeable signal yields the honest not-yet verdict', () => {
   const signals = allPass.map((s) => (s.id === 'S3' ? { ...s, pass: null } : s));
-  const v = assemble.pickVerdict(signals, { postsLive: 14, postsPlanned: 14, indexed: 0, knownToGoogle: 14, finalThrough: '2026-12-16', firstHonestRead: '22 December 2026' });
+  const v = assemble.pickVerdict(signals, { postsLive: 14, postsPlanned: 14, indexed: 0, knownToGoogle: 14, finalThrough: '2026-12-16' });
   assert.strictEqual(v.code, 'NOT_YET_MEASURABLE');
-  assert.match(v.sentence, /22 December 2026/);
+  assert.match(v.sentence, /not yet measurable/);
+  assert.doesNotMatch(v.sentence, /December 2026/, 'the verdict never promises a date for Google reporting');
 });
 
 test('everything passing with impressions is measurable', () => {
   const signals = allPass.map((s) => (s.id === 'S4' ? { ...s, pass: true } : s));
-  const v = assemble.pickVerdict(signals, { postsLive: 14, postsPlanned: 14, indexed: 6, knownToGoogle: 14, finalThrough: '2026-12-16', firstHonestRead: '22 December 2026' });
+  const v = assemble.pickVerdict(signals, { postsLive: 14, postsPlanned: 14, indexed: 6, knownToGoogle: 14, finalThrough: '2026-12-16' });
   assert.strictEqual(v.code, 'MEASURABLE');
   assert.match(v.sentence, /indexed 6/);
 });
