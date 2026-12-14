@@ -13,6 +13,7 @@
 
 const config = require('../config');
 const db = require('../db');
+const drafts = require('../posts/repo');
 const client = require('./client');
 
 const MAX_BATCH = 500; // documented batch ceiling for SubmitUrlBatch
@@ -232,17 +233,34 @@ async function afterPublish({ userId, blogId, blogUrl, url, postUpdatedAt }) {
 // Published posts whose current version has never been accepted by Bing: new posts
 // after a failed submit, scheduled posts that went live on their own, and posts
 // edited since the last submission. This is what makes the pipeline self-healing.
-function pendingUrls({ userId, blogId }) {
-  return db.prepare(`SELECT p.published_url AS url, p.updated_at AS updatedAt
-    FROM posts p
-    WHERE p.user_id = ? AND p.blog_id = ? AND p.published_url IS NOT NULL
-      AND p.status IN ('published','live_dry_run')
-      AND NOT EXISTS (
-        SELECT 1 FROM bing_submissions b
-        WHERE b.url = p.published_url AND b.status = 'submitted'
-          AND b.post_updated_at IS NOT NULL AND b.post_updated_at >= p.updated_at
-      )
-    ORDER BY p.updated_at ASC`).all(userId, blogId);
+// Drafts live in object storage now, so the candidate list comes from the posts
+// repo rather than SQL.
+async function pendingUrls({ userId, blogId }) {
+  const posts = await drafts.listForBlog(userId, blogId);
+  const candidates = posts
+    .filter((p) => p.publishedUrl && (p.status === 'published' || p.status === 'live_dry_run'))
+    .map((p) => ({ url: p.publishedUrl, updatedAt: p.updatedAt }));
+  if (!candidates.length) return [];
+  const accepted = db.prepare(`SELECT url, post_updated_at AS postUpdatedAt FROM bing_submissions
+    WHERE user_id = ? AND blog_id = ? AND status = 'submitted' AND post_updated_at IS NOT NULL`).all(userId, blogId);
+  const newest = new Map();
+  for (const row of accepted) {
+    const prev = newest.get(row.url);
+    if (!prev || String(row.postUpdatedAt) > String(prev)) newest.set(row.url, row.postUpdatedAt);
+  }
+  // Timestamps arrive in two shapes (SQLite 'YYYY-MM-DD HH:MM:SS' from older rows and
+  // ISO from the object store), so compare them as instants, not strings.
+  const at = (v) => {
+    if (!v) return 0;
+    const ms = Date.parse(String(v).includes('T') ? v : String(v).replace(' ', 'T') + 'Z');
+    return Number.isFinite(ms) ? ms : 0;
+  };
+  return candidates
+    .filter((c) => {
+      const seen = newest.get(c.url);
+      return !seen || at(c.updatedAt) > at(seen);
+    })
+    .sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt)));
 }
 
 async function submitSitemap({ userId, blogId, blogUrl, siteUrl, sitemapUrl }) {

@@ -51,10 +51,16 @@ function seedBlog(id = 'blog-1', url = 'https://blogsmithai.blogspot.com') {
   return { id, url };
 }
 
-function seedPost({ id, url, updatedAt }) {
-  db.prepare(`INSERT INTO posts (id, user_id, blog_id, title, html, status, published_url, updated_at)
-    VALUES (?, 'u-bing', 'blog-1', 'A post', '<p>hi</p>', 'published', ?, COALESCE(?, datetime('now')))`)
-    .run(id, url, updatedAt || null);
+// Drafts live in object storage now (server/posts/repo.js), so a seeded post is a
+// stored record rather than a SQLite row.
+async function seedPost({ id, url, updatedAt }) {
+  const drafts = require('../server/posts/repo');
+  await drafts.save({
+    id, userId: 'u-bing', blogId: 'blog-1', title: 'A post', html: '<p>hi</p>',
+    metaDescription: '', focusKeyword: '', labels: '[]', status: 'published',
+    publishedUrl: url, updatedAt: updatedAt || new Date().toISOString(),
+    createdAt: updatedAt || new Date().toISOString(),
+  });
 }
 
 test('client sends the API key as a query param and unwraps {"d": ...}', async () => {
@@ -186,8 +192,8 @@ test('afterPublish returns a summary and never throws', async () => {
 test('pendingUrls tracks unpublished-to-Bing posts and re-flags edited ones', async () => {
   stubBing();
   const blog = seedBlog();
-  seedPost({ id: 'post-a', url: 'https://blogsmithai.blogspot.com/2026/12/a.html', updatedAt: '2026-12-13 10:00:00' });
-  let pending = bing.pendingUrls({ userId: 'u-bing', blogId: blog.id }).map((r) => r.url);
+  await seedPost({ id: 'post-a', url: 'https://blogsmithai.blogspot.com/2026/12/a.html', updatedAt: '2026-12-13 10:00:00' });
+  let pending = (await bing.pendingUrls({ userId: 'u-bing', blogId: blog.id })).map((r) => r.url);
   assert.deepEqual(pending, ['https://blogsmithai.blogspot.com/2026/12/a.html']);
 
   const out = await bing.submitUrls({
@@ -195,11 +201,11 @@ test('pendingUrls tracks unpublished-to-Bing posts and re-flags edited ones', as
     urls: pending, reason: 'sweep', postUpdatedAt: '2026-12-13 10:00:00',
   });
   assert.equal(out.submitted.length, 1);
-  assert.deepEqual(bing.pendingUrls({ userId: 'u-bing', blogId: blog.id }), []);
+  assert.deepEqual(await bing.pendingUrls({ userId: 'u-bing', blogId: blog.id }), []);
 
   // An edit after the submission puts the post back in the queue.
-  db.prepare("UPDATE posts SET updated_at = '2026-12-13 12:00:00' WHERE id = 'post-a'").run();
-  assert.equal(bing.pendingUrls({ userId: 'u-bing', blogId: blog.id }).length, 1);
+  await seedPost({ id: 'post-a', url: 'https://blogsmithai.blogspot.com/2026/12/a.html', updatedAt: '2026-12-13T12:00:00.000Z' });
+  assert.equal((await bing.pendingUrls({ userId: 'u-bing', blogId: blog.id })).length, 1);
 });
 
 test('nothing is submitted when the API key is missing', async () => {

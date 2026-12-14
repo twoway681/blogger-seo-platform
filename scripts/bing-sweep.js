@@ -43,7 +43,7 @@ async function main() {
   }
   let total = 0;
   for (const blog of blogs) {
-    const pending = bing.pendingUrls({ userId: blog.userId, blogId: blog.id });
+    const pending = await bing.pendingUrls({ userId: blog.userId, blogId: blog.id });
     if (!pending.length) {
       console.log(`${blog.name || blog.id}: nothing pending`);
       continue;

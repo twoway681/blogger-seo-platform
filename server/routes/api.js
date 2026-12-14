@@ -472,13 +472,14 @@ async function runPublish(user, post, mode, scheduledAt) {
   // Blogger post. Same tolerance as the Search Console step: a Bing problem is
   // reported, never fatal. Scheduled posts are picked up by the sweep later.
   if (postUrl && mode === 'publish') {
-    const row = post.id ? db.prepare('SELECT updated_at AS updatedAt FROM posts WHERE id = ?').get(post.id) : null;
+    // Drafts live in object storage, not SQLite, so the version marker comes from
+    // the post record itself rather than a `posts` table that no longer exists.
     bingSubmission = await bing.afterPublish({
       userId: user.id,
       blogId: post.blogId,
       blogUrl: blogUrlFor(user.id, post.blogId),
       url: postUrl,
-      postUpdatedAt: row ? row.updatedAt : null,
+      postUpdatedAt: post.updatedAt || null,
     });
   }
 
@@ -831,7 +832,7 @@ router.get('/bing/status', requireAuth, async (req, res) => {
     verified: Boolean(site && site.verified),
     error: siteError,
     quota,
-    pending: bing.pendingUrls({ userId: req.user.id, blogId: blog.id }).length,
+    pending: (await bing.pendingUrls({ userId: req.user.id, blogId: blog.id })).length,
     recent: bing.recentSubmissions(blog.id, req.user.id, 10),
   });
 });
@@ -860,7 +861,7 @@ router.post('/bing/submit', requireAuth, async (req, res) => {
   if (!blog) return res.status(404).json({ error: 'blog_not_found' });
   if (!bing.configured()) return res.status(400).json({ error: 'not_configured', message: 'BING_API_KEY is not set in the environment.' });
   const explicit = Array.isArray(body.urls) ? body.urls.filter((u) => typeof u === 'string' && u).slice(0, 2000) : [];
-  const pending = bing.pendingUrls({ userId: req.user.id, blogId: blog.id }).map((r) => r.url);
+  const pending = (await bing.pendingUrls({ userId: req.user.id, blogId: blog.id })).map((r) => r.url);
   const urls = explicit.length ? explicit : pending;
   if (!urls.length) return res.json({ ok: true, submitted: [], dropped: [], note: 'Every published post on this blog is already submitted to Bing.' });
   const site = bing.siteRow(blog.id, req.user.id);
