@@ -437,7 +437,7 @@ function searchFromSnapshot(snap) {
     rowsAll, rowsFinal, all, final, provisional,
     capturedAt: snap.latestAll ? snap.latestAll.capturedAt : snap.latestFinal.capturedAt,
     window: snap.latestAll ? snap.latestAll.window : snap.latestFinal.window,
-    grant,
+    grant: snap.grant,
   };
 }
 
