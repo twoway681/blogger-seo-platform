@@ -18,6 +18,17 @@ const config = {
     // Public stores accept access 'public'; a private store needs 'private' here.
     access: (process.env.BLOB_ACCESS || 'public').toLowerCase(),
   },
+  // Bing URL Submission API. The API key comes from Bing Webmaster Tools >
+  // Settings > API Access (one key per account, usable on every verified site).
+  // No key file is needed on the blog, which is why this works on .blogspot.com.
+  bing: {
+    apiKey: process.env.BING_API_KEY || '',
+    siteUrl: process.env.BING_SITE_URL || '',
+    baseUrl: process.env.BING_API_BASE || 'https://ssl.bing.com/webmaster/api.svc/json',
+    submit: (process.env.BING_SUBMIT || 'on').toLowerCase() !== 'off',
+    debounceMinutes: parseInt(process.env.BING_DEBOUNCE_MINUTES || '30', 10),
+    fetchImpl: null, // injectable for tests
+  },
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID || '',
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
@@ -69,6 +80,7 @@ config.imageStorage = resolveDriver(config.imageStorage, 'blob');
 
 // Fall back to the offline fake provider whenever Google credentials are absent.
 config.googleConfigured = Boolean(config.google.clientId && config.google.clientSecret);
+config.bingConfigured = Boolean(config.bing.apiKey);
 config.effectiveProvider = config.provider === 'google' && config.googleConfigured ? 'google' : 'fake';
 // Live publishing requires BOTH the real provider and an explicit opt-in.
 config.livePublishingEnabled = config.effectiveProvider === 'google' && config.publishMode === 'live';

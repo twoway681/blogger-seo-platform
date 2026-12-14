@@ -37,6 +37,22 @@ table after publish, and must stay stubbed behind config flags until the user
 approves connecting each social account. No live posting without explicit approval,
 same rule as `PUBLISH_MODE`.
 
+## 4. Bing submission (shipped)
+
+`server/bing/provider.js` is the only place that talks to Bing, and it owns three
+things other modules should not duplicate: the verified property (`resolveSite`,
+matched by host from `GetUserSites`), the live quota (`getQuota`, from
+`GetUrlSubmissionQuota` - never a hard-coded 10,000), and the record of every attempt
+(`bing_submissions`). `afterPublish({ userId, blogId, blogUrl, url })` returns a
+summary and never throws, so publishing pipelines can call it inline.
+
+Contract for anything that publishes a URL: call `afterPublish` after the live URL
+exists, then trust `pendingUrls({ userId, blogId })` to catch what was missed (a
+scheduled post going live, a failed call, a post edited after submission).
+`POST /api/bing/submit` and `scripts/bing-sweep.js` both drive it. IndexNow is
+deliberately absent: it needs a key file at the blog host's root, which a
+`blogspot.com` subdomain cannot serve - see `docs/bing-url-submission.md`.
+
 ## See also
 
 - [blogger-api-gotchas.md](blogger-api-gotchas.md) - API behaviour that silently does nothing, checked against the live blog.

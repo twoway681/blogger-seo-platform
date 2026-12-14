@@ -23861,6 +23861,23 @@ ${prefix}
         }
       };
       refreshSc();
+      const bingEl = card.querySelector(".bing-status");
+      const refreshBing = async () => {
+        try {
+          const bs = await api(`/bing/status?blogId=${encodeURIComponent(b.id)}`);
+          if (!bs.configured) {
+            bingEl.textContent = "Bing: not connected - add BING_API_KEY to turn on URL submission";
+            return;
+          }
+          const quota = bs.quota && Number.isFinite(bs.quota.dailyRemaining) ? ` - ${bs.quota.dailyRemaining} of today's quota left` : "";
+          const pending = bs.pending ? ` - ${bs.pending} published post(s) waiting` : "";
+          bingEl.textContent = bs.verified ? `Bing: verified${quota}${pending}` : "Bing: property not verified yet";
+        } catch {
+          bingEl.textContent = "Bing: status unavailable";
+        }
+      };
+      refreshBing();
+      card.querySelector(".bing-btn").onclick = () => showBing(b, refreshBing);
       card.querySelector(".sc-setup").onclick = async () => {
         statusEl.textContent = "Search Console: verifying + submitting sitemap...";
         try {
@@ -24066,6 +24083,80 @@ ${prefix}
       a.click();
       URL.revokeObjectURL(a.href);
     };
+  }
+  async function showBing(blog, onDone) {
+    const modal = el(`<div class="modal-backdrop"><div class="modal">
+    <h3>Bing indexing - ${esc(blog.name || "blog")}</h3>
+    <p class="hint">Every publish sends the new post URL to Bing here. Anything missed - a scheduled post going live, a failed call, a post edited after it was submitted - shows up as waiting below and one click sends it.</p>
+    <div id="bing-body"><div class="hint" style="padding:0.4rem 0">Checking...</div></div>
+    <div class="row" style="margin-top:0.8rem">
+      <button class="btn-primary" id="bing-submit">Submit waiting URLs</button>
+      <button class="btn-ghost" id="bing-sitemap">Submit sitemap</button>
+      <button class="btn-ghost" id="bing-quota">Recheck quota</button>
+      <button class="btn-ghost" id="close-modal">Close</button>
+    </div></div></div>`);
+    document.body.appendChild(modal);
+    const close2 = () => {
+      modal.remove();
+      if (onDone) onDone();
+    };
+    modal.querySelector("#close-modal").onclick = close2;
+    modal.onclick = (e) => {
+      if (e.target === modal) close2();
+    };
+    const render2 = async (refresh) => {
+      const box = modal.querySelector("#bing-body");
+      let s;
+      try {
+        s = await api(`/bing/status?blogId=${encodeURIComponent(blog.id)}${refresh ? "&refresh=1" : ""}`);
+      } catch (e) {
+        box.innerHTML = `<div class="empty">Could not load: ${esc(e.message)}</div>`;
+        return;
+      }
+      if (!s.configured) {
+        box.innerHTML = `<div class="check"><span class="dot fail"></span><div><div class="label">Bing is not connected yet</div>
+        <div class="detail">1. In Bing Webmaster Tools add the blog and pick <strong>Import from Google Search Console</strong> - the property is verified automatically, no meta tag or file needed.<br>
+        2. Settings &gt; API Access &gt; API Key &gt; Generate.<br>
+        3. Set <code>BING_API_KEY</code> in the environment and redeploy. Quota and submissions then appear here.</div></div></div>`;
+        return;
+      }
+      const q = s.quota || {};
+      const rows = [
+        ["Property", s.siteUrl, s.verified ? "pass" : "warn"],
+        ["Verified in Bing", s.verified ? "yes" : "no - finish verification in Bing Webmaster Tools", s.verified ? "pass" : "warn"],
+        ["Quota left today", Number.isFinite(q.dailyRemaining) ? `${q.dailyRemaining} URLs (resets at midnight UTC)` : "unknown - press Recheck quota", Number.isFinite(q.dailyRemaining) && q.dailyRemaining > 0 ? "pass" : "warn"],
+        ["Quota left this month", Number.isFinite(q.monthlyRemaining) ? `${q.monthlyRemaining} URLs` : "unknown", "pass"],
+        ["Published posts waiting", String(s.pending), s.pending ? "warn" : "pass"]
+      ];
+      box.innerHTML = rows.map(([k, v, d]) => `<div class="check"><span class="dot ${d}"></span><div><div class="label">${esc(k)}</div><div class="detail">${esc(v)}</div></div></div>`).join("") + (s.error ? `<div class="hint" style="margin-top:0.4rem">${esc(s.error)}</div>` : "") + '<div class="section-title" style="margin-top:0.8rem">Recent submissions</div>' + (s.recent.length ? `<div>${s.recent.map((r) => `<div style="padding:0.4rem 0;border-bottom:1px solid var(--line)">
+            <div style="font-size:0.85rem;word-break:break-all">${esc(r.url)}</div>
+            <div class="hint">${esc(r.status)}${r.message ? " - " + esc(r.message) : ""} - ${esc(String(r.createdAt || "").replace("T", " "))}</div></div>`).join("")}</div>` : '<div class="empty">Nothing submitted yet.</div>');
+    };
+    render2(false);
+    const submitBtn = modal.querySelector("#bing-submit");
+    submitBtn.onclick = async () => {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+      try {
+        const r = await api("/bing/submit", { method: "POST", body: { blogId: blog.id } });
+        const n = (r.submitted || []).length;
+        toast(r.note ? r.note : n ? `Sent ${n} URL${n === 1 ? "" : "s"} to Bing${r.errors && r.errors.length ? " - one batch failed" : ""}` : "Nothing to submit");
+      } catch (e) {
+        toast(`Bing submit failed: ${e.message}`);
+      }
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Submit waiting URLs";
+      render2(true);
+    };
+    modal.querySelector("#bing-sitemap").onclick = async () => {
+      try {
+        const r = await api("/bing/sitemap", { method: "POST", body: { blogId: blog.id } });
+        toast(`Sitemap sent to Bing: ${r.sitemapUrl}`);
+      } catch (e) {
+        toast(`Sitemap failed: ${e.message}`);
+      }
+    };
+    modal.querySelector("#bing-quota").onclick = () => render2(true);
   }
   async function showMonetization(blog) {
     const modal = openModal(`<div class="modal-backdrop"><div class="modal">
@@ -24787,7 +24878,8 @@ Reddit: ${d.intentUrls.reddit}`, null);
       if (res.dryRun) {
         toast("Dry run complete - payload built, nothing sent. Use View payload to inspect it.");
       } else if (res.result && res.result.url) {
-        toast(`Published: ${res.result.url}${res.indexing && res.indexing.coverageState ? " - sitemap hint sent, observed status: " + res.indexing.coverageState : ""}`);
+        const bingNote = res.bing && res.bing.submitted && res.bing.submitted.length ? " - sent to Bing" : res.bing && res.bing.error ? ` - Bing: ${res.bing.error}` : res.bing && res.bing.skipped === "not_configured" ? "" : "";
+        toast(`Published: ${res.result.url}${res.indexing && res.indexing.coverageState ? " - sitemap hint sent, observed status: " + res.indexing.coverageState : ""}${bingNote}`);
       } else {
         toast(mode === "draft" ? "Saved as a Blogger draft." : `Status: ${res.status}`);
       }

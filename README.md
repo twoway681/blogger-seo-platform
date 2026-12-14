@@ -50,6 +50,15 @@ Free, no spend. You need your own Google Cloud OAuth client:
 6. Restart. "Connect Google Blogger" now runs the real consent flow with the scopes
    `blogger` (read/write) and `webmasters.readonly` (Search Console, used in Phase 2).
 
+7. Optional but recommended - Bing URL submission (no Google Cloud work needed):
+
+   ```
+   BING_API_KEY=...   # bing.com/webmasters > Settings > API Access > API Key
+   ```
+
+   See `docs/bing-url-submission.md`. Bing is the one engine that accepts a
+   "crawl this new post" call for a Blogger blog; Google has no such API.
+
 ### Publishing safety gate
 
 Real API calls are additionally gated:
@@ -209,6 +218,28 @@ reconstructing it from anyone's messages.
   status.
 
 Full field reference and report guidance: [`docs/publish-ledger.md`](docs/publish-ledger.md).
+
+## Bing submission module (shipped)
+
+`server/bing/` adds the one index nudge a `.blogspot.com` blog can actually use.
+Google's Indexing API covers only JobPosting and livestream pages, and IndexNow needs
+a UTF-8 key file on the blog's own host - Blogger cannot serve one at the root, and a
+`keyLocation` under `/p/` would only authorize `/p/` URLs, never `/YYYY/MM/post.html`.
+Bing's URL Submission API needs no file on the site, only an API key from the Bing
+Webmaster Tools account whose property was verified (importing the site from Search
+Console verifies it in one step).
+
+- **On publish**: the live post URL goes to `SubmitUrlBatch`, after the Search Console
+  step and with the same tolerance - a Bing failure is reported, never fatal.
+- **Quota-aware**: the allowance is read live from `GetUrlSubmissionQuota` (10,000
+  URLs/domain/day, reset at midnight UTC, 500 per batch) instead of assumed, so a
+  shared-domain allowance or a lowered quota cannot silently burn submissions.
+- **Self-healing**: `GET /api/bing/status` reports published posts Bing has not
+  accepted yet (scheduled posts that went live, failed calls, posts edited after
+  submission); `POST /api/bing/submit` or `node scripts/bing-sweep.js` sends them.
+- **Recorded**: every attempt lands in `bing_submissions` with its HTTP result; the
+  verified property and last quota live in `bing_sites`.
+- Full reasoning, sources and the operator setup: `docs/bing-url-submission.md`.
 
 ## What's left (blueprint roadmap)
 

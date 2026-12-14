@@ -77,6 +77,35 @@ CREATE TABLE IF NOT EXISTS monetization_pages (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (blog_id, kind)
 );
+-- Bing URL Submission API: one row per attempt, plus the verified property and
+-- last known quota per blog. post_updated_at is the post version that was
+-- submitted, so an edit after a submission makes the post pending again.
+CREATE TABLE IF NOT EXISTS bing_submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  url TEXT NOT NULL,
+  blog_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  site_url TEXT NOT NULL,
+  reason TEXT,                  -- publish | sweep | manual | sitemap
+  status TEXT NOT NULL,         -- submitted | skipped | error
+  http_status INTEGER,
+  batch_id TEXT,
+  message TEXT,
+  post_updated_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS bing_submissions_url ON bing_submissions (url, created_at);
+CREATE TABLE IF NOT EXISTS bing_sites (
+  blog_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  site_url TEXT NOT NULL,
+  verified INTEGER NOT NULL DEFAULT 0,
+  daily_remaining INTEGER,
+  monthly_remaining INTEGER,
+  quota_checked_at TEXT,
+  last_error TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS images (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id),

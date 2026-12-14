@@ -17,6 +17,7 @@ const { processImage } = require('../images/pipeline');
 const { optimizeHtmlImages } = require('../images/remote');
 const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keywords/provider');
 const sc = require('../searchconsole/provider');
+const bing = require('../bing/provider');
 const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock } = require('../links/suggest');
 const { findOrphans } = require('../links/orphans');
 const money = require('../monetize/kit');
@@ -49,6 +50,7 @@ router.get('/me', requireAuth, (req, res) => {
     publishMode: config.publishMode,
     livePublishingEnabled: config.livePublishingEnabled,
     imageStorage: config.imageStorage,
+    bingConfigured: config.bingConfigured,
   });
 });
 
@@ -425,6 +427,7 @@ async function runPublish(user, post, mode, scheduledAt) {
   let sitemap = null;
   let hub = null;
   let breadcrumb = false;
+  let bingSubmission = null;
   const postUrl = result && result.url;
   if (postUrl && mode === 'publish') {
     const blog = db.prepare('SELECT url FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id);
@@ -465,8 +468,23 @@ async function runPublish(user, post, mode, scheduledAt) {
     breadcrumb = await addBreadcrumb(user, post, result, saveTokens);
   }
 
+  // Bing is the one search engine that accepts a "this URL is new" call for a
+  // Blogger post. Same tolerance as the Search Console step: a Bing problem is
+  // reported, never fatal. Scheduled posts are picked up by the sweep later.
+  if (postUrl && mode === 'publish') {
+    const row = post.id ? db.prepare('SELECT updated_at AS updatedAt FROM posts WHERE id = ?').get(post.id) : null;
+    bingSubmission = await bing.afterPublish({
+      userId: user.id,
+      blogId: post.blogId,
+      blogUrl: blogUrlFor(user.id, post.blogId),
+      url: postUrl,
+      postUpdatedAt: row ? row.updatedAt : null,
+    });
+  }
+
   return {
     ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub,
+    bing: bingSubmission,
     relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb,
     relatedError: related.error, relatedDbg: related.dbg,
     ...(draftSaveError ? { draftSaveError } : {}),
@@ -778,6 +796,99 @@ router.get('/searchconsole/:blogId/performance', requireAuth, async (req, res) =
     res.json({ blogId: req.params.blogId, rangeDays: 28, items });
   } catch (err) {
     res.status(502).json({ error: 'performance_failed', message: err.message });
+  }
+});
+
+// --- Bing URL submission ------------------------------------------------------
+// Google offers no way to ask for a blog post to be indexed. Bing does, and its URL
+// Submission API needs no key file on the site - the only route open to a
+// .blogspot.com blog, because IndexNow needs a text file Blogger cannot serve.
+// Quota is read live from GetUrlSubmissionQuota (10,000 URLs per domain per day,
+// reset at midnight UTC) instead of being assumed.
+function blogForBing(blogId, userId) {
+  return db.prepare('SELECT id, name, url FROM blogs WHERE id = ? AND user_id = ?').get(String(blogId || ''), userId) || null;
+}
+
+router.get('/bing/status', requireAuth, async (req, res) => {
+  const blog = blogForBing(req.query.blogId, req.user.id);
+  if (!blog) return res.status(404).json({ error: 'blog_not_found' });
+  const site = bing.siteRow(blog.id, req.user.id);
+  let quota = site && site.quotaCheckedAt
+    ? { dailyRemaining: site.dailyRemaining, monthlyRemaining: site.monthlyRemaining, checkedAt: site.quotaCheckedAt }
+    : null;
+  let siteError = site ? site.lastError : null;
+  if (bing.configured() && String(req.query.refresh || '') === '1') {
+    try {
+      quota = await bing.getQuota({ userId: req.user.id, blogId: blog.id, siteUrl: site ? site.siteUrl : null, blogUrl: blog.url });
+      siteError = null;
+    } catch (err) { siteError = err.message; }
+  }
+  res.json({
+    configured: bing.configured(),
+    enabled: bing.enabled(),
+    blogId: blog.id,
+    siteUrl: site ? site.siteUrl : bing.normalizeSite(blog.url),
+    verified: Boolean(site && site.verified),
+    error: siteError,
+    quota,
+    pending: bing.pendingUrls({ userId: req.user.id, blogId: blog.id }).length,
+    recent: bing.recentSubmissions(blog.id, req.user.id, 10),
+  });
+});
+
+// Check the property in Bing Webmaster Tools and read the current quota.
+router.post('/bing/verify', requireAuth, async (req, res) => {
+  const blog = blogForBing((req.body || {}).blogId, req.user.id);
+  if (!blog) return res.status(404).json({ error: 'blog_not_found' });
+  if (!bing.configured()) return res.status(400).json({ error: 'not_configured', message: 'BING_API_KEY is not set in the environment.' });
+  try {
+    const site = await bing.resolveSite({ userId: req.user.id, blogId: blog.id, blogUrl: blog.url });
+    let quota = null;
+    try { quota = await bing.getQuota({ userId: req.user.id, blogId: blog.id, siteUrl: site.siteUrl }); }
+    catch (err) { quota = { error: err.message }; }
+    res.json({ ok: true, ...site, quota });
+  } catch (err) {
+    res.status(502).json({ error: 'bing_site_error', message: err.message });
+  }
+});
+
+// Submit explicit URLs, or every published post whose current version Bing has not
+// accepted yet (new posts, scheduled posts that went live, posts edited since).
+router.post('/bing/submit', requireAuth, async (req, res) => {
+  const body = req.body || {};
+  const blog = blogForBing(body.blogId, req.user.id);
+  if (!blog) return res.status(404).json({ error: 'blog_not_found' });
+  if (!bing.configured()) return res.status(400).json({ error: 'not_configured', message: 'BING_API_KEY is not set in the environment.' });
+  const explicit = Array.isArray(body.urls) ? body.urls.filter((u) => typeof u === 'string' && u).slice(0, 2000) : [];
+  const pending = bing.pendingUrls({ userId: req.user.id, blogId: blog.id }).map((r) => r.url);
+  const urls = explicit.length ? explicit : pending;
+  if (!urls.length) return res.json({ ok: true, submitted: [], dropped: [], note: 'Every published post on this blog is already submitted to Bing.' });
+  const site = bing.siteRow(blog.id, req.user.id);
+  try {
+    const out = await bing.submitUrls({
+      userId: req.user.id,
+      blogId: blog.id,
+      blogUrl: blog.url,
+      siteUrl: site && site.verified ? site.siteUrl : undefined,
+      urls,
+      reason: explicit.length ? 'manual' : 'sweep',
+      force: Boolean(body.force),
+    });
+    res.json(out);
+  } catch (err) {
+    res.status(502).json({ error: 'bing_submit_failed', message: err.message });
+  }
+});
+
+router.post('/bing/sitemap', requireAuth, async (req, res) => {
+  const blog = blogForBing((req.body || {}).blogId, req.user.id);
+  if (!blog) return res.status(404).json({ error: 'blog_not_found' });
+  if (!bing.configured()) return res.status(400).json({ error: 'not_configured', message: 'BING_API_KEY is not set in the environment.' });
+  try {
+    const out = await bing.submitSitemap({ userId: req.user.id, blogId: blog.id, blogUrl: blog.url, sitemapUrl: (req.body || {}).sitemapUrl });
+    res.json(out);
+  } catch (err) {
+    res.status(502).json({ error: 'bing_sitemap_failed', message: err.message });
   }
 });
 
