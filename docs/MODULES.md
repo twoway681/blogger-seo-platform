@@ -37,6 +37,24 @@ table after publish, and must stay stubbed behind config flags until the user
 approves connecting each social account. No live posting without explicit approval,
 same rule as `PUBLISH_MODE`.
 
+## 4. Claim check sources (pre-publish gate)
+
+`server/claims/` owns the pre-publish claim check (`check.js`) and the extraction it
+runs on (`extract.js`). It is wired into `performPublish`, so anything that publishes
+or schedules a post is covered; a draft is checked but not blocked.
+
+To give the check something to verify against, pass `sources` with the post:
+
+```json
+{ "url": "https://vendor.example/pricing", "title": "Pricing",
+  "text": "The average cost per thread went from $1.94 to $1.13." }
+```
+
+`text` is what makes a figure verifiable; `url` and `title` are how a finding names
+the source. `PUT /api/posts/:id` stores the list in `posts.sources`, any publish
+request may carry its own, and a "Sources" section at the end of the post supplies
+links without text. `POST /api/claims/check` runs the same check for a preview.
+
 ## 4. Bing submission (shipped)
 
 `server/bing/provider.js` is the only place that talks to Bing, and it owns three
@@ -56,3 +74,4 @@ deliberately absent: it needs a key file at the blog host's root, which a
 ## See also
 
 - [blogger-api-gotchas.md](blogger-api-gotchas.md) - API behaviour that silently does nothing, checked against the live blog.
+

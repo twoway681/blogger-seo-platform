@@ -22,8 +22,12 @@ instant offline flow against a **simulated Blogger** (two fake `.blogspot.com` b
 and "publishing" exercises the full pipeline and stores the exact API payload for
 review — nothing touches a real blog and nothing costs anything.
 
+Run the test suite (SEO engine, payload composition, sanitizer, image pipeline,
+claim check, full API flow):
+
 Run the test suite (73 tests: SEO engine, payload composition, sanitizer, image
 pipeline, draft storage on both drivers, full API flow):
+
 
 ```bash
 npm test
@@ -70,6 +74,46 @@ PUBLISH_MODE=live      # actually POST/PUT to the Blogger API
 
 Even with Google credentials, `dry_run` means **nothing is sent to Blogger** — the
 composed payload is stored and viewable in the editor via **View payload**.
+
+### Pre-publish claim check
+
+Every publish, schedule and batch publish runs a claim check before anything is sent
+to Blogger. It exists because one published post got three things wrong: it derived a
+price ratio instead of copying the vendor's numbers, it stated a threshold with the
+wrong trigger, and it welded two separate findings into a causal claim neither source
+made.
+
+| Failure mode | What the check does |
+| --- | --- |
+| Computed figures | A number must appear in a cited source. A percentage or ratio that matches arithmetic on other figures, or that reads as a calculation ("58 percent of its old cost", "2.5x faster"), is **blocked** as derived. |
+| Thresholds | A limit ("under 500 words", "more than 272,000 tokens") must name what triggers it: a when/if/once/after clause, or the plan or tier it belongs to. With source text the trigger must also match the source's own wording; a different trigger is **blocked** and both quotes are shown. |
+| Causal joins | A sentence that joins findings ("because", "which means", "both are", "the same arithmetic") is **blocked** when it cites two different sources, or when no cited source states the join. The source's two separate sentences are shown beside it. |
+
+A blocked claim returns HTTP 409 `claims_blocked` with the full check, and the editor
+lists every finding. Without source text, figures are **flagged** — counted, shown in
+the panel and stored with the publish record — rather than passed silently.
+
+Sources travel with the post: `PUT /api/posts/:id` with
+`sources: [{ url, title, text }]`, or `sources` on any publish request. `text` is the
+pasted passage the figure has to appear in; a link alone proves the citation exists,
+not that the number is in it. A "Sources" section at the end of a post also declares
+citations, but without text those links can only be checked for presence.
+
+Publishing anyway takes a written reason, which is stored with the post:
+
+```json
+POST /api/publish-now
+{ "mode": "publish", "sources": [{ "url": "https://...", "title": "...", "text": "..." }],
+  "claimReview": { "acknowledged": true, "note": "Vendor confirmed the figure; source is behind a login." } }
+```
+
+The reason and the overridden findings go into `posts.claims_json` and the payload
+record, so a deliberate exception stays on the record.
+
+`POST /api/claims/check { title, html, sources }` runs the same check for the editor
+panel. It is structural and deterministic: it compares figures, trigger phrases and
+citations, and it flags a claim it cannot verify instead of approving it. It does not
+read for meaning.
 
 ## What the MVP does (Phase 1 checklist)
 

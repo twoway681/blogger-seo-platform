@@ -13,6 +13,7 @@ const { generateLlmsTxt } = require('../aeo/llmstxt');
 const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
 const { buildBreadcrumbSchema } = require('../seo/schema');
+const { checkClaims } = require('../claims/check');
 const { processImage } = require('../images/pipeline');
 const { optimizeHtmlImages } = require('../images/remote');
 const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keywords/provider');
@@ -35,6 +36,23 @@ async function getPost(req, res) {
   const post = await drafts.get(req.user.id, req.params.id);
   if (!post) res.status(404).json({ error: 'post_not_found' });
   return post;
+}
+
+// Sources are stored as JSON: [{ url, title, text }]. text is the pasted passage
+// a figure or threshold must come from; without it only the link can be checked.
+function parseSources(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (!raw) return [];
+  try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+
+// A blocked claim check is a refusal, not a server error: 409 with the findings so
+// the editor can show exactly which claim failed and why.
+function publishError(res, err) {
+  if (err && err.code === 'claims_blocked') {
+    return res.status(409).json({ error: 'claims_blocked', message: err.message, blocking: true, check: err.check });
+  }
+  return res.status(502).json({ error: 'publish_failed', message: err.message });
 }
 
 function blogUrlFor(userId, blogId) {
@@ -104,7 +122,7 @@ router.get('/posts/:id', requireAuth, async (req, res) => {
 router.put('/posts/:id', requireAuth, async (req, res) => {
   const post = await getPost(req, res);
   if (!post) return;
-  const { title, html, metaDescription, focusKeyword, labels } = req.body || {};
+  const { title, html, metaDescription, focusKeyword, labels, sources } = req.body || {};
   // Only the fields actually sent are written (the old COALESCE update behaviour).
   const patch = {};
   if (title != null) patch.title = title;
@@ -112,6 +130,9 @@ router.put('/posts/:id', requireAuth, async (req, res) => {
   if (metaDescription != null) patch.metaDescription = metaDescription;
   if (focusKeyword != null) patch.focusKeyword = focusKeyword;
   if (labels) patch.labels = JSON.stringify(labels);
+  // The cited sources live with the draft, because the pre-publish check reads
+  // them from the record at publish time.
+  if (Array.isArray(sources)) patch.sources = sources;
   const next = await drafts.update(req.user.id, post.id, patch);
   res.json(drafts.toApi(next || post));
 });
@@ -157,6 +178,14 @@ router.post('/seo/lint', requireAuth, (req, res) => {
   let { title, html } = req.body || {};
   title = clip(title); html = clip(html);
   res.json(lintHtml({ title, html }));
+});
+
+// --- Pre-publish claim check ------------------------------------------------
+// The same check the publish pipeline enforces, exposed for the editor panel.
+router.post('/claims/check', requireAuth, (req, res) => {
+  let { title, html, sources, claimReview } = req.body || {};
+  title = clip(title); html = clip(html);
+  res.json(checkClaims({ title, html, sources: parseSources(sources), acknowledgement: claimReview || null }));
 });
 
 // --- Stock photo picker (research build-now: stock images + auto alt text) ----
@@ -312,7 +341,11 @@ async function addBreadcrumb(user, post, result, saveTokens) {
   }
 }
 
-async function performPublish(user, post, mode, scheduledAt) {
+async function performPublish(user, post, mode, scheduledAt, opts = {}) {
+  // The route may pass the sources and an acknowledgement directly (publish-now
+  // has no stored draft); otherwise they come from the draft record.
+  if (opts.sources !== undefined) post = { ...post, sources: opts.sources };
+  if (opts.claimReview !== undefined) post = { ...post, claimReview: opts.claimReview };
   const startedAt = new Date().toISOString();
   const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt };
   try {
@@ -348,6 +381,20 @@ async function recordSafely(entry) {
 }
 
 async function runPublish(user, post, mode, scheduledAt) {
+  // Pre-publish claim check. Runs on everything that becomes public; a draft is
+  // only reported on, so the writer can still save work in progress. Sources come
+  // from the draft record, which lives in object storage.
+  const claimSources = Array.isArray(post.sources) ? post.sources : [];
+  const claims = checkClaims({
+    title: post.title, html: post.html, sources: claimSources, acknowledgement: post.claimReview || null,
+  });
+  if (mode !== 'draft' && claims.blocking) {
+    const err = new Error(`Publishing blocked: ${claims.blockingCount} claim(s) failed the pre-publish check.`);
+    err.code = 'claims_blocked';
+    err.status = 409;
+    err.check = claims;
+    throw err;
+  }
   const related = mode === 'publish' ? await withRelatedLinks(user, post, () => saveTokens(user.id)) : { html: post.html, added: [], lane: null };
   if (related.added.length) post = { ...post, html: related.html };
   // Right-size every remote photo before the payload is composed. Blogger's API has
@@ -356,6 +403,7 @@ async function runPublish(user, post, mode, scheduledAt) {
   // source behind it.
   const optimized = await optimizeHtmlImages(post.html);
   if (optimized.images.length) post = { ...post, html: optimized.html };
+
   const analysis = analyzePost({
     title: post.title, html: post.html, metaDescription: post.metaDescription,
     focusKeyword: post.focusKeyword, siteUrl: blogUrlFor(user.id, post.blogId),
@@ -402,6 +450,8 @@ async function runPublish(user, post, mode, scheduledAt) {
       status: newStatus,
       scheduledAt: mode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
       seoJson: JSON.stringify(analysis),
+      // Keep the check's findings with the draft so the editor can show them later.
+      claimsJson: JSON.stringify(claims),
       lastPayloadJson: JSON.stringify({
         payload, canonicalUrl, result, relatedLinks: related.added, relatedLane: related.lane || null,
       }),
@@ -416,6 +466,7 @@ async function runPublish(user, post, mode, scheduledAt) {
       console.warn(`[publish] post ${post.id} published but the draft record could not be updated: ${err.message}`);
     }
   }
+
 
   // On publish, do the two things Google actually supports for blog posts:
   // resubmit the sitemap (a discovery hint only - sitemaps never guarantee
@@ -485,11 +536,12 @@ async function runPublish(user, post, mode, scheduledAt) {
 
   return {
     ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub,
-    bing: bingSubmission,
+    bing: bingSubmission, claims,
     relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb,
     relatedError: related.error, relatedDbg: related.dbg,
     ...(draftSaveError ? { draftSaveError } : {}),
   };
+
 }
 
 // Batch publish: several drafts through the same audited flow, one by one.
@@ -502,9 +554,9 @@ router.post('/posts/batch/publish', requireAuth, async (req, res) => {
     if (!post) { results.push({ id, ok: false, error: 'not_found' }); continue; }
     try {
       const r = await performPublish(req.user, post, 'publish');
-      results.push({ id, ok: true, status: r.status, url: r.result && r.result.url });
+      results.push({ id, ok: true, status: r.status, url: r.result && r.result.url, claims: r.claims });
     } catch (err) {
-      results.push({ id, ok: false, error: err.message });
+      results.push({ id, ok: false, error: err.code || err.message, message: err.message, check: err.check || null });
     }
   }
   res.json({ ok: results.every((r) => r.ok), results });
@@ -517,6 +569,7 @@ router.post('/posts/batch/publish', requireAuth, async (req, res) => {
 router.post('/publish-now', requireAuth, async (req, res) => {
   const {
     blogId, title = '', html = '', metaDescription = '', focusKeyword = '', labels = [], mode = 'publish',
+    sources = [], claimReview = null,
   } = req.body || {};
   if (!blogId) return res.status(400).json({ error: 'blogId required' });
   if (!String(title).trim() || !String(html).trim()) return res.status(400).json({ error: 'title_and_body_required' });
@@ -533,22 +586,24 @@ router.post('/publish-now', requireAuth, async (req, res) => {
     status: 'draft',
   };
   try {
-    res.json(await performPublish(req.user, post, mode));
+    res.json(await performPublish(req.user, post, mode, undefined, { sources: parseSources(sources), claimReview }));
   } catch (err) {
-    res.status(502).json({ error: 'publish_failed', message: err.message });
+    publishError(res, err);
   }
 });
 
 router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   const post = await getPost(req, res);
   if (!post) return;
-  const { mode = 'publish', scheduledAt } = req.body || {};
+  const { mode = 'publish', scheduledAt, sources, claimReview = null } = req.body || {};
   if (mode === 'schedule' && !scheduledAt) return res.status(400).json({ error: 'scheduledAt required for schedule mode' });
   if (mode === 'schedule' && !(new Date(scheduledAt) > new Date())) return res.status(400).json({ error: 'scheduledAt must be in the future' });
   try {
-    res.json(await performPublish(req.user, post, mode, scheduledAt));
+    res.json(await performPublish(req.user, post, mode, scheduledAt, {
+      sources: sources !== undefined ? parseSources(sources) : undefined, claimReview,
+    }));
   } catch (err) {
-    res.status(502).json({ error: 'publish_failed', message: err.message });
+    publishError(res, err);
   }
 });
 

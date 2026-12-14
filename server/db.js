@@ -171,5 +171,4 @@ for (const [col, decl] of [
 // A database from before the move still has an unused `posts` table. It is left
 // untouched here (no boot-time data shuffling on a serverless host); run
 // scripts/migrate-posts-to-blob.js to copy those rows into the store and drop it.
-
 module.exports = db;

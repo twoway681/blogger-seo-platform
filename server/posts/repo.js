@@ -18,7 +18,9 @@ const CONCURRENCY = 8;
 
 // Fields the API may write. Everything else on a record is managed here.
 const WRITABLE = ['blogId', 'bloggerPostId', 'title', 'html', 'metaDescription',
-  'focusKeyword', 'labels', 'status', 'scheduledAt', 'publishedUrl', 'seoJson', 'lastPayloadJson'];
+  'focusKeyword', 'labels', 'status', 'scheduledAt', 'publishedUrl', 'seoJson', 'lastPayloadJson',
+  // Claim check: the sources the writer cited, and the last check's findings.
+  'sources', 'claimsJson'];
 
 const nowIso = () => new Date().toISOString();
 
@@ -51,6 +53,13 @@ function normalize(record) {
   rec.publishedUrl = rec.publishedUrl == null ? null : String(rec.publishedUrl);
   rec.seoJson = rec.seoJson == null ? null : String(rec.seoJson);
   rec.lastPayloadJson = rec.lastPayloadJson == null ? null : String(rec.lastPayloadJson);
+  // Sources arrive as an array (from the editor) or a JSON string (from storage).
+  if (Array.isArray(rec.sources)) rec.sources = rec.sources;
+  else {
+    try { rec.sources = rec.sources ? JSON.parse(rec.sources) : []; } catch { rec.sources = []; }
+  }
+  if (!Array.isArray(rec.sources)) rec.sources = [];
+  rec.claimsJson = rec.claimsJson == null ? null : String(rec.claimsJson);
   rec.createdAt = toIso(rec.createdAt) || nowIso();
   rec.updatedAt = toIso(rec.updatedAt) || rec.createdAt;
   return rec;
@@ -73,6 +82,8 @@ function toApi(record) {
     scheduledAt: r.scheduledAt,
     publishedUrl: r.publishedUrl,
     seoJson: r.seoJson,
+    sources: r.sources,
+    claimsJson: r.claimsJson,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };

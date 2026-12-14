@@ -676,7 +676,11 @@ async function openEditor(id) {
         <div id="seo-checks"></div>
         <h2 class="section-title" style="margin-top:1rem">Writing quality</h2>
         <div id="lint-list"></div>
-        <h2 class="section-title" style="margin-top:1rem">Keyword ideas</h2>
+        <div class="section-title" style="margin-top:1rem">Claim check</div>
+        <button class="btn-ghost" id="claims-sources" style="width:100%">Sources</button>
+        <div id="claims-list"></div>
+                <h2 class="section-title" style="margin-top:1rem">Keyword ideas</h2>
+
         <button class="btn-ghost" id="kw-ideas" style="width:100%">Get ideas for focus keyword</button>
         <button class="btn-ghost" id="kw-research" style="width:100%;margin-top:0.4rem">Deep research (scored, slower)</button>
         <button class="btn-ghost" id="kw-questions" style="width:100%;margin-top:0.4rem">Find questions people ask</button>
@@ -750,6 +754,7 @@ async function openEditor(id) {
     publish('schedule', when);
   };
   document.getElementById('view-payload').onclick = showPayload;
+  document.getElementById('claims-sources').onclick = sourcesModal;
   document.getElementById('suggest-links').onclick = suggestLinks;
   document.getElementById('qa-suggest').onclick = qaSuggest;
   document.getElementById('insert-disclosure').onclick = insertDisclosure;
@@ -760,6 +765,7 @@ async function openEditor(id) {
 
   analyze();
   lint();
+  claims();
 }
 
 function buildToolbar() {
@@ -925,7 +931,7 @@ function currentFields() {
 }
 function scheduleAnalyze() {
   clearTimeout(state.analyzeTimer);
-  state.analyzeTimer = setTimeout(() => { analyze(); lint(); }, 300);
+  state.analyzeTimer = setTimeout(() => { analyze(); lint(); claims(); }, 300);
 }
 async function lint() {
   const f = currentFields();
@@ -949,6 +955,130 @@ async function lint() {
     }
   } catch { list.innerHTML = '<div class="hint" style="padding:0.2rem 0">Writing lint unavailable.</div>'; }
 }
+// ---------- claim check ----------
+// The pre-publish check the publish pipeline enforces, shown live in the editor so
+// a derived figure or an unsupported causal claim is caught while writing, not
+// after the post is public.
+function postSources() {
+  try {
+    const v = JSON.parse((state.post && state.post.sources) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch { return []; }
+}
+async function claims() {
+  const list = document.getElementById('claims-list');
+  if (!list) return;
+  const btn = document.getElementById('claims-sources');
+  const sources = postSources();
+  if (btn) btn.textContent = `Sources (${sources.length})`;
+  const f = currentFields();
+  if (!f.html || f.html.replace(/<[^>]+>/g, '').trim().split(/\s+/).filter(Boolean).length < 20) {
+    list.innerHTML = '<div class="hint" style="padding:0.2rem 0">Numeric claims, thresholds and causal claims are checked here against your sources before publishing.</div>';
+    return;
+  }
+  try {
+    const data = await api('/claims/check', { method: 'POST', body: { title: f.title, html: f.html, sources } });
+    renderClaims(data);
+  } catch { list.innerHTML = '<div class="hint" style="padding:0.2rem 0">Claim check unavailable.</div>'; }
+}
+function renderClaims(data) {
+  const list = document.getElementById('claims-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const blocked = data.violations.filter((v) => v.severity === 'block');
+  const flagged = data.violations.filter((v) => v.severity === 'flag');
+  const mode = data.sourceMode === 'text'
+    ? `${data.stats.sourcesWithText} source(s) with text`
+    : data.sourceMode === 'links' ? 'links only - paste the source text to verify figures' : 'no sources yet';
+  const summary = data.blocking ? `${blocked.length} claim(s) block publishing` : flagged.length ? `${flagged.length} claim(s) need a source` : 'Claims verified';
+  list.appendChild(el(`<div class="check"><span class="dot ${data.blocking ? 'fail' : flagged.length ? 'warn' : 'pass'}"></span>
+    <div><div class="label">${esc(summary)}</div>
+    <div class="detail">${esc(`${data.passes.length} claim(s) matched a source - ${mode}`)}</div></div></div>`));
+  for (const v of blocked.concat(flagged)) {
+    list.appendChild(el(`<div class="check"><span class="dot ${v.severity === 'block' ? 'fail' : 'warn'}"></span>
+      <div><div class="label">${esc(v.label)}</div><div class="detail">${esc(v.detail)}</div></div></div>`));
+  }
+}
+
+// Sources: the pasted passage each figure must come from. A link alone proves the
+// citation exists, not that the number is in it, so text is what makes the check
+// able to clear a claim.
+function sourcesModal() {
+  const rows = postSources().map((r) => ({ url: r.url || '', title: r.title || '', text: r.text || '' }));
+  const modal = el(`<div class="modal-backdrop"><div class="modal">
+    <h3>Sources for the claim check</h3>
+    <p class="hint">Paste the exact passage each figure, threshold or causal claim comes from. A figure must appear in this text to count as quoted; a link on its own cannot be checked.</p>
+    <div id="src-rows"></div>
+    <div class="row"><button class="btn-ghost" id="src-add">Add source</button></div>
+    <div class="row" style="margin-top:0.8rem">
+      <button class="btn-primary" id="src-save">Save sources</button>
+      <button class="btn-ghost" id="src-cancel">Cancel</button>
+    </div></div></div>`);
+  const list = modal.querySelector('#src-rows');
+  const draw = () => {
+    list.innerHTML = '';
+    if (!rows.length) list.innerHTML = '<div class="empty" style="margin-bottom:0.6rem">No sources yet. Add the pages this post relies on.</div>';
+    rows.forEach((r, i) => {
+      const row = el(`<div style="margin-bottom:0.8rem;padding-bottom:0.6rem;border-bottom:1px solid rgba(0,0,0,0.08)">
+        <input class="src-url" placeholder="https://source.example/page" value="${esc(r.url)}" style="width:100%" />
+        <input class="src-title" placeholder="Publisher or title" value="${esc(r.title)}" style="width:100%;margin-top:0.3rem" />
+        <textarea class="src-text" rows="3" placeholder="Paste the sentence with the figure or threshold" style="width:100%;margin-top:0.3rem">${esc(r.text)}</textarea>
+        <button class="btn-ghost src-del" style="margin-top:0.3rem">Remove</button></div>`);
+      row.querySelector('.src-url').oninput = (e) => { rows[i].url = e.target.value; };
+      row.querySelector('.src-title').oninput = (e) => { rows[i].title = e.target.value; };
+      row.querySelector('.src-text').oninput = (e) => { rows[i].text = e.target.value; };
+      row.querySelector('.src-del').onclick = () => { rows.splice(i, 1); draw(); };
+      list.appendChild(row);
+    });
+  };
+  draw();
+  modal.querySelector('#src-add').onclick = () => { rows.push({ url: '', title: '', text: '' }); draw(); };
+  modal.querySelector('#src-cancel').onclick = () => modal.remove();
+  modal.querySelector('#src-save').onclick = async () => {
+    const clean = rows
+      .map((r) => ({ url: r.url.trim(), title: r.title.trim(), text: r.text.trim() }))
+      .filter((r) => r.url || r.text);
+    try {
+      state.post = await api(`/posts/${state.post.id}`, { method: 'PUT', body: { sources: clean } });
+      modal.remove();
+      toast(`${clean.length} source(s) saved`);
+      claims();
+    } catch (e) { toast(`Could not save sources: ${e.message}`); }
+  };
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  document.body.appendChild(modal);
+}
+
+// Publishing is refused while a claim is blocked. The refusal is shown with every
+// finding, and getting past it takes a written reason that is stored with the post.
+function claimBlocked(check, mode, when) {
+  const blocked = (check && check.violations ? check.violations.filter((v) => v.severity === 'block') : []);
+  const modal = el(`<div class="modal-backdrop"><div class="modal">
+    <h3>Publishing blocked: ${blocked.length} claim(s) failed the check</h3>
+    <p class="hint">Each one is a figure that was computed rather than quoted, a threshold without its real trigger, or a causal link no source makes. Fix the text, add the source, or publish anyway with a reason.</p>
+    <div id="block-list"></div>
+    <label>Reason for publishing anyway (recorded with the post)</label>
+    <textarea id="block-reason" rows="2" placeholder="e.g. Vendor confirmed the figure directly; source page is behind a login."></textarea>
+    <div class="row" style="margin-top:0.8rem">
+      <button class="btn-ghost" id="block-cancel">Fix the text</button>
+      <button class="btn-primary" id="block-go">Publish anyway</button>
+    </div></div></div>`);
+  const list = modal.querySelector('#block-list');
+  for (const v of blocked) {
+    list.appendChild(el(`<div class="check"><span class="dot fail"></span>
+      <div><div class="label">${esc(v.label)}</div><div class="detail">${esc(v.detail)}</div></div></div>`));
+  }
+  modal.querySelector('#block-cancel').onclick = () => modal.remove();
+  modal.querySelector('#block-go').onclick = async () => {
+    const note = modal.querySelector('#block-reason').value.trim();
+    if (note.length < 12) return toast('Write a reason of at least 12 characters, or fix the text');
+    modal.remove();
+    await publish(mode, when, { acknowledged: true, note });
+  };
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  document.body.appendChild(modal);
+}
+
 async function analyze() {
   const f = currentFields();
   const res = await api('/seo/analyze', { method: 'POST', body: f });
@@ -1196,15 +1326,21 @@ async function save() {
   if (s) s.textContent = `Saved ${new Date().toLocaleTimeString()}`;
 }
 
-async function publish(mode, when) {
+async function publish(mode, when, claimReview) {
   // A failed autosave must not block publishing: the editor state is what gets sent.
   try { await save(); } catch (err) { /* keep going */ }
-  if (!confirm(confirmText(mode))) return;
+  // The confirmation is skipped only when this is the retry after an explicit
+  // "publish anyway" reason, which is its own confirmation.
+  if (!claimReview && !confirm(confirmText(mode))) return;
+  const sources = postSources();
+  const payload = { mode, scheduledAt: when, sources };
+  if (claimReview) payload.claimReview = claimReview;
   try {
     let res;
     try {
-      res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { mode, scheduledAt: when } });
+      res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: payload });
     } catch (err) {
+      if (err.status === 409) return claimBlocked(err.data && err.data.check, mode, when);
       if (mode === 'schedule') throw err;
       // The saved draft can live on a different serverless instance than this
       // request. Publish what the editor is actually showing instead of failing.
@@ -1220,6 +1356,8 @@ async function publish(mode, when) {
           focusKeyword: (document.getElementById('f-keyword') || {}).value || '',
           labels,
           mode,
+          sources,
+          claimReview,
         },
       });
     }
@@ -1234,9 +1372,11 @@ async function publish(mode, when) {
       toast(mode === 'draft' ? 'Saved as a Blogger draft.' : `Status: ${res.status}`);
     }
     renderSeo(res.seo);
+    if (res.claims) renderClaims(res.claims);
     state.post.status = res.status;
   } catch (e) {
     toast(`Publish failed: ${e.message}`, 'alert');
+
   }
 }
 function confirmText(mode) {
