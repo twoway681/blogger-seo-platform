@@ -306,7 +306,7 @@ function renderDashboard() {
       <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
         <button class="btn-primary">New post</button>
         <button class="btn-ghost sc-setup">Set up Search Console</button>
-        <button class="btn-ghost bing-btn">Bing</button>
+        <button class="btn-ghost bing-btn">Bing indexing</button>
         <button class="btn-ghost llms-btn">llms.txt</button>
         <button class="btn-ghost money-btn">Monetization</button>
         <button class="btn-ghost orphan-btn">Orphan posts</button>
@@ -840,6 +840,7 @@ async function openEditor(id) {
             <button class="btn-ghost" id="qa-suggest">Suggest Q&amp;A block</button>
             <button class="btn-ghost" id="insert-disclosure" title="Adds an FTC affiliate disclosure at the top of the post">Insert disclosure</button>
             <button class="btn-ghost" id="repurpose">Repurpose for social</button>
+            <button class="btn-ghost" id="share-kit">Share kit</button>
             <button class="btn-ghost" id="view-payload">View payload</button>
             <span class="save-state" id="save-state" role="status" aria-live="polite"></span>
             <div class="hint publish-hint" id="pub-hint"></div>
@@ -934,6 +935,7 @@ async function openEditor(id) {
   document.getElementById('qa-suggest').onclick = qaSuggest;
   document.getElementById('insert-disclosure').onclick = insertDisclosure;
   document.getElementById('repurpose').onclick = repurposeModal;
+  document.getElementById('share-kit').onclick = shareKitModal;
   document.getElementById('kw-ideas').onclick = keywordIdeas;
   document.getElementById('kw-research').onclick = keywordResearch;
   document.getElementById('kw-questions').onclick = questionIdeas;
@@ -1480,6 +1482,101 @@ async function repurposeModal() {
     const wa = section('WhatsApp / Reddit', `WhatsApp: ${d.intentUrls.whatsapp}\nReddit: ${d.intentUrls.reddit}`, null);
     body.appendChild(wa);
         } catch (e) { toast(`Repurpose failed: ${e.message}`, 'alert'); }
+}
+
+// Share kit: the text to paste, and where it can honestly go. Nothing here
+// posts: every community link opens the site and the user submits by hand.
+async function shareKitModal() {
+  await save();
+  try {
+    const d = await api(`/posts/${state.post.id}/share-kit`);
+    const verdictLabel = { best: 'Fits', possible: 'Possible', 'after-history': 'Needs account history' };
+    const platformLabel = { reddit: 'Reddit', hackernews: 'Hacker News', aggregator: 'the site', newsletter: 'the form', social: 'the site' };
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal">
+      <h3>Share kit</h3>
+      <p class="hint">Nothing is posted for you. Each community below opens in a new tab and you submit by hand.</p>
+      <div id="kit-body"></div>
+      <div class="row"><button class="btn-ghost" id="close-modal">Close</button></div></div></div>`);
+    const body = modal.querySelector('#kit-body');
+    const copyBtn = (text, label) => {
+      const b = el(`<button class="btn-ghost btn-sm" aria-label="Copy ${esc(label)}">Copy</button>`);
+      b.onclick = () => navigator.clipboard.writeText(text).then(() => toast(`${label} copied`));
+      return b;
+    };
+
+    // Canonical link
+    const canon = el(`<div style="margin-bottom:1rem">
+      <strong>Canonical link</strong>
+      <div class="hint" style="margin:0.2rem 0 0.4rem">${esc(d.canonical.note)}</div>
+      ${d.canonical.url ? `<div style="display:flex;gap:0.5rem;align-items:center"><code style="flex:1;overflow-wrap:anywhere">${esc(d.canonical.url)}</code></div>` : ''}
+    </div>`);
+    if (d.canonical.url) canon.querySelector('div:last-child').appendChild(copyBtn(d.canonical.url, 'Link'));
+    body.appendChild(canon);
+
+    // Titles
+    const titles = el(`<div style="margin-bottom:1rem"><strong>Title variants</strong></div>`);
+    for (const t of d.titles) {
+      const row = el(`<div style="margin:0.5rem 0 0.8rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
+          <span class="hint">${esc(t.style)} &middot; ${t.chars}/${t.limit}${t.fits ? '' : ' (too long)'}</span>
+        </div>
+        <div class="kit-title-row" style="display:flex;gap:0.5rem;align-items:flex-start">
+          <div style="flex:1;font-weight:600">${esc(t.text)}</div>
+        </div>
+        <div class="hint">${esc(t.note)}</div>
+      </div>`);
+      row.querySelector('.kit-title-row').appendChild(copyBtn(t.text, `${t.style} title`));
+      titles.appendChild(row);
+    }
+    body.appendChild(titles);
+
+    // Summary
+    const sum = el(`<div style="margin-bottom:1rem">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Two-sentence summary</strong>
+      </div>
+      <pre style="white-space:pre-wrap;font-size:0.85rem;margin:0.3rem 0">${esc(d.summary.text)}</pre>
+      <div class="hint">${esc(d.summary.sentences.length)} sentence(s), ${d.summary.words} words${d.summary.hasFigure ? '' : ' - no figure in it, add one if the post has one'}</div>
+    </div>`);
+    sum.querySelector('div').appendChild(copyBtn(d.summary.text, 'Summary'));
+    body.appendChild(sum);
+
+    // Communities
+    const comms = el(`<div><strong>Where this post fits</strong>
+      <ul class="hint" style="margin:0.3rem 0 0 1rem;padding:0;font-size:0.82rem">${d.pacing.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    </div>`);
+    for (const c of d.communities) {
+      const card = el(`<div style="border:1px solid var(--line,#e3e3e3);border-radius:8px;padding:0.7rem;margin:0.6rem 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
+          <strong>${esc(c.name)}</strong>
+          <span class="hint">${esc(verdictLabel[c.verdict] || c.verdict)}</span>
+        </div>
+        <div class="hint" style="margin:0.2rem 0 0.2rem">${esc(c.why)}</div>
+        <div class="hint" style="margin:0 0 0.4rem">${esc(c.note || '')}</div>
+        <div style="font-size:0.85rem;margin-bottom:0.4rem">${esc(c.how)}</div>
+        <ul style="margin:0 0 0.5rem 1rem;padding:0;font-size:0.82rem">
+          ${c.requirements.map((r) => `<li>${esc(r)}</li>`).join('')}
+        </ul>
+        ${c.quota ? `<div class="hint">Quota: ${esc(c.quota)}</div>` : ''}
+        <div class="hint">Rules read ${esc(c.verifiedAt)}</div>
+        <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
+          <a class="btn btn-primary btn-sm" href="${esc(c.submit || c.url)}" target="_blank" rel="noopener">Open ${esc(platformLabel[c.platform] || c.platform)}</a>
+          <a class="btn-ghost btn-sm" href="${esc(c.sources[0] || c.url)}" target="_blank" rel="noopener">Read the rules</a>
+        </div>
+      </div>`);
+      comms.appendChild(card);
+    }
+    body.appendChild(comms);
+
+    // Checks
+    const checks = el(`<div style="margin-top:0.8rem"><strong>Checks</strong></div>`);
+    for (const c of d.checks) {
+      checks.appendChild(el(`<div class="check"><span class="dot ${c.ok ? 'pass' : 'fail'}" aria-hidden="true"></span>
+        <div><div class="label">${esc(c.label)}</div><div class="detail">${esc(c.detail)}</div></div></div>`));
+    }
+    body.appendChild(checks);
+    modal.querySelector('#close-modal').onclick = () => modal.remove();
+  } catch (e) { toast(`Share kit failed: ${e.message}`, 'alert'); }
 }
 
 // ---------- saving + publishing ----------

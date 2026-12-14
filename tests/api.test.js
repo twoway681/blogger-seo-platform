@@ -201,6 +201,26 @@ test('repurpose endpoint returns pin, thread, LinkedIn post and intent URLs', as
   assert.equal(d.preview, true, 'unpublished post is flagged as preview URL');
 });
 
+test('share kit endpoint returns titles, summary, canonical and communities', async () => {
+  const post = await json(await call('POST', '/api/posts', { body: { blogId: 'fake-blog-1', title: 'California Orders an AI Emergency Shutoff' } }));
+  await json(await call('PUT', `/api/posts/${post.id}`, {
+    body: { html: '<p>On 11 December 2026, Governor Gavin Newsom signed an executive order that tells California agencies to prepare an emergency shutoff for dangerous AI systems. It creates no new law by itself.</p><h2>What does the order actually require?</h2><p>The order directs agencies to define RSI metrics.</p>' },
+  }));
+  const kit = await json(await call('GET', `/api/posts/${post.id}/share-kit`));
+  assert.equal(kit.titles.length, 3);
+  assert.ok(kit.titles.every((t) => t.fits));
+  assert.equal(kit.summary.sentences.length, 2);
+  assert.equal(kit.canonical.url, null, 'a draft has no canonical URL');
+  assert.equal(kit.canonical.isPreview, true);
+  assert.ok(kit.communities.length >= 2 && kit.communities.length <= 3);
+  assert.ok(kit.communities.every((c) => c.mode !== 'none'));
+  assert.ok(kit.communities.some((c) => c.id === 'reddit-artificialinteligence'));
+
+  const empty = await json(await call('POST', '/api/posts', { body: { blogId: 'fake-blog-1', title: 'No body yet' } }));
+  const bad = await call('GET', `/api/posts/${empty.id}/share-kit`);
+  assert.equal(bad.status, 400);
+});
+
 test('related reading stays in the lane on publish, and says so when it cannot', async () => {
   // Demo blog: "Welcome to my blog" and "Beginner mistakes I made" carry the label
   // "Getting started"; the third post carries none.

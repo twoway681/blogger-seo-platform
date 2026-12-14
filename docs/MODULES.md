@@ -32,10 +32,16 @@ no dependencies) - `repurposePost(post)` there is the post-publish social hook.
 `POST /api/links/suggest { blogId, html }` returns ranked older posts to link to,
 powered by `server/links/suggest.js` over the Blogger post-list API
 (`provider.listPosts`). Social distribution modules (Pinterest/X/LinkedIn
-repurposing) should take a published post's URL + content from the local `posts`
-table after publish, and must stay stubbed behind config flags until the user
-approves connecting each social account. No live posting without explicit approval,
-same rule as `PUBLISH_MODE`.
+repurposing) take a published post's URL + content from the draft store after
+publish, and must stay stubbed behind config flags until the user approves
+connecting each social account. No live posting without explicit approval, same
+rule as `PUBLISH_MODE`.
+
+The per-post share kit (`server/distribution/`, `docs/share-kit.md`) is the other
+half of that seam: it produces titles, a two-sentence summary, the canonical link
+and the communities that fit a post, and posts nothing. Community rules live in
+`server/distribution/communities.js` with a source URL and a verified date each;
+re-read them before trusting an entry.
 
 ## 4. Claim check sources (pre-publish gate)
 

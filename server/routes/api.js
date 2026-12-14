@@ -22,6 +22,7 @@ const bing = require('../bing/provider');
 const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock } = require('../links/suggest');
 const { findOrphans } = require('../links/orphans');
 const money = require('../monetize/kit');
+const { buildShareKit } = require('../distribution/sharekit');
 const ledger = require('../ledger');
 const fs = require('fs');
 const path = require('path');
@@ -1013,6 +1014,27 @@ router.post('/posts/:id/repurpose', requireAuth, async (req, res) => {
   const firstImg = (post.html.match(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i) || [])[1];
   const out = repurposePost({ title: post.title, url, html: post.html, imageUrl: firstImg });
   res.json({ url, preview: !post.publishedUrl, ...out });
+});
+
+// Share kit: three title variants, a two-sentence summary, the canonical link and
+// the communities that fit this post. Text only - every route in the kit is a
+// manual act the user performs, never a post this server makes.
+router.get('/posts/:id/share-kit', requireAuth, async (req, res) => {
+  const post = await getPost(req, res);
+  if (!post) return;
+  if (!post.title || !post.html) return res.status(400).json({ error: 'post_needs_title_and_body' });
+  const blog = db.prepare('SELECT name, url FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, req.user.id) || {};
+  const kit = buildShareKit({
+    title: post.title,
+    html: post.html,
+    metaDescription: post.metaDescription,
+    focusKeyword: post.focusKeyword,
+    labels: post.labels,
+    publishedUrl: post.publishedUrl || '',
+    blogUrl: blog.url || '',
+    blogName: blog.name || '',
+  });
+  res.json(kit);
 });
 
 // Inspect the exact payload that would be / was sent to Blogger (review + audit).
