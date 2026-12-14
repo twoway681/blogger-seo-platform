@@ -626,14 +626,62 @@ router.get('/publish-log', requireAuth, async (req, res) => {
       limit,
     });
     const remoteError = rows.remoteError || null;
-    if (String(format).toLowerCase() === 'csv') {
+    const fmt = String(format || '').toLowerCase();
+    if (fmt === 'csv') {
       res.set('Content-Type', 'text/csv; charset=utf-8');
       res.set('Content-Disposition', 'attachment; filename="publish-log.csv"');
       return res.send(ledger.toCsv(rows));
     }
+    // The documented shape a metrics report consumes (docs/publish-ledger.md).
+    if (fmt === 'report') {
+      return res.json(ledger.toReport(rows, { since: since || null, until: until || null }));
+    }
     res.json({ count: rows.length, durableMirror: ledger.mirrorEnabled() ? 'on' : 'off', remoteError, rows });
   } catch (err) {
     res.status(500).json({ error: 'publish_log_failed', message: err.message });
+  }
+});
+
+// Copy the posts Blogger already has into the ledger, so the record covers the whole
+// week and not only the publishes this instance happened to serve. Read-only against
+// Blogger, idempotent, and it never overwrites a row the publish flow wrote.
+router.post('/publish-log/sync', requireAuth, async (req, res) => {
+  try {
+    const blogs = db.prepare('SELECT id, url FROM blogs WHERE user_id = ?').all(req.user.id);
+    if (!blogs.length) {
+      return res.status(400).json({ error: 'no_blogs', message: 'No blog is connected yet - open the dashboard once so the app can read your Blogger blogs.' });
+    }
+    const existing = await ledger.listPublishes({ userId: req.user.id, limit: 2000 });
+    const added = [];
+    const errors = [];
+    let scanned = 0;
+    for (const blog of blogs) {
+      let list;
+      try {
+        list = await provider.listPosts(req.user, String(blog.id), saveTokens(req.user.id));
+      } catch (err) {
+        errors.push({ blogId: String(blog.id), error: err.message });
+        continue;
+      }
+      const items = (list && list.items) || [];
+      scanned += items.length;
+      const rows = await ledger.recordSynced({
+        userId: req.user.id,
+        blogId: String(blog.id),
+        items,
+        existing: existing.concat(added),
+      });
+      added.push(...rows);
+    }
+    res.json({
+      ok: errors.length === 0,
+      scanned,
+      added: added.length,
+      errors,
+      rows: added.map((r) => ({ id: r.id, url: r.url, title: r.title, publishedAt: r.publishedAt, durable: r.durable })),
+    });
+  } catch (err) {
+    res.status(502).json({ error: 'publish_log_sync_failed', message: err.message });
   }
 });
 

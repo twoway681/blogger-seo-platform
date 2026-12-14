@@ -17,12 +17,34 @@ let injected = null; // test hook: () => { put, list, get }
 let loaded = null;
 let loadError = null;
 
+// The ledger borrows whichever store the app already has: its own token if one is
+// set, then the shared/images store, then the drafts store. A deployment that keeps
+// drafts in their own private store (DRAFTS_BLOB_READ_WRITE_TOKEN only) used to get a
+// ledger that silently stayed local, which is exactly how a week of publishes ended
+// up with no record anyone could read.
 function token() {
-  return process.env.LEDGER_BLOB_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || '';
+  return process.env.LEDGER_BLOB_READ_WRITE_TOKEN
+    || process.env.BLOB_READ_WRITE_TOKEN
+    || process.env.DRAFTS_BLOB_READ_WRITE_TOKEN
+    || '';
 }
 
+function usingDraftsStore() {
+  return !process.env.LEDGER_BLOB_READ_WRITE_TOKEN
+    && !process.env.BLOB_READ_WRITE_TOKEN
+    && Boolean(process.env.DRAFTS_BLOB_READ_WRITE_TOKEN);
+}
+
+// The access mode has to match the store that owns the token: writing 'private'
+// objects to a public store (or the reverse) is rejected, and the row would then be
+// recorded as a mirror error rather than a durable row.
 function access() {
-  return (process.env.LEDGER_BLOB_ACCESS || 'private').toLowerCase() === 'public' ? 'public' : 'private';
+  const explicit = process.env.LEDGER_BLOB_ACCESS;
+  if (explicit) return String(explicit).toLowerCase() === 'public' ? 'public' : 'private';
+  if (usingDraftsStore()) {
+    return (process.env.DRAFTS_BLOB_ACCESS || 'private').toLowerCase() === 'public' ? 'public' : 'private';
+  }
+  return (process.env.BLOB_ACCESS || 'private').toLowerCase() === 'public' ? 'public' : 'private';
 }
 
 function enabled() {

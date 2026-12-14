@@ -288,6 +288,8 @@ function renderDashboard() {
     <div class="blog-grid" id="blogs"></div>
     <h2 class="section-title section-title-actions">Your drafts &amp; posts <button class="btn-ghost" id="batch-publish" style="float:right;display:none">Publish selected</button></h2>
     <div id="posts" role="region" aria-label="Drafts and posts" tabindex="0"></div>
+    <h2 class="section-title">Publish ledger</h2>
+    <div id="ledger" role="region" aria-label="Publish ledger" tabindex="0"></div>
     <h2 class="section-title">Content refresh queue</h2>
     <div id="refresh" role="region" aria-label="Content refresh queue" tabindex="0"></div>
     <h2 class="section-title">Search traffic (last 28 days)</h2>
@@ -300,7 +302,7 @@ function renderDashboard() {
     const card = el(`<div class="blog-card">
       <h3>${esc(b.name)}</h3><div class="url">${esc(b.url || '')}</div>
       <div class="hint sc-status" style="margin-top:0.5rem">Search Console: ...</div>
-      <div class="hint bing-status" style="margin-top:0.25rem">Bing: ...</div>
+      <div class="hint bing-status" style="margin-top:0.35rem">Bing: ...</div>
       <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
         <button class="btn-primary">New post</button>
         <button class="btn-ghost sc-setup">Set up Search Console</button>
@@ -356,6 +358,7 @@ function renderDashboard() {
   loadTemplates();
   loadRefreshQueue();
   loadTraffic();
+  loadLedger();
 
   const postWrap = v.querySelector('#posts');
   if (!state.posts.length) {
@@ -409,6 +412,111 @@ function renderDashboard() {
     } catch (e) { toast(`Batch publish failed: ${e.message}`, 'alert'); }
     loadDashboard();
   };
+}
+
+// Publish ledger: the app's own record of what went out. One row per attempt, written
+// by the publish flow - URL, publish time, SEO score, focus keyword, sitemap
+// resubmission, and whether anyone recorded asking Google to index the URL. This is
+// the panel the week-one metrics report reads, so it shows the honest flags too
+// (estimated time, copied from Blogger, dry run, fake provider).
+function when(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso).replace('T', ' ').slice(0, 16);
+  return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function sitemapCell(r) {
+  if (r.sitemapOk === 1) return `Resubmitted<br><span class="hint">${esc(when(r.sitemapResubmittedAt))}</span>`;
+  if (r.sitemapOk === 0) return `<span title="${esc(r.sitemapError || '')}">Failed</span>`;
+  return `<span class="hint">Not attempted</span>`;
+}
+
+// A ledger that is empty because the app was not the thing that published is not
+// broken - it just has not caught up with the blog yet. The first dashboard load that
+// finds nothing copies the blog's posts in once, so the panel (and the metrics report
+// that reads the same record) starts from reality instead of from zero.
+let ledgerAutoSynced = false;
+
+async function loadLedger() {
+  const wrap = document.getElementById('ledger');
+  if (!wrap) return;
+  let data;
+  try {
+    data = await api('/publish-log?limit=50');
+    if (!data.rows.length && !ledgerAutoSynced && state.blogs.length) {
+      ledgerAutoSynced = true;
+      try {
+        await api('/publish-log/sync', { method: 'POST', body: {} });
+        data = await api('/publish-log?limit=50');
+      } catch (e) { /* leave the empty state with its own button */ }
+    }
+  } catch (e) {
+    wrap.innerHTML = `<div class="empty">Could not load the publish ledger: ${esc(e.message)}</div>`;
+    return;
+  }
+  const rows = data.rows || [];
+  wrap.innerHTML = '';
+
+  const durable = data.durableMirror === 'on'
+    ? 'Durable copy: on (Vercel Blob) - rows survive a cold start.'
+    : 'Durable copy: off - these rows live only in this instance.';
+  const head = el(`<div class="ledger-head">
+    <p class="hint">Every publish attempt writes a row here: URL, publish time, SEO score, focus keyword, sitemap resubmission, and whether a Search Console indexing request was recorded. ${esc(durable)}${data.remoteError ? ` Mirror error: ${esc(data.remoteError)}` : ''}</p>
+    <div class="ledger-actions">
+      <button class="btn-ghost" id="ledger-sync" type="button">Sync from Blogger</button>
+      <a class="btn btn-ghost" href="/api/publish-log?format=csv">Download CSV</a>
+      <a class="btn btn-ghost" href="/api/publish-log?format=report" target="_blank" rel="noopener">Report JSON</a>
+    </div></div>`);
+  wrap.appendChild(head);
+
+  const syncBtn = head.querySelector('#ledger-sync');
+  syncBtn.onclick = async () => {
+    syncBtn.disabled = true;
+    syncBtn.textContent = 'Syncing...';
+    try {
+      const r = await api('/publish-log/sync', { method: 'POST', body: {} });
+      toast(r.added ? `Copied ${r.added} post${r.added === 1 ? '' : 's'} from Blogger into the ledger` : `Ledger already covers all ${r.scanned} posts on the blog`);
+    } catch (e) { toast(`Sync failed: ${e.message}`, 'alert'); }
+    loadLedger();
+  };
+
+  if (!rows.length) {
+    wrap.appendChild(el(`<div class="empty">Nothing published from this app yet. A row appears the moment a post goes out, or press "Sync from Blogger" to copy the posts the blog already has.</div>`));
+    return;
+  }
+
+  const table = el(`<table class="post-table" aria-label="Publish ledger"><thead><tr>
+    <th scope="col">Post</th><th scope="col">Published</th><th scope="col">SEO</th><th scope="col">Focus keyword</th>
+    <th scope="col">Sitemap</th><th scope="col">Indexing requested</th><th scope="col">Status</th></tr></thead><tbody></tbody></table>`);
+  const tbody = table.querySelector('tbody');
+  for (const r of rows) {
+    const status = r.status === 'published' && !r.live ? (r.dryRun ? 'live dry run' : r.status) : r.status;
+    const sourceNote = r.source === 'blogger_sync' ? 'Copied from Blogger - the app did not observe this publish'
+      : r.source === 'backfill' ? 'Backfilled from the draft store - publish time is the last edit' : '';
+    const tr = el(`<tr>
+      <td class="col-title" data-label="Post">${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || '(untitled)')}</a>` : esc(r.title || '(untitled)')}${r.url ? `<div class="hint ledger-url">${esc(r.url)}</div>` : ''}${sourceNote ? `<div class="hint">${esc(sourceNote)}</div>` : ''}</td>
+      <td data-label="Published">${esc(when(r.publishedAt))}${r.publishedAtEstimated ? '<br><span class="hint">estimated</span>' : ''}</td>
+      <td data-label="SEO">${typeof r.seoScore === 'number' ? `${r.seoScore}/100` : '<span class="hint">not recorded</span>'}</td>
+      <td data-label="Focus keyword">${r.focusKeyword ? esc(r.focusKeyword) : '<span class="hint">not recorded</span>'}</td>
+      <td data-label="Sitemap">${sitemapCell(r)}</td>
+      <td data-label="Indexing requested"><span title="${esc(r.indexingRequestedNote || '')}">${r.indexingRequested ? 'Yes' : 'No'}</span>${!r.indexingRequested && r.status === 'published' ? ' <button class="btn-ghost btn-sm act-index" type="button">Mark requested</button>' : ''}</td>
+      <td data-label="Status"><span class="status ${esc(r.status)}">${esc(String(status).replace('_', ' '))}</span><div class="hint">${esc(r.provider || '')}${r.error ? ` - ${esc(r.error)}` : ''}</div></td></tr>`);
+    const indexBtn = tr.querySelector('.act-index');
+    if (indexBtn) {
+      indexBtn.onclick = async () => {
+        if (!confirm('Record that this URL was submitted for indexing in the Search Console UI?')) return;
+        indexBtn.disabled = true;
+        try {
+          await api(`/publish-log/${r.id}/indexing-requested`, { method: 'POST', body: { requested: true, note: 'recorded from the dashboard' } });
+          toast('Indexing request recorded on the ledger row');
+        } catch (e) { toast(`Could not record it: ${e.message}`, 'alert'); }
+        loadLedger();
+      };
+    }
+    tbody.appendChild(tr);
+  }
+  wrap.appendChild(table);
 }
 
 // Content refresh queue: AI citations decay in about a month - old live posts

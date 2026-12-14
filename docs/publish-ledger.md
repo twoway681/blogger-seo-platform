@@ -77,9 +77,16 @@ Env:
 
 | Variable | Purpose |
 | --- | --- |
-| `BLOB_READ_WRITE_TOKEN` | Token from the project's Blob store connection. Enables the mirror. |
-| `LEDGER_BLOB_READ_WRITE_TOKEN` | Optional: a different store from the one drafts use. Wins over the above. |
+| `LEDGER_BLOB_READ_WRITE_TOKEN` | Optional: a store of its own for the ledger. Wins over the two below. |
+| `BLOB_READ_WRITE_TOKEN` | Token from the project's shared Blob store. Enables the mirror. |
+| `DRAFTS_BLOB_READ_WRITE_TOKEN` | Used when the two above are absent, so a deployment that keeps drafts in their own private store still mirrors the ledger. |
 | `LEDGER_BLOB_ACCESS` | `private` (default) or `public`. Match the store's access level. |
+
+Access mode resolution: `LEDGER_BLOB_ACCESS` when set; otherwise the access of the
+store whose token is in use (`DRAFTS_BLOB_ACCESS` for the drafts store, `BLOB_ACCESS`
+for the shared one), defaulting to `private`. A mismatch is rejected by the store and
+shows up as `durable: "error: ..."` on the row, so an access misconfiguration can never
+look like a durable row.
 
 Without a token the ledger is local only and each row's `durable` field says
 `local_only`, so a report can state where its numbers came from. A mirror failure
@@ -93,8 +100,10 @@ HTTP (signed-in session, same as every other `/api` route):
 ```
 GET /api/publish-log?since=2026-12-12&until=2026-12-19&status=published&limit=200
 GET /api/publish-log?format=csv          # the same rows as a table
+GET /api/publish-log?format=report       # the report shape below
 GET /api/publish-log/:id                 # one row with the full SEO analysis
 GET /api/publish-log/summary             # counts for a period
+POST /api/publish-log/sync               # copy the blog's existing posts into the ledger
 ```
 
 `source=auto` (default) merges the local table with the durable Blob copy;
@@ -104,10 +113,66 @@ GET /api/publish-log/summary             # counts for a period
 Script, for a report run on the machine that has the data directory:
 
 ```
+node scripts/publish-ledger.js --report --since 2026-12-12 --until 2026-12-19T23:59:59Z
 node scripts/publish-ledger.js --csv --since 2026-12-12 --until 2026-12-19T23:59:59Z
 node scripts/publish-ledger.js --summary
 node scripts/publish-ledger.js --blob        # read the durable copy instead (needs the token)
 ```
+
+## The report shape
+
+`?format=report` and `--report` print the same document. It is stable on purpose: a
+report generator reads these names and never has to re-derive a number.
+
+```json
+{
+  "schemaVersion": "publish-ledger/1",
+  "generatedAt": "2026-12-19T04:30:00.000Z",
+  "period": { "since": "2026-12-12", "until": "2026-12-19T23:59:59Z" },
+  "totals": {
+    "rows": 14, "livePublishes": 12, "dryRuns": 0, "failed": 1,
+    "sitemapResubmitted": 12, "indexingRequested": 0,
+    "indexStatusKnown": 12, "submittedAndIndexed": 3, "notIndexed": 9,
+    "averageSeoScore": 86.4,
+    "bySource": { "publish": 12, "backfill": 0, "bloggerSync": 2 },
+    "byDay": [{ "day": "2026-12-12", "rows": 2, "live": 2, "dryRuns": 0, "averageSeoScore": 88 }],
+    "durableMirror": "on"
+  },
+  "posts": [
+    {
+      "id": "pub_...", "url": "https://blog.example/2026/12/x.html", "title": "...",
+      "focusKeyword": "...", "seoScore": 88,
+      "publishedAt": "2026-12-12T04:41:00.000Z", "publishedAtEstimated": false,
+      "sitemap": { "url": "...", "resubmittedAt": "...", "ok": true, "error": null },
+      "indexing": { "requested": false, "note": "...", "inspectedAt": "...", "coverageState": "Discovered - currently not indexed", "verdict": null },
+      "status": "published", "mode": "publish", "live": true, "provider": "google",
+      "dryRun": false, "source": "publish", "durable": "blob", "error": null
+    }
+  ]
+}
+```
+
+Rules a report can rely on:
+
+- `posts[].live` is the only field to count as a real publish.
+- `null` means the app never observed that fact. Do not render it as `0`, `false` or an
+  empty string, and do not fill it from anywhere else.
+- `source` says where the row came from: `publish` (written as the post went out),
+  `backfill` (copied from the draft store, time estimated), `blogger_sync` (copied from
+  Blogger, time observed by Blogger but no publish-time facts).
+- `publishedAtEstimated: true` means the time is the draft's last edit, not a publish.
+
+## Syncing from Blogger
+
+A post published by another instance, or before the ledger existed, leaves no row.
+`POST /api/publish-log/sync` lists the blog's posts through the Blogger API and copies
+the ones the ledger does not know, so the record covers the whole period instead of
+only the publishes this instance happened to serve. Idempotent (a post already known
+by Blogger id or URL is skipped), read-only against Blogger, and it never touches a
+row the publish flow wrote. Copied rows say `source: "blogger_sync"` and carry
+`seoScore: null`, an empty focus keyword, `sitemap.ok: null` and an `indexing.note`
+explaining that the app never observed those facts. The dashboard's ledger panel runs
+it with one button.
 
 The summary reports `rows`, `livePublishes`, `dryRuns`, `failed`, `sitemapResubmitted`,
 `indexingRequested`, `indexStatusKnown`, `submittedAndIndexed`, `notIndexed`,

@@ -9,8 +9,11 @@
 // the row was backfilled from an older post).
 //
 // Reads: listPublishes() / getPublish() for the API and scripts/publish-ledger.js.
-// Storage: SQLite (same file as posts) and, when a Blob token is configured, one
-// JSON object per row on Vercel Blob so the record survives a cold start.
+// Writes: recordPublish() from the publish flow, recordSynced() when the ledger is
+// brought up to date from Blogger, markIndexingRequested() for a Search Console
+// request made by hand. toReport() is the shape the metrics report consumes.
+// Storage: SQLite (this instance) and, when a Blob token is configured, one JSON
+// object per row on Vercel Blob so the record survives a cold start.
 
 const crypto = require('crypto');
 const db = require('../db');
@@ -214,7 +217,13 @@ async function recordPublish(entry) {
   });
   decorate(row);
   insert(row);
+  await mirror(row);
+  return row;
+}
 
+// Copy a row into the durable store. Never throws: a mirror problem is recorded on
+// the row (and logged) so the publish itself carries on.
+async function mirror(row) {
   if (!blobStore.enabled()) {
     setDurable(row.id, 'local_only');
     row.durable = 'local_only';
@@ -230,6 +239,88 @@ async function recordPublish(entry) {
     console.warn('[ledger] durable mirror failed:', err.message);
   }
   return row;
+}
+
+// Bring the ledger up to date from the blog itself.
+//
+// A post published by another instance - or before the ledger existed - leaves no
+// row here, so a report that reads only this record would claim nothing was
+// published all week. Blogger knows every post and when it went out, so this copies
+// what Blogger reports into a ledger row and leaves everything the app can only
+// observe at publish time (SEO score, focus keyword, sitemap submission, index
+// status) explicitly unrecorded rather than guessed. Idempotent: a post the ledger
+// already knows, by Blogger id or URL, is skipped.
+const SYNCED_NOTE = 'not recorded: this post was published outside this instance, so the ledger copied it from Blogger and never observed its sitemap submission or index status';
+
+async function recordSynced({ userId, blogId, items = [], existing = [] } = {}) {
+  const knownIds = new Set();
+  const knownUrls = new Set();
+  for (const row of existing) {
+    if (!row) continue;
+    // Blogger post ids are unique per blog; the pair is what identifies a post.
+    if (row.bloggerPostId) knownIds.add(`${row.blogId}:${row.bloggerPostId}`);
+    if (row.url) knownUrls.add(String(row.url));
+  }
+  const added = [];
+  for (const item of items) {
+    if (!item) continue;
+    const bloggerPostId = item.id ? String(item.id) : '';
+    const url = item.url ? String(item.url) : '';
+    if (!bloggerPostId && !url) continue;
+    if (bloggerPostId && knownIds.has(`${blogId}:${bloggerPostId}`)) continue;
+    if (url && knownUrls.has(url)) continue;
+    // The id is deterministic so a repeated sync cannot double-write a row, and it
+    // carries the blog id because two blogs can report the same post id.
+    const stem = bloggerPostId || crypto.createHash('sha1').update(url).digest('hex').slice(0, 16);
+    const blogPart = String(blogId).replace(/[^A-Za-z0-9_-]/g, '');
+    const row = toRow({
+      id: `pub_sync_${blogPart}_${stem.replace(/[^A-Za-z0-9_-]/g, '')}`.slice(0, 120),
+      userId,
+      blogId: String(blogId),
+      postId: null,
+      bloggerPostId: bloggerPostId || null,
+      url: url || null,
+      title: item.title || '',
+      focusKeyword: '',
+      seoScore: null,
+      seoJson: null,
+      mode: 'publish',
+      status: 'published',
+      dryRun: false,
+      provider: config.effectiveProvider,
+      scheduledAt: null,
+      // Blogger's own publish timestamp: observed by Blogger, not estimated by us.
+      publishedAt: item.published ? new Date(item.published).toISOString() : null,
+      publishedAtEstimated: false,
+      bloggerPublishedAt: item.published || null,
+      sitemapUrl: null,
+      sitemapResubmittedAt: null,
+      sitemapOk: null,
+      sitemapError: null,
+      indexingRequested: 0,
+      indexingRequestedNote: SYNCED_NOTE,
+      indexingInspectedAt: null,
+      coverageState: null,
+      indexingVerdict: null,
+      relatedLinksJson: null,
+      error: null,
+      source: 'blogger_sync',
+      createdAt: new Date().toISOString(),
+    });
+    decorate(row);
+    try {
+      insert(row);
+    } catch (err) {
+      // Same deterministic id already present: keep the row that is there.
+      console.warn('[ledger] sync skipped a row:', err.message);
+      continue;
+    }
+    if (bloggerPostId) knownIds.add(`${blogId}:${bloggerPostId}`);
+    if (url) knownUrls.add(url);
+    added.push(row);
+    await mirror(row);
+  }
+  return added;
 }
 
 function matches(row, filters) {
@@ -353,6 +444,13 @@ function summarise(rows) {
     indexStatusKnown: rows.filter((r) => r.coverageState).length,
     submittedAndIndexed: indexed.length,
     notIndexed: notIndexed.length,
+    // How the row got here, so a report never presents a copied row as an observed
+    // publish: `publish` rows were written by the flow as the post went out.
+    bySource: {
+      publish: rows.filter((r) => (r.source || 'publish') === 'publish').length,
+      backfill: rows.filter((r) => r.source === 'backfill').length,
+      bloggerSync: rows.filter((r) => r.source === 'blogger_sync').length,
+    },
     averageSeoScore: (() => {
       const scores = rows.map((r) => r.seoScore).filter((s) => typeof s === 'number');
       if (!scores.length) return null;
@@ -369,13 +467,58 @@ function summarise(rows) {
   };
 }
 
+// The shape a metrics report reads. Stable on purpose: a report generator can depend
+// on these names without re-deriving anything from the app's internal row, and every
+// value the app could not observe is null rather than a guess.
+const REPORT_SCHEMA = 'publish-ledger/1';
+
+function toReport(rows = [], { since = null, until = null, generatedAt = null } = {}) {
+  return {
+    schemaVersion: REPORT_SCHEMA,
+    generatedAt: generatedAt || new Date().toISOString(),
+    period: { since, until },
+    totals: summarise(rows),
+    posts: rows.map((r) => ({
+      id: r.id,
+      url: r.url || null,
+      title: r.title || '',
+      focusKeyword: r.focusKeyword || null,
+      seoScore: typeof r.seoScore === 'number' ? r.seoScore : null,
+      publishedAt: r.publishedAt || null,
+      publishedAtEstimated: Boolean(r.publishedAtEstimated),
+      sitemap: {
+        url: r.sitemapUrl || null,
+        resubmittedAt: r.sitemapResubmittedAt || null,
+        ok: r.sitemapOk === 1 ? true : r.sitemapOk === 0 ? false : null,
+        error: r.sitemapError || null,
+      },
+      indexing: {
+        requested: Boolean(r.indexingRequested),
+        note: r.indexingRequestedNote || null,
+        inspectedAt: r.indexingInspectedAt || null,
+        coverageState: r.coverageState || null,
+        verdict: r.indexingVerdict || null,
+      },
+      status: r.status,
+      mode: r.mode,
+      live: Boolean(r.live),
+      provider: r.provider,
+      dryRun: Boolean(r.dryRun),
+      source: r.source || 'publish',
+      durable: r.durable || null,
+      error: r.error || null,
+    })),
+  };
+}
+
 // Called once at load: cheap, idempotent, and it makes the ledger useful for the
 // posts that were published before it existed. Async now that drafts come from the
 // object store; a failure there must not stop the app from booting.
 backfill().catch((err) => console.warn('[ledger] backfill failed:', err.message));
 
 module.exports = {
-  recordPublish, listPublishes, getPublish, markIndexingRequested, toCsv, summarise, backfill, newId,
+  recordPublish, recordSynced, listPublishes, getPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
+  REPORT_SCHEMA,
   mirrorEnabled: () => blobStore.enabled(),
   providerName: () => config.effectiveProvider,
 };

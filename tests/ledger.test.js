@@ -256,3 +256,73 @@ test('a ledger write failure never breaks the publish itself', async () => {
     ledger.recordPublish = original;
   }
 });
+
+test('the report shape carries the six facts a metrics report needs', async () => {
+  const report = await json(await call('GET', '/api/publish-log?format=report'));
+  assert.equal(report.schemaVersion, 'publish-ledger/1');
+  assert.ok(report.generatedAt, 'a report says when it was generated');
+  assert.ok(report.period && 'since' in report.period && 'until' in report.period);
+  assert.equal(typeof report.totals.rows, 'number');
+  assert.ok(report.totals.bySource, 'totals say how the rows got here');
+
+  const posted = report.posts.find((p) => p.source === 'publish' && p.url);
+  assert.ok(posted, 'a row written by the publish flow is in the report');
+  assert.ok(posted.publishedAt, 'publish time');
+  assert.equal(typeof posted.seoScore, 'number', 'SEO score');
+  assert.equal(posted.focusKeyword, 'mobile photography tips', 'focus keyword');
+  assert.equal(posted.sitemap.ok, true, 'sitemap resubmitted');
+  assert.ok(posted.sitemap.resubmittedAt);
+  assert.equal(posted.indexing.requested, false, 'indexing requested is recorded, not assumed');
+  assert.match(posted.indexing.note, /read-only/);
+  assert.equal(posted.live, false, 'the fake provider is never a live publish');
+  assert.ok(!('seoJson' in posted), 'the report does not dump the raw analysis');
+
+  const scoped = await json(await call('GET', '/api/publish-log?format=report&since=2026-12-01&until=2026-12-31T23:59:59Z'));
+  assert.equal(scoped.period.since, '2026-12-01');
+  assert.equal(scoped.period.until, '2026-12-31T23:59:59Z');
+});
+
+test('syncing from Blogger copies the posts the ledger does not know, once', async () => {
+  const blogs = await json(await call('GET', '/api/blogs'));
+  const blogId = String(blogs.items[0].id);
+  const first = await json(await call('POST', '/api/publish-log/sync', { body: {} }));
+  assert.ok(first.scanned > 0, 'it read the blog through the provider');
+  assert.ok(first.added > 0, 'it copied the posts the ledger had no row for');
+  assert.equal(first.rows.length, first.added);
+
+  const rows = await json(await call('GET', `/api/publish-log?blogId=${blogId}`));
+  const synced = rows.rows.filter((r) => r.source === 'blogger_sync');
+  assert.ok(synced.length >= 1);
+  const row = synced[0];
+  assert.ok(row.url, 'a synced row carries the post URL');
+  assert.ok(row.publishedAt, 'and the publish time Blogger reports');
+  assert.equal(row.publishedAtEstimated, false, 'Blogger observed that time, it is not estimated');
+  assert.equal(row.seoScore, null, 'a score the app never computed stays null');
+  assert.equal(row.focusKeyword, '', 'so does a keyword it never saw');
+  assert.equal(row.sitemapOk, null, 'the sitemap step was never observed');
+  assert.match(row.indexingRequestedNote, /copied it from Blogger/);
+  // `live` follows the provider: a synced row from the real Blogger API is a live
+  // publish; the offline fake provider is never counted as one.
+  assert.equal(row.live, row.provider === 'google');
+
+  const again = await json(await call('POST', '/api/publish-log/sync', { body: {} }));
+  assert.equal(again.added, 0, 'a second sync adds nothing');
+});
+
+test('a sync never duplicates a post the publish flow already recorded', async () => {
+  const blogs = await json(await call('GET', '/api/blogs'));
+  const pub = await json(await call('POST', '/api/publish-now', { body: { blogId: blogs.items[0].id, ...FIELDS, mode: 'publish' } }));
+  const original = provider.listPosts;
+  provider.listPosts = async () => ({
+    items: [{ id: 'fake-post-1001', url: pub.result.url, title: FIELDS.title, published: '2026-12-14T00:00:00.000Z' }],
+  });
+  try {
+    const r = await json(await call('POST', '/api/publish-log/sync', { body: {} }));
+    assert.equal(r.added, 0, 'the ledger row written at publish time wins');
+    const rows = await json(await call('GET', '/api/publish-log?status=published'));
+    assert.equal(rows.rows.filter((x) => x.url === pub.result.url && x.source === 'blogger_sync').length, 0,
+      'no copied row was added for the URL the flow already recorded');
+  } finally {
+    provider.listPosts = original;
+  }
+});

@@ -183,9 +183,10 @@ Storage is chosen once at boot (`server/config.js`):
 | `blob` | Always Vercel Blob; fails loudly if no store is connected |
 | `local` | Always disk (`data/objects`, `public/uploads`) - localhost and tests |
 
-The publish ledger (`server/ledger/`) already mirrors its rows to the same store under
-`publish-ledger/`; `LEDGER_BLOB_ACCESS` is separate from `BLOB_ACCESS` because the two
-records have different audiences.
+The publish ledger (`server/ledger/`) mirrors its rows to the same store under
+`publish-ledger/`, using its own token if one is set, else the shared store's, else the
+drafts store's. `LEDGER_BLOB_ACCESS` overrides the access mode; without it the ledger
+follows the store it borrowed.
 
 `BLOB_ACCESS` must match the store: `public` (Vercel's default) or `private`. Image
 variants have to be public - they are embedded in published posts - so a private
@@ -250,12 +251,21 @@ dry runs: URL, publish time, SEO score, focus keyword, sitemap resubmission, and
 index status Google reported at that moment. Reports read the ledger instead of
 reconstructing it from anyone's messages.
 
-- `GET /api/publish-log` (JSON, `?format=csv`, filters `since`/`until`/`status`/`blogId`),
-  `GET /api/publish-log/:id`, `GET /api/publish-log/summary`.
-- `node scripts/publish-ledger.js --csv --since 2026-12-12` prints the same rows.
-- Storage: the `publishes` table, plus one JSON object per row on Vercel Blob when
-  `BLOB_READ_WRITE_TOKEN` is set, so the record survives a cold start on a serverless
-  host. Each row's `durable` field says which copies exist.
+- `GET /api/publish-log` (JSON, `?format=csv`, `?format=report`, filters
+  `since`/`until`/`status`/`blogId`), `GET /api/publish-log/:id`,
+  `GET /api/publish-log/summary`, `POST /api/publish-log/sync`.
+- `node scripts/publish-ledger.js --report --since 2026-12-12` prints the documented
+  report shape; `--csv` prints the same rows as a table.
+- The dashboard shows the ledger under "Publish ledger": one row per publish with URL,
+  publish time, SEO score, focus keyword, sitemap resubmission and indexing-requested,
+  plus CSV and report-JSON downloads.
+- `POST /api/publish-log/sync` copies the blog's existing posts into the ledger (read-only
+  against Blogger, idempotent) so the record covers posts published before or outside
+  this instance; those rows say `source: "blogger_sync"` and leave unobserved facts null.
+- Storage: the `publishes` table, plus one JSON object per row on Vercel Blob when a
+  token is set (the ledger's own, the shared store's, or the drafts store's), so the
+  record survives a cold start on a serverless host. Each row's `durable` field says
+  which copies exist.
 - Honest by construction: `live` is false for demo-provider and dry-run rows, and
   `indexingRequested` is false unless someone records a manual Search Console request
   (`POST /api/publish-log/:id/indexing-requested`) - the app itself only reads index

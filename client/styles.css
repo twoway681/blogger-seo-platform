@@ -355,3 +355,11 @@ body.modal-open { overflow: hidden; }
 .editor-image-item img { display: block; }
 .editor-image-item label { display: block; margin-top: 0.35rem; color: var(--muted); font: 600 0.76rem/1.4 var(--font-sans); }
 .editor-image-alt { display: block; width: 100%; min-height: 38px; margin-top: 0.2rem; padding: 0.45rem 0.6rem; font: 500 0.88rem/1.4 var(--font-sans); }
+
+/* Publish ledger: the record of what actually went out, with the honest flags. */
+.ledger-head { margin-bottom: 0.85rem; }
+.ledger-head .hint { margin: 0 0 0.6rem; max-width: 78ch; }
+.ledger-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.ledger-url { font-size: 0.75rem; overflow-wrap: anywhere; margin-top: 0.15rem; }
+.act-index { white-space: nowrap; }
+

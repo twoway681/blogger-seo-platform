@@ -23886,6 +23886,8 @@ ${prefix}
     <div class="blog-grid" id="blogs"></div>
     <h2 class="section-title section-title-actions">Your drafts &amp; posts <button class="btn-ghost" id="batch-publish" style="float:right;display:none">Publish selected</button></h2>
     <div id="posts" role="region" aria-label="Drafts and posts" tabindex="0"></div>
+    <h2 class="section-title">Publish ledger</h2>
+    <div id="ledger" role="region" aria-label="Publish ledger" tabindex="0"></div>
     <h2 class="section-title">Content refresh queue</h2>
     <div id="refresh" role="region" aria-label="Content refresh queue" tabindex="0"></div>
     <h2 class="section-title">Search traffic (last 28 days)</h2>
@@ -23898,7 +23900,7 @@ ${prefix}
       const card = el(`<div class="blog-card">
       <h3>${esc(b.name)}</h3><div class="url">${esc(b.url || "")}</div>
       <div class="hint sc-status" style="margin-top:0.5rem">Search Console: ...</div>
-      <div class="hint bing-status" style="margin-top:0.25rem">Bing: ...</div>
+      <div class="hint bing-status" style="margin-top:0.35rem">Bing: ...</div>
       <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
         <button class="btn-primary">New post</button>
         <button class="btn-ghost sc-setup">Set up Search Console</button>
@@ -23956,6 +23958,7 @@ ${prefix}
     loadTemplates();
     loadRefreshQueue();
     loadTraffic();
+    loadLedger();
     const postWrap = v.querySelector("#posts");
     if (!state.posts.length) {
       const onBlogger = state.blogs.reduce((n, b) => n + (Number((b.posts || {}).totalItems) || 0), 0);
@@ -24016,6 +24019,96 @@ ${prefix}
       }
       loadDashboard();
     };
+  }
+  function when(iso) {
+    if (!iso) return "-";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso).replace("T", " ").slice(0, 16);
+    return d.toLocaleString(void 0, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  function sitemapCell(r) {
+    if (r.sitemapOk === 1) return `Resubmitted<br><span class="hint">${esc(when(r.sitemapResubmittedAt))}</span>`;
+    if (r.sitemapOk === 0) return `<span title="${esc(r.sitemapError || "")}">Failed</span>`;
+    return `<span class="hint">Not attempted</span>`;
+  }
+  var ledgerAutoSynced = false;
+  async function loadLedger() {
+    const wrap2 = document.getElementById("ledger");
+    if (!wrap2) return;
+    let data;
+    try {
+      data = await api("/publish-log?limit=50");
+      if (!data.rows.length && !ledgerAutoSynced && state.blogs.length) {
+        ledgerAutoSynced = true;
+        try {
+          await api("/publish-log/sync", { method: "POST", body: {} });
+          data = await api("/publish-log?limit=50");
+        } catch (e) {
+        }
+      }
+    } catch (e) {
+      wrap2.innerHTML = `<div class="empty">Could not load the publish ledger: ${esc(e.message)}</div>`;
+      return;
+    }
+    const rows = data.rows || [];
+    wrap2.innerHTML = "";
+    const durable = data.durableMirror === "on" ? "Durable copy: on (Vercel Blob) - rows survive a cold start." : "Durable copy: off - these rows live only in this instance.";
+    const head = el(`<div class="ledger-head">
+    <p class="hint">Every publish attempt writes a row here: URL, publish time, SEO score, focus keyword, sitemap resubmission, and whether a Search Console indexing request was recorded. ${esc(durable)}${data.remoteError ? ` Mirror error: ${esc(data.remoteError)}` : ""}</p>
+    <div class="ledger-actions">
+      <button class="btn-ghost" id="ledger-sync" type="button">Sync from Blogger</button>
+      <a class="btn btn-ghost" href="/api/publish-log?format=csv">Download CSV</a>
+      <a class="btn btn-ghost" href="/api/publish-log?format=report" target="_blank" rel="noopener">Report JSON</a>
+    </div></div>`);
+    wrap2.appendChild(head);
+    const syncBtn = head.querySelector("#ledger-sync");
+    syncBtn.onclick = async () => {
+      syncBtn.disabled = true;
+      syncBtn.textContent = "Syncing...";
+      try {
+        const r = await api("/publish-log/sync", { method: "POST", body: {} });
+        toast(r.added ? `Copied ${r.added} post${r.added === 1 ? "" : "s"} from Blogger into the ledger` : `Ledger already covers all ${r.scanned} posts on the blog`);
+      } catch (e) {
+        toast(`Sync failed: ${e.message}`, "alert");
+      }
+      loadLedger();
+    };
+    if (!rows.length) {
+      wrap2.appendChild(el(`<div class="empty">Nothing published from this app yet. A row appears the moment a post goes out, or press "Sync from Blogger" to copy the posts the blog already has.</div>`));
+      return;
+    }
+    const table = el(`<table class="post-table" aria-label="Publish ledger"><thead><tr>
+    <th scope="col">Post</th><th scope="col">Published</th><th scope="col">SEO</th><th scope="col">Focus keyword</th>
+    <th scope="col">Sitemap</th><th scope="col">Indexing requested</th><th scope="col">Status</th></tr></thead><tbody></tbody></table>`);
+    const tbody = table.querySelector("tbody");
+    for (const r of rows) {
+      const status = r.status === "published" && !r.live ? r.dryRun ? "live dry run" : r.status : r.status;
+      const sourceNote = r.source === "blogger_sync" ? "Copied from Blogger - the app did not observe this publish" : r.source === "backfill" ? "Backfilled from the draft store - publish time is the last edit" : "";
+      const tr2 = el(`<tr>
+      <td class="col-title" data-label="Post">${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || "(untitled)")}</a>` : esc(r.title || "(untitled)")}${r.url ? `<div class="hint ledger-url">${esc(r.url)}</div>` : ""}${sourceNote ? `<div class="hint">${esc(sourceNote)}</div>` : ""}</td>
+      <td data-label="Published">${esc(when(r.publishedAt))}${r.publishedAtEstimated ? '<br><span class="hint">estimated</span>' : ""}</td>
+      <td data-label="SEO">${typeof r.seoScore === "number" ? `${r.seoScore}/100` : '<span class="hint">not recorded</span>'}</td>
+      <td data-label="Focus keyword">${r.focusKeyword ? esc(r.focusKeyword) : '<span class="hint">not recorded</span>'}</td>
+      <td data-label="Sitemap">${sitemapCell(r)}</td>
+      <td data-label="Indexing requested"><span title="${esc(r.indexingRequestedNote || "")}">${r.indexingRequested ? "Yes" : "No"}</span>${!r.indexingRequested && r.status === "published" ? ' <button class="btn-ghost btn-sm act-index" type="button">Mark requested</button>' : ""}</td>
+      <td data-label="Status"><span class="status ${esc(r.status)}">${esc(String(status).replace("_", " "))}</span><div class="hint">${esc(r.provider || "")}${r.error ? ` - ${esc(r.error)}` : ""}</div></td></tr>`);
+      const indexBtn = tr2.querySelector(".act-index");
+      if (indexBtn) {
+        indexBtn.onclick = async () => {
+          if (!confirm("Record that this URL was submitted for indexing in the Search Console UI?")) return;
+          indexBtn.disabled = true;
+          try {
+            await api(`/publish-log/${r.id}/indexing-requested`, { method: "POST", body: { requested: true, note: "recorded from the dashboard" } });
+            toast("Indexing request recorded on the ledger row");
+          } catch (e) {
+            toast(`Could not record it: ${e.message}`, "alert");
+          }
+          loadLedger();
+        };
+      }
+      tbody.appendChild(tr2);
+    }
+    wrap2.appendChild(table);
   }
   async function loadRefreshQueue() {
     const wrap2 = document.getElementById("refresh");
@@ -24438,9 +24531,9 @@ ${prefix}
     document.getElementById("pub-now").onclick = () => publish("publish");
     document.getElementById("pub-draft").onclick = () => publish("draft");
     document.getElementById("pub-schedule").onclick = () => {
-      const when = document.getElementById("schedule-at").value;
-      if (!when) return toast("Pick a date/time to schedule first", "alert");
-      publish("schedule", when);
+      const when2 = document.getElementById("schedule-at").value;
+      if (!when2) return toast("Pick a date/time to schedule first", "alert");
+      publish("schedule", when2);
     };
     document.getElementById("view-payload").onclick = showPayload;
     document.getElementById("claims-sources").onclick = sourcesModal;
@@ -24754,7 +24847,7 @@ ${prefix}
     };
     document.body.appendChild(modal);
   }
-  function claimBlocked(check, mode, when) {
+  function claimBlocked(check, mode, when2) {
     const blocked = check && check.violations ? check.violations.filter((v) => v.severity === "block") : [];
     const modal = el(`<div class="modal-backdrop"><div class="modal">
     <h3>Publishing blocked: ${blocked.length} claim(s) failed the check</h3>
@@ -24776,7 +24869,7 @@ ${prefix}
       const note = modal.querySelector("#block-reason").value.trim();
       if (note.length < 12) return toast("Write a reason of at least 12 characters, or fix the text");
       modal.remove();
-      await publish(mode, when, { acknowledged: true, note });
+      await publish(mode, when2, { acknowledged: true, note });
     };
     modal.onclick = (e) => {
       if (e.target === modal) modal.remove();
@@ -25048,21 +25141,21 @@ Reddit: ${d.intentUrls.reddit}`, null);
     const s = document.getElementById("save-state");
     if (s) s.textContent = `Saved ${(/* @__PURE__ */ new Date()).toLocaleTimeString()}`;
   }
-  async function publish(mode, when, claimReview) {
+  async function publish(mode, when2, claimReview) {
     try {
       await save();
     } catch (err) {
     }
     if (!claimReview && !confirm(confirmText(mode))) return;
     const sources = postSources();
-    const payload = { mode, scheduledAt: when, sources };
+    const payload = { mode, scheduledAt: when2, sources };
     if (claimReview) payload.claimReview = claimReview;
     try {
       let res;
       try {
         res = await api(`/posts/${state.post.id}/publish`, { method: "POST", body: payload });
       } catch (err) {
-        if (err.status === 409) return claimBlocked(err.data && err.data.check, mode, when);
+        if (err.status === 409) return claimBlocked(err.data && err.data.check, mode, when2);
         if (mode === "schedule") throw err;
         const labels = String((document.getElementById("f-labels") || {}).value || "").split(",").map((t) => t.trim()).filter(Boolean);
         res = await api("/publish-now", {
