@@ -1,0 +1,863 @@
+{
+  "model": {
+    "meta": {
+      "title": "AI Pulse: first week publishing through Blogsmith",
+      "subtitle": "Dry run, data through 14 Dec 2026 22:29 IST",
+      "generatedAt": "2026-12-14T16:59:49.289Z",
+      "generatedAtIst": "14 Dec 2026 22:29 IST",
+      "mode": "dry-run",
+      "window": {
+        "since": "2026-12-12",
+        "until": "2026-12-18",
+        "effectiveUntil": "2026-12-14",
+        "complete": false
+      },
+      "blog": {
+        "url": "https://blogsmithai.blogspot.com",
+        "name": "AI Pulse",
+        "blogId": null,
+        "siteUrl": null
+      },
+      "commit": {
+        "sha": "c41475b",
+        "date": "2026-12-14 22:29:34 +0530",
+        "subject": "report: dry run of the 19 December report over 14 December data"
+      },
+      "sources": [
+        {
+          "id": "blog-feed",
+          "kind": "public HTTP",
+          "available": true,
+          "detail": "8 posts and 3 pages from the Blogger feed"
+        },
+        {
+          "id": "blog-sitemap",
+          "kind": "public HTTP",
+          "available": true,
+          "detail": "8 URLs in sitemap.xml"
+        },
+        {
+          "id": "google-api",
+          "kind": "Blogger API v3 + Search Console API",
+          "available": false,
+          "detail": "no Google token in this environment (--token, GOOGLE_ACCESS_TOKEN, or GOOGLE_REFRESH_TOKEN + client id/secret)"
+        },
+        {
+          "id": "sc-snapshot",
+          "kind": "file",
+          "available": false,
+          "detail": "no snapshot file at /downloads/repo/data/sc-snapshots.jsonl"
+        },
+        {
+          "id": "ledger",
+          "kind": "publish ledger",
+          "available": false,
+          "detail": "no ledger source passed (--ledger-json from scripts/publish-ledger.js, or --ledger-csv); the app's SQLite and Blob copies are not in this environment"
+        },
+        {
+          "id": "tests",
+          "kind": "test suite",
+          "available": true,
+          "detail": "156 passing, 0 failing at c41475b"
+        },
+        {
+          "id": "git-log",
+          "kind": "git",
+          "available": true,
+          "detail": "22 commits in the window"
+        }
+      ],
+      "statusDefinitions": [
+        [
+          "measured",
+          "the source returned this value for a period it already covers"
+        ],
+        [
+          "measured zero",
+          "the source covers the period and returned no rows or a count of 0"
+        ],
+        [
+          "no data yet",
+          "the period is not yet inside the source reporting window"
+        ],
+        [
+          "partial (fresh)",
+          "provisional, from dataState=all at or after the first incomplete date"
+        ],
+        [
+          "not instrumented",
+          "no source exists for this metric; the note says what would make it measurable"
+        ],
+        [
+          "not applicable",
+          "the metric has no meaning here; the note says why"
+        ],
+        [
+          "manual read",
+          "read from a UI by a person or an agent, with the time recorded"
+        ],
+        [
+          "no source",
+          "a source should hold this but this build could not reach it; the note says which"
+        ]
+      ]
+    },
+    "verdict": {
+      "code": "NOT_YET_MEASURABLE",
+      "sentence": "The week was too early to answer the question. Publishing worked (8 posts, zero recorded failures), but Search Console's reporting window does not yet cover the week, and this build could not read Search Console at all, and a new property can take up to a week before it reports. The report is a baseline; the question gets a real answer on 22 December 2026."
+    },
+    "signals": [
+      {
+        "id": "S1",
+        "name": "Pipeline",
+        "pass": true,
+        "evidence": "8 live posts against a 6-post plan to date (the week is still open); 8 of 8 carry a Blogsmith marker"
+      },
+      {
+        "id": "S2",
+        "name": "Discovery",
+        "pass": null,
+        "evidence": "Search Console sitemap status not available to this build"
+      },
+      {
+        "id": "S3",
+        "name": "Indexation",
+        "pass": null,
+        "evidence": "URL Inspection data not available to this build"
+      },
+      {
+        "id": "S4",
+        "name": "Search visibility",
+        "pass": null,
+        "evidence": "Search Console performance data not available for a covered day"
+      },
+      {
+        "id": "S5",
+        "name": "Audience",
+        "pass": null,
+        "evidence": "no GA4 tag on the blog; no referrer report exists for the week"
+      },
+      {
+        "id": "S6",
+        "name": "Quality floor",
+        "pass": null,
+        "evidence": "no focus keyword was recorded for any post in this build, so a re-score would measure the missing keyword rather than quality"
+      }
+    ],
+    "posts": [
+      {
+        "id": "tag:blogger.com,1999:blog-5027043118126177881.post-2556513674413840179",
+        "title": "OpenAI's Four-Rung Price Ladder: Why GPT-6.1 Terra Is the Rung That Matters",
+        "url": "https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html",
+        "published": "2026-12-14T06:37:20.000-08:00",
+        "updated": "2026-12-14T06:37:22.824-08:00",
+        "labels": [
+          "AI"
+        ],
+        "words": 852,
+        "images": 1,
+        "imagesWithAlt": 1,
+        "internalLinksOut": 0,
+        "internalLinkTargets": [],
+        "relatedBlockLinks": 3,
+        "relatedLinkTargets": [
+          "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html",
+          "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html",
+          "https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html"
+        ],
+        "jsonLdTypes": [
+          "BreadcrumbList"
+        ],
+        "bodyCanonicals": [],
+        "headings": {
+          "h2": 7,
+          "h3": 0
+        },
+        "provenance": "blogsmith (BreadcrumbList marker)",
+        "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"OpenAI's Four-Rung Price Ladder: Why GPT-6.1 Terra Is the Rung That Matters\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html\"}]}</script><p>OpenAI's price table now reads like a ladder with four rungs, and the interesting rung is the second one. GPT-6.1 Terra sits at <strong>$1.00 per million input tokens and $5.00 per million output tokens</strong>, with a context window of <strong>1,050,000 tokens</strong> and up to 128,000 output tokens. Above it, GPT-6.2 Sol is listed at $2.00 and $10.00. At the top, GPT-6.3 Astra is $8.00 and $40.00. At the bottom, GPT-6 Luna is $0.10 and $0.50. Those four pairs are the whole argument about where to run a workload, and they are worth reading carefully before anyone talks about which model is \"best\".</p>\n\n<figure><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/960px-Code_on_computer_monitor_%28Unsplash%29.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/500px-Code_on_computer_monitor_%28Unsplash%29.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/960px-Code_on_computer_monitor_%28Unsplash%29.jpg 960w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 67px)\" width=\"960\" height=\"640\" alt=\"A monitor filled with lines of source code\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"><figcaption>Photo: Markus Spiske via Wikimedia Commons, CC0. <a href=\"https://commons.wikimedia.org/wiki/File:Code_on_computer_monitor_(Unsplash).jpg\">Source</a>.</figcaption></figure>\n\n<h2>What Terra is for, in OpenAI's own words</h2>\n\n<p>The model page describes gpt-6.1-terra as \"a fast, efficient model for visual reasoning, precise computer use, and clear, natural writing\", and lists concrete jobs: matching product photos to catalogue entries, interpreting technical drawings, acting on application screens, and drafting or revising text. Reasoning effort is adjustable from none through low, medium (the default), high, xhigh and max, and tool calling runs through the Responses API.</p>\n\n<p>That is a description of the work most teams actually have. Not the flagship demo, but the ten thousand small decisions a day: read this screenshot, match this image, rewrite this paragraph, click the right button.</p>\n\n<h2>The ladder, read as arithmetic</h2>\n\n<p>Listed input rates are $0.10 for Luna, $1.00 for Terra, $2.00 for Sol and $8.00 for Astra, per million tokens. Output rates follow the same shape: $0.50, $5.00, $10.00 and $40.00. Whatever a workload does, the same tokens cost different amounts depending on the rung, and the gap between the bottom two rungs and the top one is the number that decides whether an agent runs on every commit or only on release day.</p>\n\n<p>The useful question is not which model is strongest. It is which rung clears your quality bar, because everything above that bar is money spent on capability you did not need.</p>\n\n<h2>The threshold nobody reads until the bill arrives</h2>\n\n<p>On Terra's page, under pricing, is the sentence that matters most for long-context work: \"Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.\" Read the last three words again. It is not the excess tokens that are repriced, it is the whole request. A prompt that crosses the 272K line pays double on input and half again on output for everything it contains, including the first token.</p>\n\n<p>That turns context-window size into a budgeting decision rather than a feature. A million-token window is real, and crossing a quarter of it changes the price of the entire call.</p>\n\n<h2>The discounts, and the ones that are not discounts</h2>\n\n<p>Terra's page also says batch and flex prices are 50% lower than standard, and that fast mode prices are 2x standard. Regional processing adds a 10% premium where it is available. Cached input is $0.05 per million tokens, priced at 5% of the uncached input rate, with cache writes at $1.25 for 30-minute retention and $2.50 for 12-hour retention before long-context adjustments.</p>\n\n<p>So the same model can be quoted at several prices depending on how you call it: half, standard, or double. A pricing comparison that ignores batch, caching and the long-context cliff is comparing list prices, not bills.</p>\n\n<h2>What this changes for a team</h2>\n\n<p>Three practical consequences. First, the default model in an agent should be the cheapest rung that passes your own evaluation, and the expensive rung should be a deliberate escalation, not a default. Second, prompt caching stops being an optimisation and becomes part of the design: cached input at $0.05 against $1.00 is the difference between a system prompt you can afford to carry on every call and one you cannot. Third, anyone building on a long context should measure input length per request before shipping. The 272K rule reprices the whole request rather than the overflow, so a token budget that looks fine per call can double at the boundary.</p>\n\n<p>None of this requires a benchmark. It requires reading the table and knowing your own token counts.</p>\n\n<p>There is a second-order effect worth naming. Because the rungs differ on price by a wide margin while sharing a product surface, the cheapest way to make a workload affordable is often to move it down a rung and compensate with retrieval, better prompts or a narrower task, rather than to wait for a discount on the top model. Teams that treat model choice as a fixed architectural decision tend to pay the top rung for work the second rung would clear.</p>\n\n<h2>What to watch next</h2>\n\n<p>Whether Terra's speed and quality hold up in independent use rather than in vendor descriptions, and whether the tier boundaries stay where they are. A four-rung ladder is a stable-looking arrangement until a new model lands in the middle of it, and the middle is exactly where most production traffic wants to live.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li>OpenAI API pricing table, accessed 14 December 2026: <a href=\"https://developers.openai.com/api/docs/pricing\">developers.openai.com/api/docs/pricing</a></li>\n<li>OpenAI, GPT-6.1 Terra model page, accessed 14 December 2026: <a href=\"https://developers.openai.com/api/docs/models/gpt-6.1-terra\">developers.openai.com/api/docs/models/gpt-6.1-terra</a></li>\n</ul>\n\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\">GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">The Cheapest Model Is the One You Do Not Call: What LangChain&#39;s 42% Cut Shows</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li></ul>",
+        "internalLinksIn": 0,
+        "seoScore": null,
+        "focusKeyword": null,
+        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "page": {
+          "canonicalCount": 1,
+          "canonical": "https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html",
+          "canonicalIsSelf": true,
+          "ogImage": true
+        },
+        "relatedLinksIn": 0
+      },
+      {
+        "id": "tag:blogger.com,1999:blog-5027043118126177881.post-3816566016877311381",
+        "title": "A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks' Forge-cyber-1 Actually Shows",
+        "url": "https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html",
+        "published": "2026-12-13T20:42:49.000-08:00",
+        "updated": "2026-12-13T20:42:51.767-08:00",
+        "labels": [
+          "AI",
+          "Security"
+        ],
+        "words": 1014,
+        "images": 1,
+        "imagesWithAlt": 1,
+        "internalLinksOut": 0,
+        "internalLinkTargets": [],
+        "relatedBlockLinks": 3,
+        "relatedLinkTargets": [
+          "https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html",
+          "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html",
+          "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html"
+        ],
+        "jsonLdTypes": [
+          "BreadcrumbList"
+        ],
+        "bodyCanonicals": [],
+        "headings": {
+          "h2": 7,
+          "h3": 0
+        },
+        "provenance": "blogsmith (BreadcrumbList marker)",
+        "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks' Forge-cyber-1 Actually Shows\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html\"}]}</script><p>Fireworks says a model it trained on top of an open base can patch real vulnerabilities at a fraction of what the frontier charges. Its number: <strong>70.1% pass@1 on the 100 public tasks of CWE-bench v2</strong>, against 58.25% for the base model in the company's own evaluation, at an estimated <strong>$0.073 per attempt</strong> where Claude Opus 5.5 costs $1.83. That is a genuine result and a genuinely narrow one, and the narrowness is where the useful lesson sits for anyone who has to run a security programme rather than read a leaderboard.</p>\n\n<figure><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/960px-Code_on_computer_monitor_%28Unsplash%29.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/500px-Code_on_computer_monitor_%28Unsplash%29.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/960px-Code_on_computer_monitor_%28Unsplash%29.jpg 960w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 67px)\" width=\"960\" height=\"640\" alt=\"A monitor filled with lines of source code\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"><figcaption>Photo: Markus Spiske via Wikimedia Commons, CC0. <a href=\"https://commons.wikimedia.org/wiki/File:Code_on_computer_monitor_(Unsplash).jpg\">Source</a>.</figcaption></figure>\n\n<h2>What was actually measured</h2>\n\n<p>CWE-bench v2 is a benchmark of 100 public tasks: each one is a real repository with a real vulnerability report, and an attempt passes only if the patch blocks the exploit and the project's functionality tests still pass. Fireworks trained DeepSeek V4.1 Flash with reinforcement learning on audit-and-patch tasks built from security advisories, ran the agent in an isolated sandbox with no open internet, and paid reward only when hidden tests confirmed both conditions.</p>\n\n<p>The score moved in steps rather than one jump: 58.25% for the base model, then 63.8% and 65.0% for two intermediate checkpoints, then 70.1% for the released model. Fireworks reports the confidence interval as 63.0 to 76.75, Fireworks gives the confidence interval as 63.0 to 76.75 on those 100 tasks.</p>\n\n<h2>Whose numbers are whose</h2>\n\n<p>This is the part a careful reader should slow down for. The 70.1% and the 58.25% are Fireworks' own pass@1 evaluation, run twice with four attempts per task. Every other model on the chart is an official cwe-bench.com result, as of December 3, accessed December 10. So the comparison that matters most, Forge-cyber-1 against Claude Opus 5.5, puts its own harness against someone else's official run. The company is explicit about it, and the ranking it publishes is honest about the field: Claude Fable 5.2 leads at 78.5%, Gemini 4 Neon follows at 74.8%, Gemini 4 Carbon at 70.5%, and Forge-cyber-1 sits fourth at 70.1%, ahead of Gemini 4 Hydrogen at 69.5% and Claude Opus 5.5 at 67.3%.</p>\n\n<p>So the defensible claim is not \"an open model beat the frontier\". It is \"a small specialised model landed inside the frontier pack, and it did so at a price that changes the arithmetic of running it continuously\".</p>\n\n<h2>The cost is the story</h2>\n\n<p>Fireworks puts the cost per attempt at $0.073 against $1.83 for Claude Opus 5.5, which it describes as roughly one twenty-fifth. It is an estimate rather than a billed figure: the base model's official public-set cost of $0.04 per attempt, scaled by the trained model's token use. Treat it as an estimate and it is still the most interesting number in the post. Vulnerability repair is not a single call. Fireworks says attempts often ran past a hundred turns of reading code, running commands and testing changes before a patch was submitted.</p>\n\n<p>At $1.83 a try, a hundred-turn audit of a large repository is a budget line someone signs. At seven cents, it becomes something you can point at every merge and let fail most of the time. That shift, from a careful decision to a default, is what the price changes.</p>\n\n<h2>Why defenders wanted this at all</h2>\n\n<p>Fireworks names three hurdles that stop organisations from using a closed frontier model for this work. Continuous audits and patch attempts cost money. Source code and the vulnerabilities inside it are among the most sensitive data a company holds, so many teams cannot send either to a third-party API. And a closed model cannot be specialised to a codebase, inspected, or run inside the company's own perimeter.</p>\n\n<p>An open base model addresses the second and third directly. That is the real argument, and it is an argument about control rather than accuracy: a model you can run yourself is a model you can point at code you would never paste into someone else's API.</p>\n\n<h2>What the result does not show</h2>\n\n<p>Fireworks is candid that this is preliminary. The evaluation covers the 100 public tasks; there are more benchmarks to come. The contamination controls are the company's own description: no benchmark task or CVE in the training data, no shared eight-word phrases, prompts that describe the concern without naming the CVE, the file, or the weakness class. Those are the right controls and they are self-reported.</p>\n\n<p>The company also says that in its tests, training left the model's refusal rate on harmful requests unchanged, and that it did not use abliteration. Again self-reported, and it matters, because a model that repairs exploits is a model that can write them.</p>\n\n<p>Which is why access is the most conservative thing in the announcement: Forge-cyber-1 is not being released publicly. Access is limited to a private preview for customers who pass a strict verification programme, with limited detail shared to reduce misuse risk.</p>\n\n<h2>Why anyone outside security should care</h2>\n\n<p>Two numbers in the post frame the pressure. Anthropic disclosed 6,157 Glasswing findings by October, and only 516 were known to be patched at that time. That is a backlog of known-bad code that no team of humans clears at human speed. Models that can read a report, find the flaw, close every variant of it and keep the tests green are the only plausible answer to a queue that size, and they will be run by defenders who cannot hand their source code to an API.</p>\n\n<p>So watch three things next: whether anyone independent reproduces the 70.1% on the same tasks, whether the verified-preview programme actually lets ordinary engineering teams run the model inside their own perimeter, and whether the cost holds when attempts are long rather than single-shot. The benchmark is a start. The bill is what decides whether this becomes how software gets patched.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li>Fireworks AI, \"Hardening our codebase with Forge-cyber-1, a specialized model for vulnerability repair\", 10 December 2026: <a href=\"https://fireworks.ai/research/hardening-our-codebase-with-forge-cyber-1-a-specialized-model-for-vulnerability-repair\">fireworks.ai/research</a></li>\n<li>CWE-bench v2 public results, as cited by Fireworks (accessed 10 December 2026): <a href=\"https://cwe-bench.com\">cwe-bench.com</a></li>\n<li>GIGAZINE, \"'Forge-cyber-1,' a reinforced learning model of DeepSeek-V4.1-Flash for cyber defense\", 14 December 2026: <a href=\"https://gigazine.net/gsc_news/en/20261214-forge-cyber-1/\">gigazine.net</a></li>\n</ul>\n\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">The Cheapest Model Is the One You Do Not Call: What LangChain&#39;s 42% Cut Shows</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\">Two AI moves that matter this week: a state shutdown order and agents that run inside AWS</a></li></ul>",
+        "internalLinksIn": 0,
+        "seoScore": null,
+        "focusKeyword": null,
+        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "page": {
+          "canonicalCount": 1,
+          "canonical": "https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html",
+          "canonicalIsSelf": true,
+          "ogImage": true
+        },
+        "relatedLinksIn": 0
+      },
+      {
+        "id": "tag:blogger.com,1999:blog-5027043118126177881.post-1606161615380275841",
+        "title": "The Cheapest Model Is the One You Do Not Call: What LangChain's 42% Cut Shows",
+        "url": "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html",
+        "published": "2026-12-13T06:37:17.000-08:00",
+        "updated": "2026-12-13T08:58:53.761-08:00",
+        "labels": [
+          "AI",
+          "AI engineering"
+        ],
+        "words": 945,
+        "images": 1,
+        "imagesWithAlt": 1,
+        "internalLinksOut": 0,
+        "internalLinkTargets": [],
+        "relatedBlockLinks": 3,
+        "relatedLinkTargets": [
+          "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html",
+          "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html",
+          "https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html"
+        ],
+        "jsonLdTypes": [
+          "BreadcrumbList"
+        ],
+        "bodyCanonicals": [],
+        "headings": {
+          "h2": 7,
+          "h3": 0
+        },
+        "provenance": "blogsmith (BreadcrumbList marker)",
+        "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"AI Pulse\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"The Cheapest Model Is the One You Do Not Call: What LangChain's 42% Cut Shows\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\"}]}</script>\n<p>LangChain cut the average cost of a conversation with its internal agent by 42 percent, from $1.94 to $1.13 per thread, and the change was not a better model. It was refusing to send every request to the most expensive one. The company published the numbers on 12 December, and they are worth reading closely, because the useful part is the method rather than the saving.</p>\n<figure style=\"margin:0 0 1.6rem\"><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg/330px-EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg/500px-EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg.webp 500w\" sizes=\"calc(100vw - 67px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg/500px-EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg/960px-EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg.webp 960w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg/960px-EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg/500px-EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg/960px-EFTA00002638_-_Cluttered_network_switch_with_numerous_colored_cables_and_a_small_white_device_plugged_in_housed_inside_a_server_rack.jpg 960w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 67px)\" width=\"960\" height=\"640\" alt=\"A network switch with many coloured cables in a server rack\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption style=\"font-size:0.82rem;color:#6b7280;margin-top:0.5rem;line-height:1.5\">Photo: Federal Bureau of Investigation, public domain, via Wikimedia Commons</figcaption></figure>\n<h2>What did they actually change?</h2>\n<p>Robin is LangChain's internal general-purpose agent. People message it in Slack, in one-to-one chats and in busy channels, thousands of requests a day, covering code, pull requests, deep research and reports. When it launched in early November, most users sent every request to a frontier model, Claude Opus 5.5 or Fable, regardless of how hard the task was.</p>\n<p>That is the default failure mode of every internal AI tool: the model is chosen once, by whoever wired it up, and then applies to everything. A request to summarise a thread and a request to refactor a service both go to the same expensive model, because nobody built a decision in between.</p>\n<p>LangChain added one. A router, itself a small model called Jev, reads the opening message of a thread and answers two yes-or-no questions about how well-specified the request is. That decides which model handles the thread, and the choice is made once per thread rather than per message. About 70 percent of routed threads went to GPT-6.1 Sol, and about 30 percent to Opus 5.5.</p>\n<h2>What did it save, exactly?</h2>\n<p>The average cost per thread fell from $1.94 to $1.13, a 42 percent reduction. That $1.13 includes the cost of the routing call itself, which matters: a router that saves 42 percent on model spend but adds a classification call on every thread would be a worse deal than it looks, and LangChain says the number is net of it.</p>\n<p>The quality claim is the one to read carefully. LangChain reports no measurable drop in task completion, user friction or merged pull requests, measured by scoring conversation and tool logs in LangSmith for how far the agent got and whether the user had to correct it or repeat a request.</p>\n<h2>Why is this a bigger lever than model shopping?</h2>\n<p>Because most requests are not hard. A frontier model is priced for the hard tail, and an agent that sends everything to it is paying frontier prices for routine work. Routing splits the traffic: well-specified requests go to a cheaper model, open-ended work stays with the expensive one, and the expensive model's price only applies to the share of work that needs it.</p>\n<p>This is the same arithmetic that showed up in OpenAI's pricing this week, from the other direction. There, a request that crosses 272,000 input tokens gets repriced at the long-context rate for the whole request. Here, a thread that gets classified as routine gets repriced down for its whole life. Both are decisions about routing and context made before the model does any work, and both move the bill more than switching models does.</p>\n<h2>What should you be sceptical about?</h2>\n<p>Plenty, and LangChain's own framing invites it. This is a vendor reporting on its own system, using its own observability product to measure the result, in a post that is partly an argument for that product. There is no independent repeat. The live comparison gives no dates and no sample size. And the quality measures cover task completion and user friction, not the quality of the code inside those merged pull requests, which is the thing a reviewer would most want to know.</p>\n<p>None of that makes the result wrong. It makes it a worked example rather than a benchmark, and the difference matters if you are deciding whether to copy it.</p>\n<h2>How would you test it on your own agent?</h2>\n<p>Start with the outcome, not the model. Pick something a user cares about, such as a merged pull request or a correct answer to a hard question, and instrument it before changing anything, because without a baseline you cannot tell a saving from a regression.</p>\n<p>Then find the split. Look at your own traffic and ask how much of it is well-specified: a clear task, enough context, an obvious definition of done. That share is what a router can move to a cheaper model. If almost everything you receive is ambiguous, routing will not help much and your problem is upstream.</p>\n<p>Finally, decide once per unit of work rather than per message. LangChain picks a model per thread and sticks with it, which keeps behaviour stable inside a conversation and avoids the failure mode where a task bounces between models mid-flight and loses the plot.</p>\n<h2>What is the takeaway?</h2>\n<p>The cheapest model is the one you do not call. A 42 percent cut on live traffic, if it holds, is larger than most teams will get from waiting for a cheaper frontier model, and it comes from a decision you control rather than a price list you do not.</p>\n<p>The number to watch next is not LangChain's $1.13. It is whether anyone outside the company reproduces a saving of that size on traffic the vendor does not control, and whether the quality measures survive being extended to the output itself rather than the completion.</p>\n<h2>Sources</h2>\n<ul>\n<li>LangChain, \"What It Actually Takes to Build on the Second Frontier of Intelligence\", 12 December 2026: <a href=\"https://www.langchain.com/blog/second-frontier-of-intelligence\" rel=\"nofollow\">langchain.com/blog/second-frontier-of-intelligence</a></li>\n<li>AI.info, summary of the LangChain routing result, 12 December 2026: <a href=\"https://ai.info/news/langchain-robin-agent-model-routing-cost\" rel=\"nofollow\">ai.info/news/langchain-robin-agent-model-routing-cost</a></li>\n<li>Data Phoenix, summary noting the absence of an independent measurement, 12 December 2026: <a href=\"https://dataphoenix.info/news/langchain-robin-routing-cost-result\" rel=\"nofollow\">dataphoenix.info/news/langchain-robin-routing-cost-result</a></li>\n<li>OpenAI API pricing, for the long-context threshold referenced above: <a href=\"https://developers.openai.com/api/docs/pricing\" rel=\"nofollow\">developers.openai.com/api/docs/pricing</a></li>\n</ul>\n<p><em>By AI Pulse.</em></p>\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\">Two AI moves that matter this week: a state shutdown order and agents that run inside AWS</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\">GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li></ul>",
+        "internalLinksIn": 0,
+        "seoScore": null,
+        "focusKeyword": null,
+        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "page": {
+          "canonicalCount": 1,
+          "canonical": "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html",
+          "canonicalIsSelf": true,
+          "ogImage": true
+        },
+        "relatedLinksIn": 5
+      },
+      {
+        "id": "tag:blogger.com,1999:blog-5027043118126177881.post-226400380347506663",
+        "title": "Nipah in Telangana: Seven Confirmed Cases, Five Deaths, and One Unproven Route",
+        "url": "https://blogsmithai.blogspot.com/2026/12/nipah-in-telangana-seven-confirmed.html",
+        "published": "2026-12-13T00:52:00.000-08:00",
+        "updated": "2026-12-13T09:05:37.567-08:00",
+        "labels": [
+          "Health",
+          "India"
+        ],
+        "words": 1129,
+        "images": 1,
+        "imagesWithAlt": 1,
+        "internalLinksOut": 0,
+        "internalLinkTargets": [],
+        "relatedBlockLinks": 2,
+        "relatedLinkTargets": [
+          "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html",
+          "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html"
+        ],
+        "jsonLdTypes": [
+          "BreadcrumbList"
+        ],
+        "bodyCanonicals": [],
+        "headings": {
+          "h2": 7,
+          "h3": 0
+        },
+        "provenance": "blogsmith (BreadcrumbList marker)",
+        "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/nipah-in-telangana-seven-confirmed.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"AI Pulse\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Nipah in Telangana: Seven Confirmed Cases, Five Deaths, and One Unproven Route\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/nipah-in-telangana-seven-confirmed.html\"}]}</script>\n<p>Telangana has seven laboratory-confirmed Nipah cases and five deaths as of 12 December, according to the state health department's own bulletins. That is the number to hold on to, because the totals have moved every day this week and a lot of the coverage has run ahead of the official record. What is not established is how the outbreak started: contaminated palm toddy is the leading suspicion, and it is still a suspicion.</p>\n<figure style=\"margin: 0px 0px 1.6rem;\"><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Pteropus_livingstonii_117034644.jpg/330px-Pteropus_livingstonii_117034644.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Pteropus_livingstonii_117034644.jpg/500px-Pteropus_livingstonii_117034644.jpg.webp 500w\" sizes=\"calc(100vw - 67px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Pteropus_livingstonii_117034644.jpg/500px-Pteropus_livingstonii_117034644.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Pteropus_livingstonii_117034644.jpg/960px-Pteropus_livingstonii_117034644.jpg.webp 960w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Pteropus_livingstonii_117034644.jpg/960px-Pteropus_livingstonii_117034644.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Pteropus_livingstonii_117034644.jpg/500px-Pteropus_livingstonii_117034644.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Pteropus_livingstonii_117034644.jpg/960px-Pteropus_livingstonii_117034644.jpg 960w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 67px)\" width=\"960\" height=\"649\" alt=\"A fruit bat of the Pteropus genus hanging in a tree\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption style=\"color: #6b7280; font-size: 0.82rem; line-height: 1.5; margin-top: 0.5rem;\">Photo: Charlène Selva, CC BY 4.0, via Wikimedia Commons. Fruit bats of the genus Pteropus are the natural reservoir for Nipah virus.</figcaption></figure>\n<h2>What do the official figures actually say?</h2>\n<p>On 7 December, India officially confirmed a Nipah virus outbreak in Telangana, the first the state has reported. The European Centre for Disease Prevention and Control's outbreak notice, published on 10 December, records that the announcement did not specify a case count.</p>\n<p>The count came two days later. In a bulletin dated 9 December, the Telangana health department reported six laboratory-confirmed cases, of whom five had died and one was in treatment. The deaths were three in Jagtial district and two in neighbouring Karimnagar. Of 64 people tested to that point, 58 were negative. A further 398 people were under home quarantine and 294 in hospital isolation, so 692 people were being monitored.</p>\n<p>On 12 December the state tested 98 samples: 97 negative, one positive. That took the cumulative total to 307 samples, 300 negative and seven positive, with no fresh deaths reported that day. The seventh patient is a woman from Karimnagar who had been in institutional quarantine since 8 December, which means she was already being monitored when she tested positive rather than being found in the community. Her contacts were traced and quarantined. The number under home quarantine on 12 December was 299, with 280 in hospital isolation.</p>\n<p>One caution on the totals: different outlets have reported different death counts this week, and at least one headline on 10 December paired \"seven dead\" with \"five confirmed positive\", which does not match the state bulletin. Where the figures disagree, the state health department bulletin for that date is the record to trust, and this piece uses those.</p>\n<h2>What is the suspected route, and how firm is it?</h2>\n<p>Palm toddy. The ECDC notice says the outbreak \"may be linked to the consumption of contaminated palm wine at a gathering in Jagtial district, although investigations are ongoing\". That wording is doing real work: a gathering, a district, a possible link, an open investigation. The state has restricted toddy sales in the affected areas and issued advice against raw toddy, fresh palm sap, and fruit with bite marks - the marks being a plausible sign that a bat has fed on it.</p>\n<p>For Nipah, that advice is consistent with what is known about the virus rather than a guess. Fruit bats of the genus Pteropus are the natural reservoir, and date palm sap collected in open pots is a documented route of spillover in South Asia, because bats feed at the collection point. None of that makes toddy the proven cause here. It makes it the hypothesis worth testing first, which is what the investigation is doing.</p>\n<h2>What is being tested now?</h2>\n<p>A nine-member central team collected blood and saliva samples from fruit bats in Jagtial district on 12 December, according to reports. Those results are the ones to wait for: if the virus matches what is circulating in patients, the bat-to-sap-to-person chain gets real support. If it does not match, the investigation has to look elsewhere, and the toddy story weakens rather than disappears.</p>\n<h2>What about the deaths in Haryana?</h2>\n<p>Three residents of Sirsa district in Haryana died after falling ill while travelling back from Telangana. That set off an understandable scare, and it has been resolved for now: all 19 samples sent to the ICMR-National Institute of Virology in Pune tested negative for Nipah. One of the patients tested positive for malaria instead. Haryana's Director General of Health Services, Manish Bansal, called it \"a big relief\", and the state still issued a district-wide advisory on symptoms and surveillance.</p>\n<p>This is the part of the story that shows the system working rather than failing: a cluster of deaths in travellers got tested quickly, came back negative, and the negative result was announced with the same prominence as the alarm.</p>\n<h2>What does the evidence support, and what is still open?</h2>\n<p>Supported by the official record: seven confirmed cases in Telangana, five deaths, one district cluster centred on Jagtial with linked cases in Karimnagar, several hundred contacts under quarantine or isolation, and no fresh deaths on 12 December. Also supported: the Haryana samples were negative, and the ECDC assesses the risk to EU/EEA travellers as very low.</p>\n<p>Still open: whether toddy is the route at all; what the bat samples show; whether the seventh case represents onward transmission or simply a contact who was already incubating the virus when quarantined; and the status of two further deaths in Jagtial with similar symptoms that were never confirmed as Nipah. On that last point the state has been clear that there is no confirmatory test for those two.</p>\n<p>Not supported by anything published: claims about the virus mutating, predictions of spread to other states, or comparisons to outbreaks in other countries with different viruses and different health systems. Nipah has a high case fatality rate and transmits mainly through close contact with a patient's bodily fluids, which is why isolation and contact tracing are the response, and why the numbers above are the ones that matter.</p>\n<h2>What should people in the affected districts do?</h2>\n<p>Avoid raw toddy and fresh palm sap, and avoid fruit with bite marks or fallen fruit. If you have had close contact with a confirmed case, follow the quarantine instructions you have been given and report symptoms early. Fever, headache, drowsiness, breathing difficulty or confusion after a known exposure are reasons to contact health services immediately rather than wait.</p>\n<p>The pattern to watch over the next week is simple: new cases found inside quarantine rather than in the community, and no new deaths. If that holds, the outbreak is contained. If cases start appearing outside the contact list, the picture changes and the source investigation becomes urgent rather than academic.</p>\n<h2>Sources</h2>\n<ul>\n<li>European Centre for Disease Prevention and Control, \"Nipah virus disease - India - 2026\", 10 December 2026: <a href=\"https://www.ecdc.europa.eu/en/public-health-events/2026-eip-00042/2026-12-10\" rel=\"nofollow\">ecdc.europa.eu/en/public-health-events/2026-eip-00042/2026-12-10</a></li>\n<li>NDTV, state health department bulletin of 9 December, reported 10 December 2026: <a href=\"https://www.ndtv.com/health/nipah-toll-climbs-to-five-in-telangana-six-confirmed-cases-nearly-700-under-surveillance-12445404\" rel=\"nofollow\">ndtv.com/health/nipah-toll-climbs-to-five-in-telangana</a></li>\n<li>Times of India, state bulletin of 12 December, quarantine and isolation totals: <a href=\"https://timesofindia.indiatimes.com/city/hyderabad/nipah-cases-rise-to-7-in-telangana-299-under-home-quarantine-and-280-in-hospital-isolation-haryana-issues-advisory-on-symptoms-food-precautions-surveillance-and-hospital-preparedness/articleshow/136684680.cms\" rel=\"nofollow\">timesofindia.indiatimes.com/city/hyderabad/nipah-cases-rise-to-7-in-telangana</a></li>\n<li>NDTV, seventh confirmed case and Haryana samples, 12 December 2026: <a href=\"https://www.ndtv.com/health/nipah-confirmed-cases-reach-7-in-telangana-haryana-scare-ruled-out-7-updates-you-shouldnt-miss-12457050\" rel=\"nofollow\">ndtv.com/health/nipah-confirmed-cases-reach-7-in-telangana</a></li>\n<li>The Hindu, all 19 Sirsa samples negative, 12 December 2026: <a href=\"https://www.thehindu.com/news/national/haryana/all-19-samples-from-haryanas-sirsa-test-negative-for-nipah-virus-official/article71807160.ece\" rel=\"nofollow\">thehindu.com/news/national/haryana/all-19-samples-negative</a></li>\n<li>Hong Kong Centre for Health Protection, summary of the Telangana health department announcement, 10 December 2026: <a href=\"https://www.info.gov.hk/gia/general/202612/10/P2026121000714.htm\" rel=\"nofollow\">info.gov.hk/gia/general/202612/10/P2026121000714.htm</a></li>\n</ul>\n<p><em>By AI Pulse.</em></p>\n<!-- blogsmith:related -->\n<h2>More from the blog</h2>\n<p>Nothing else carries the Health or India label yet, so these are the newest posts from other topics.</p>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">The Cheapest Model Is the One You Do Not Call: What LangChain&#39;s 42% Cut Shows</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\">GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff</a></li></ul>",
+        "internalLinksIn": 0,
+        "seoScore": null,
+        "focusKeyword": null,
+        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "page": {
+          "canonicalCount": 1,
+          "canonical": "https://blogsmithai.blogspot.com/2026/12/nipah-in-telangana-seven-confirmed.html",
+          "canonicalIsSelf": true,
+          "ogImage": true
+        },
+        "relatedLinksIn": 0
+      },
+      {
+        "id": "tag:blogger.com,1999:blog-5027043118126177881.post-4505875383246341832",
+        "title": "GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff",
+        "url": "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html",
+        "published": "2026-12-12T20:41:13.000-08:00",
+        "updated": "2026-12-13T09:08:27.122-08:00",
+        "labels": [
+          "AI"
+        ],
+        "words": 1056,
+        "images": 1,
+        "imagesWithAlt": 1,
+        "internalLinksOut": 0,
+        "internalLinkTargets": [],
+        "relatedBlockLinks": 3,
+        "relatedLinkTargets": [
+          "https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html",
+          "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html",
+          "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html"
+        ],
+        "jsonLdTypes": [
+          "BreadcrumbList"
+        ],
+        "bodyCanonicals": [],
+        "headings": {
+          "h2": 7,
+          "h3": 0
+        },
+        "provenance": "blogsmith (BreadcrumbList marker)",
+        "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"AI Pulse\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\"}]}</script><p>OpenAI shipped GPT-6.3 Astra on 11 December, and the two things worth your attention are in different documents. The system card reports a Critical rating for cybersecurity, with a 90 percent success rate at getting arbitrary code execution inside the Chrome renderer on one internal benchmark, up from 60 percent on the previous model. The pricing page reports a cliff at 272,000 input tokens, after which the whole request bills at the long-context rate. One is a capability claim under test conditions. The other is a bill you can calculate today. Neither explains the other.</p>\n<figure style=\"margin:0 0 1.6rem\"><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/330px-Artificial_Neural_Network_with_Chip.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/500px-Artificial_Neural_Network_with_Chip.jpg.webp 500w\" sizes=\"calc(100vw - 67px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/500px-Artificial_Neural_Network_with_Chip.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/960px-Artificial_Neural_Network_with_Chip.jpg.webp 960w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/960px-Artificial_Neural_Network_with_Chip.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/500px-Artificial_Neural_Network_with_Chip.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/960px-Artificial_Neural_Network_with_Chip.jpg 960w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 67px)\" width=\"960\" height=\"768\" alt=\"Illustration of a neural network laid over a computer chip\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption style=\"font-size:0.82rem;color:#6b7280;margin-top:0.5rem;line-height:1.5\">Photo: mikemacmarketing, CC BY 2.0, via Wikimedia Commons</figcaption></figure>\n<h2>What actually changed?</h2>\n<p>Three things, according to OpenAI's own documentation. Persistent reasoning in Codex and the Responses API, which gives the model more time on a single request than it would spend even at maximum reasoning effort, and lets it reuse what it learns between attempts. Native audio input and video understanding in the API. And stronger coding and visual design performance, which is the part every vendor claims and nobody should take on faith.</p>\n<p>Persistent mode is the substantive change, because it turns a model from something you call into something you leave running. OpenAI's example is a game: Astra simulates thousands of playthroughs to find and fix difficulty spikes. That is not a bigger completion. It is a different product shape.</p>\n<h2>What does the price actually do?</h2>\n<p>Standard rates on OpenAI's pricing page are $8 per million input tokens and $40 per million output tokens, with cached input at $0.40. The catch is the context cliff: a request that sends more than 272,000 input tokens is billed at the long-context rate for the whole request, not just the portion above the line.</p>\n<p>Get the arithmetic right, because it is easy to round in the wrong direction. Above that threshold, input doubles from $8 to $16 and cached input doubles from $0.40 to $0.80. Output does not double: it rises from $40 to $60, a 50 percent increase. The trigger is the size of the input on the request, not how long the agent runs. A short request with a huge context hits the cliff immediately; a long-running request that keeps its context small does not hit it at all.</p>\n<p>That distinction matters for anyone building agents, because the design choice is now explicit. Keep working state outside the prompt and the run stays on standard rates. Let it accumulate in context and the whole request reprices, including the tokens you sent when it was cheap.</p>\n<p>There is a cheaper lane for long work. OpenAI prices eligible background requests 30 percent below standard for a two-hour completion window and 40 percent below for an eight-hour window, which suits exactly the kind of work persistent mode enables.</p>\n<h2>What does the safety card say, precisely?</h2>\n<p>Under OpenAI's Preparedness Framework, GPT-6.3 Astra meets the Critical threshold for cybersecurity capabilities and High thresholds for biological and chemical capabilities and AI self-improvement. The cybersecurity figure is the specific one: in tests using recently disclosed Chrome vulnerabilities, the model achieved arbitrary code execution in the Chrome renderer in 90 percent of attempts, against 60 percent for GPT-6.2 Astra. That is one benchmark, run by OpenAI, at the highest tested production reasoning effort, and the card does not present it as a persistent-mode result.</p>\n<p>OpenAI says it responded by deploying the model with stricter defaults. Read the card rather than the launch post if you need to know what those defaults do and where their limits are.</p>\n<h2>Where can you actually run it?</h2>\n<p>Not only at OpenAI. Amazon listed the model on Bedrock the same day, 11 December, with the same 1,050,000-token context window and its own prices: $8.80 input and $44 output per million tokens in-region, or $8 and $40 through global cross-region inference. The in-region premium is about 10 percent, which is the price of keeping inference inside a geography. For teams with data-residency obligations, that line item is the decision.</p>\n<h2>Does persistent mode work?</h2>\n<p>On OpenAI's own evaluations the deltas are large. Given up to 24 hours per problem, the model scored 78.5 percent on a set of difficult mathematical research problems that were open when first posed, against 67.3 percent at maximum reasoning effort without persistence. On KernelGen 1P, which tests writing correct high-performance kernels for custom AI hardware, it scored 76.5 percent in persistent mode against 60.8 percent at maximum effort.</p>\n<p>Two caveats. These are internal evaluations, not independent ones, and OpenAI reports KernelGen in two different ways in two different places, which third parties have already flagged. The direction is credible; the precise number is a claim until someone outside OpenAI reproduces it.</p>\n<h2>What should you take from it?</h2>\n<p>If you build software, the question is not whether Astra wins coding benchmarks. It is whether a task that needed a human every twenty minutes can now be handed over for six hours and checked at the end, and whether your context discipline keeps that run on standard rates. That changes review process more than model choice.</p>\n<p>If you work in security, treat the 90 percent as a data point about one benchmark under test conditions, not a statement about production systems or about what any particular deployment will do. The card rates the model's capability Critical; what that means for your exposure depends on the defaults you inherit and the systems you actually run.</p>\n<p>The next thing to watch is not the next model. It is whether anyone outside OpenAI publishes a persistent-mode result that holds up, and whether the 272,000-token pricing cliff survives contact with customers who leave agents running overnight.</p>\n<p><strong>Correction, 13 December 2026:</strong> an earlier version of this post said the long-context rate doubles output pricing. It does not: output rises 50 percent, from $40 to $60, while input and cached input double. It also tied the pricing cliff to long runtimes when the trigger is input size, and implied the cybersecurity benchmark was connected to persistent mode, which the primary sources do not support. The text above is corrected against OpenAI's model page, system card and launch post.</p>\n<h2>Sources</h2>\n<ul>\n<li>OpenAI, \"Introducing GPT-6.3 Astra\" (11 December 2026): <a href=\"https://openai.com/index/introducing-gpt-6-3-astra/\" rel=\"nofollow\">openai.com/index/introducing-gpt-6-3-astra</a></li>\n<li>OpenAI Deployment Safety Hub, \"GPT-6.3 Astra System Card\": <a href=\"https://deploymentsafety.openai.com/gpt-6-3-astra\" rel=\"nofollow\">deploymentsafety.openai.com/gpt-6-3-astra</a></li>\n<li>OpenAI API pricing: <a href=\"https://developers.openai.com/api/docs/pricing\" rel=\"nofollow\">developers.openai.com/api/docs/pricing</a></li>\n<li>OpenAI API, GPT-6.3 Astra model page: <a href=\"https://developers.openai.com/api/docs/models/gpt-6.3-astra\" rel=\"nofollow\">developers.openai.com/api/docs/models/gpt-6.3-astra</a></li>\n<li>AWS, GPT-6.3 Astra model card for Amazon Bedrock: <a href=\"https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-3-astra.html\" rel=\"nofollow\">docs.aws.amazon.com/bedrock/.../model-card-openai-gpt-6-3-astra</a></li>\n</ul>\n<p><em>By AI Pulse.</em></p>\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\">Two AI moves that matter this week: a state shutdown order and agents that run inside AWS</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">The Cheapest Model Is the One You Do Not Call: What LangChain&#39;s 42% Cut Shows</a></li></ul>",
+        "internalLinksIn": 0,
+        "seoScore": null,
+        "focusKeyword": null,
+        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "page": {
+          "canonicalCount": 1,
+          "canonical": "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html",
+          "canonicalIsSelf": true,
+          "ogImage": true
+        },
+        "relatedLinksIn": 3
+      },
+      {
+        "id": "tag:blogger.com,1999:blog-5027043118126177881.post-7881293393181754271",
+        "title": "Two AI moves that matter this week: a state shutdown order and agents that run inside AWS",
+        "url": "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html",
+        "published": "2026-12-12T07:40:17.000-08:00",
+        "updated": "2026-12-13T15:15:17.833-08:00",
+        "labels": [
+          "AI"
+        ],
+        "words": 341,
+        "images": 1,
+        "imagesWithAlt": 1,
+        "internalLinksOut": 0,
+        "internalLinkTargets": [],
+        "relatedBlockLinks": 2,
+        "relatedLinkTargets": [
+          "https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html",
+          "https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html"
+        ],
+        "jsonLdTypes": [
+          "BreadcrumbList"
+        ],
+        "bodyCanonicals": [],
+        "headings": {
+          "h2": 4,
+          "h3": 0
+        },
+        "provenance": "blogsmith (BreadcrumbList marker)",
+        "content": "Two stories matter this week: California's emergency AI shut-offTwo stories matter this week: California's emergency AI shut-off order, and AWS running Anthropic agents inside customer accounts. order, and AWS running Anthropic agents inside customer accounts.\tTwo stories matter this week: California's emergency AI shut-off order, and AWS running Anthropic agents inside customer accounts.Two stories matter this week: California's emergency AI shut-off order, and AWS running Anthropic agents inside customer accounts.<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"AI Pulse\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Two AI moves that matter this week: a state shutdown order and agents that run inside AWS\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\"}]}</script>\n<h2>The short answer</h2><p>Two stories this week matter more than the noise. California told its agencies to prepare an emergency shut-off for a dangerous AI model, and AWS began running Anthropic agents inside customer accounts, under the controls enterprises already use. Neither is a new model. Both change who can ship, and who can be made to stop.</p>\n<figure style=\"margin:0 0 1.6rem\"><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Data_Center_2_%28UNC%29.jpg/330px-Data_Center_2_%28UNC%29.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Data_Center_2_%28UNC%29.jpg/500px-Data_Center_2_%28UNC%29.jpg.webp 500w\" sizes=\"calc(100vw - 67px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Data_Center_2_%28UNC%29.jpg/500px-Data_Center_2_%28UNC%29.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Data_Center_2_%28UNC%29.jpg/960px-Data_Center_2_%28UNC%29.jpg.webp 960w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Data_Center_2_%28UNC%29.jpg/960px-Data_Center_2_%28UNC%29.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Data_Center_2_%28UNC%29.jpg/500px-Data_Center_2_%28UNC%29.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Data_Center_2_%28UNC%29.jpg/960px-Data_Center_2_%28UNC%29.jpg 960w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 67px)\" width=\"960\" height=\"1280\" alt=\"Server racks in a university data centre\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption style=\"font-size:0.82rem;color:#6b7280;margin-top:0.5rem;line-height:1.5\">Photo: Ana Las Heras, CC BY-SA 4.0, via Wikimedia Commons</figcaption></figure><h2>Why does the California order matter?</h2><p>Governor Newsom signed an executive order on 11 December directing state agencies to prepare an emergency shut-off procedure for rogue AI, define disclosure metrics for recursive self-improvement, and retire encryption that AI or quantum computers could break. It creates no new law by itself. It builds the machinery so pending legislation can be enforced quickly, which is the part that usually takes years.</p><h2>Why does AWS running Claude agents matter?</h2><p>Claude Managed Agents for Amazon Bedrock, in public preview, hands teams the agent harness itself: planning, tool calls, code execution and long multi-step runs, operated by AWS inside the customer own account. For teams that could not get approval to send data to a separate agent platform, that difference decides whether the project ships at all.</p><h2>What should you watch next?</h2><p>Whether the RSI disclosure metrics land in the California bill, whether the shut-off procedure becomes a technical standard rather than a guideline, and whether other states copy the encryption requirement. On the cloud side, whether managed agent harnesses become the default the way managed databases did. If they do, the differentiator stops being the agent loop and becomes the tools and judgement you bring to it.</p>\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html\">California Orders an AI Emergency Shutoff: What Newsom&#39;s Executive Order Actually Does</a></li></ul>",
+        "internalLinksIn": 0,
+        "seoScore": null,
+        "focusKeyword": null,
+        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "page": {
+          "canonicalCount": 1,
+          "canonical": "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html",
+          "canonicalIsSelf": true,
+          "ogImage": true
+        },
+        "relatedLinksIn": 5
+      },
+      {
+        "id": "tag:blogger.com,1999:blog-5027043118126177881.post-1599531479457215703",
+        "title": "Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes",
+        "url": "https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html",
+        "published": "2026-12-12T07:13:23.000-08:00",
+        "updated": "2026-12-13T09:28:17.680-08:00",
+        "labels": [
+          "AI"
+        ],
+        "words": 432,
+        "images": 1,
+        "imagesWithAlt": 1,
+        "internalLinksOut": 0,
+        "internalLinkTargets": [],
+        "relatedBlockLinks": 2,
+        "relatedLinkTargets": [
+          "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html",
+          "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html"
+        ],
+        "jsonLdTypes": [
+          "BreadcrumbList"
+        ],
+        "bodyCanonicals": [],
+        "headings": {
+          "h2": 6,
+          "h3": 0
+        },
+        "provenance": "blogsmith (BreadcrumbList marker)",
+        "content": "Amazon Bedrock now offers Claude Managed Agents, a managed service that runs Anthropic's Claude agents inside AWS, with the harness AWS operates.Amazon Bedrock now offers Claude Managed Agents, a managed service that runs Anthropic's Claude agents inside AWS, with the harness AWS operates.<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"AI Pulse\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\"}]}</script>\n<h2>The short answer</h2>\n<p>Amazon Bedrock now offers Claude Managed Agents, a fully managed service that runs Anthropic's Claude agents inside AWS. AWS operates the agent harness, so teams get planning, tool calls, code execution and long multi-step runs without building that machinery themselves, while keeping the governance, identity and logging controls they already use on Bedrock. It is in public preview.</p>\n<figure style=\"margin:0 0 1.6rem\"><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/BalticServers_data_center.jpg/330px-BalticServers_data_center.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/BalticServers_data_center.jpg/500px-BalticServers_data_center.jpg.webp 500w\" sizes=\"calc(100vw - 67px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/BalticServers_data_center.jpg/500px-BalticServers_data_center.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/BalticServers_data_center.jpg/960px-BalticServers_data_center.jpg.webp 960w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/BalticServers_data_center.jpg/960px-BalticServers_data_center.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/BalticServers_data_center.jpg/500px-BalticServers_data_center.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/BalticServers_data_center.jpg/960px-BalticServers_data_center.jpg 960w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 67px)\" width=\"960\" height=\"638\" alt=\"Rows of servers inside a data centre\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption style=\"font-size:0.82rem;color:#6b7280;margin-top:0.5rem;line-height:1.5\">Photo: BalticServers.com, CC BY-SA 3.0, via Wikimedia Commons</figcaption></figure>\n<h2>What is actually being sold here?</h2>\n<p>Not a new model. The model was always reachable through Bedrock. What is new is the harness: the part that decides what the agent does next, calls tools, runs code, retries when something fails and keeps working across a long task. Building that harness is the expensive part of shipping an agent, and it is exactly what AWS is now handing over as a managed service.</p>\n<h2>Why does it matter that AWS runs it?</h2>\n<p>Because the agent inherits the controls enterprises already have on Bedrock. Data stays inside the AWS account boundary, permissions come from the existing IAM setup, and logs land where the security team already looks. For teams that could not get approval to send data to a separate agent platform, that difference decides whether the project ships at all.</p>\n<h2>Who should care?</h2>\n<ul>\n<li><strong>Teams already on Bedrock</strong> who want agents without a second vendor, a second data-processing agreement, and a second audit.</li>\n<li><strong>Platform teams</strong> who have been maintaining their own agent loop and would rather not keep patching it.</li>\n<li><strong>Anyone blocked on procurement</strong> where \"the agent runs inside our cloud account\" is the sentence that gets the approval signed.</li>\n</ul>\n<h2>What is the catch?</h2>\n<p>It is a preview, so expect the API and limits to move, and check regional availability before designing around it. Managed harnesses also tend to standardise how agents behave, which is a benefit until you need a control the service does not expose. Teams with unusual orchestration needs should test that gap early rather than after migrating.</p>\n<h2>What happens next?</h2>\n<p>The interesting question is not whether managed agent harnesses become normal. It is whether they become the default, the way managed databases did. If they do, the differentiator stops being \"we built an agent loop\" and becomes the tools, data and judgement you bring to it.</p>\n<p>Sources: <a href=\"https://aws.amazon.com/blogs/machine-learning/introducing-claude-managed-agents-for-amazon-bedrock-preview/\">AWS Machine Learning Blog, 11 December 2026</a> and <a href=\"https://aws.amazon.com/about-aws/whats-new/2026/12/claude-managed-agents-amazon-bedrock-preview/\">AWS What's New</a>.</p>\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\">Two AI moves that matter this week: a state shutdown order and agents that run inside AWS</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">The Cheapest Model Is the One You Do Not Call: What LangChain&#39;s 42% Cut Shows</a></li></ul>",
+        "internalLinksIn": 0,
+        "seoScore": null,
+        "focusKeyword": null,
+        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "page": {
+          "canonicalCount": 1,
+          "canonical": "https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html",
+          "canonicalIsSelf": true,
+          "ogImage": true
+        },
+        "relatedLinksIn": 6
+      },
+      {
+        "id": "tag:blogger.com,1999:blog-5027043118126177881.post-5329696807572977942",
+        "title": "California Orders an AI Emergency Shutoff: What Newsom's Executive Order Actually Does",
+        "url": "https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html",
+        "published": "2026-12-12T07:10:33.000-08:00",
+        "updated": "2026-12-13T09:29:16.604-08:00",
+        "labels": [
+          "AI"
+        ],
+        "words": 467,
+        "images": 1,
+        "imagesWithAlt": 1,
+        "internalLinksOut": 0,
+        "internalLinkTargets": [],
+        "relatedBlockLinks": 2,
+        "relatedLinkTargets": [
+          "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html",
+          "https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html"
+        ],
+        "jsonLdTypes": [
+          "BreadcrumbList"
+        ],
+        "bodyCanonicals": [],
+        "headings": {
+          "h2": 5,
+          "h3": 0
+        },
+        "provenance": "blogsmith (BreadcrumbList marker)",
+        "content": "On 11 December 2026, Governor Gavin Newsom signed an executive order telling California agencies to prepare an emergency shut-off for dangerous AI.On 11 December 2026, Governor Gavin Newsom signed an executive order telling California agencies to prepare an emergency shut-off for dangerous AI.<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"AI Pulse\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"California Orders an AI Emergency Shutoff: What Newsom's Executive Order Actually Does\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html\"}]}</script>\n<h2>The short answer</h2>\n<p>On 11 December 2026, Governor Gavin Newsom signed an executive order that tells California state agencies to get ready to enforce an emergency shutoff for dangerous AI systems, to cap recursive self-improvement (RSI), and to retire encryption that AI or quantum computers could break. It does not create new law by itself. It puts the machinery in place so pending legislation can be implemented quickly once it passes.</p>\n<figure style=\"margin:0 0 1.6rem\"><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/330px-Artificial_Neural_Network_with_Chip.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/500px-Artificial_Neural_Network_with_Chip.jpg.webp 500w\" sizes=\"calc(100vw - 67px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/500px-Artificial_Neural_Network_with_Chip.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/960px-Artificial_Neural_Network_with_Chip.jpg.webp 960w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/960px-Artificial_Neural_Network_with_Chip.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/500px-Artificial_Neural_Network_with_Chip.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Artificial_Neural_Network_with_Chip.jpg/960px-Artificial_Neural_Network_with_Chip.jpg 960w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 67px)\" width=\"960\" height=\"768\" alt=\"A glowing artificial neural network illustration over a computer chip\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption style=\"font-size:0.82rem;color:#6b7280;margin-top:0.5rem;line-height:1.5\">Photo: mikemacmarketing, CC BY 2.0, via Wikimedia Commons</figcaption></figure>\n<h2>What does the order actually require?</h2>\n<p>The order, published by the Governor's office, directs agencies to do five concrete things:</p>\n<ul>\n<li><strong>Prepare for the coming law now</strong> by giving technical assistance, surveying current research and practice, consulting outside experts, and flagging the obstacles that would slow implementation.</li>\n<li><strong>Define RSI metrics</strong> so AI developers know what they have to disclose to the state about models that can build more capable versions of themselves.</li>\n<li><strong>Build shutdown capability</strong> through risk-containment guidelines, including an emergency shut-off procedure for a rogue model.</li>\n<li><strong>Harden encryption</strong> through the California Cybersecurity Integration Center, retiring outdated protocols and algorithms for cryptography that holds up against AI- and quantum-enabled attacks.</li>\n<li><strong>Rework the state workforce</strong> by updating hiring classifications so California can staff the oversight it is promising.</li>\n</ul>\n<h2>Why is California doing this now?</h2>\n<p>The order cites recent warnings from industry leaders about AI-generated threats to encrypted systems, recent AI-driven cybersecurity incidents, researchers calling for stronger safeguards against rogue models, and a lack of federal action. Newsom framed it as not waiting for the future to catch up, and as a way to keep the framework created by SB 53 ahead of the technology.</p>\n<p>California already has the strictest AI safety law in the country in SB 53, and the order follows a September directive and a November report that recommended the next round of safeguards.</p>\n<h2>Does this change the law?</h2>\n<p>No. An executive order binds state agencies, not private developers. What changes today is preparation: the metrics, protocols and procurement rules that will decide how a future statute is enforced. The legislature is still weighing the changes, and the order is written to inform that process rather than replace it.</p>\n<h2>What happens next?</h2>\n<p>Watch three things: whether the RSI disclosure metrics end up in the pending bill, whether the emergency shut-off procedure gets a technical standard rather than a guideline, and whether other states copy the encryption requirement the way they copied SB 53. Each of those would turn today's preparation into obligations AI developers have to meet.</p>\n<p>Source: <a href=\"https://www.gov.ca.gov/2026/12/11/governor-newsom-issues-executive-order-advancing-an-emergency-shutoff-caps-on-rsi-and-stronger-encryption-to-inform-pending-legislation/\">Governor of California, 11 December 2026</a>.</p>\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\">Two AI moves that matter this week: a state shutdown order and agents that run inside AWS</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li></ul>",
+        "internalLinksIn": 0,
+        "seoScore": null,
+        "focusKeyword": null,
+        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "page": {
+          "canonicalCount": 1,
+          "canonical": "https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html",
+          "canonicalIsSelf": true,
+          "ogImage": true
+        },
+        "relatedLinksIn": 1
+      }
+    ],
+    "pages": [
+      {
+        "title": "Contact",
+        "url": "https://blogsmithai.blogspot.com/p/contact.html",
+        "published": "2026-12-12T08:54:01.411-08:00"
+      },
+      {
+        "title": "About",
+        "url": "https://blogsmithai.blogspot.com/p/about.html",
+        "published": "2026-12-12T08:51:50.777-08:00"
+      },
+      {
+        "title": "All posts",
+        "url": "https://blogsmithai.blogspot.com/p/all-posts.html",
+        "published": "2026-12-12T08:07:04.811-08:00"
+      }
+    ],
+    "sitemap": {
+      "rows": null,
+      "urls": [
+        "https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html",
+        "https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html",
+        "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html",
+        "https://blogsmithai.blogspot.com/2026/12/nipah-in-telangana-seven-confirmed.html",
+        "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html",
+        "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html",
+        "https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html",
+        "https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html"
+      ],
+      "pagesSitemap": {
+        "urls": [
+          "https://blogsmithai.blogspot.com/p/contact.html",
+          "https://blogsmithai.blogspot.com/p/about.html",
+          "https://blogsmithai.blogspot.com/p/all-posts.html"
+        ]
+      },
+      "missingFromSitemap": [],
+      "note": "no Search Console sitemap data in this build"
+    },
+    "pageviews": {
+      "available": false,
+      "note": "no Blogger API token in this environment",
+      "metrics": []
+    },
+    "search": {
+      "available": false,
+      "note": "no snapshot file and no Search Console token in this environment",
+      "daily": [],
+      "headline": [],
+      "extra": [],
+      "finalThrough": null,
+      "dailyTotals": null
+    },
+    "coverage": {
+      "rows": [],
+      "rollup": [],
+      "indexed": null,
+      "known": null,
+      "total": 8,
+      "inspected": 0,
+      "knownRatio": 0,
+      "coverageLine": "",
+      "note": "no URL Inspection snapshot or API call in this build"
+    },
+    "ledger": {
+      "available": false,
+      "rows": [],
+      "failed": 0,
+      "metrics": [],
+      "note": "no ledger source in this build"
+    },
+    "changes": [
+      {
+        "day": "2026-12-12",
+        "commits": [
+          {
+            "sha": "09a5201",
+            "at": "2026-12-12 21:39:17 +0530",
+            "day": "2026-12-12",
+            "subject": "mobile: 360px layout pass for app shell, editor and dashboard; publish: related-reading internal links + hub page sync"
+          },
+          {
+            "sha": "73ff6d7",
+            "at": "2026-12-12 21:42:26 +0530",
+            "day": "2026-12-12",
+            "subject": "publish: fix related-reading guard so it only matches the injected block, not the phrase in body text; add debug fields"
+          },
+          {
+            "sha": "8d2e6af",
+            "at": "2026-12-12 22:19:54 +0530",
+            "day": "2026-12-12",
+            "subject": "seo: stop emitting body canonical and duplicate Article JSON-LD; emit BreadcrumbList only (Blogger supplies BlogPosting)"
+          },
+          {
+            "sha": "233b7a6",
+            "at": "2026-12-12 22:20:18 +0530",
+            "day": "2026-12-12",
+            "subject": "tests: assert breadcrumb-only JSON-LD shape"
+          },
+          {
+            "sha": "a4d71a5",
+            "at": "2026-12-12 22:28:11 +0530",
+            "day": "2026-12-12",
+            "subject": "scripts: daily append-only Search Console snapshot (searchAnalytics dataState all+final, sitemaps, URL inspection)"
+          }
+        ]
+      },
+      {
+        "day": "2026-12-13",
+        "commits": [
+          {
+            "sha": "ccfd5e0",
+            "at": "2026-12-13 04:24:53 +0530",
+            "day": "2026-12-13",
+            "subject": "scripts: explicit end date for the report run, and log refresh-grant health on every capture"
+          },
+          {
+            "sha": "3a25ee8",
+            "at": "2026-12-13 12:26:07 +0530",
+            "day": "2026-12-13",
+            "subject": "content: corrected Astra post (output +50% not doubled, 272K input trigger, benchmark scoped) with visible correction note"
+          },
+          {
+            "sha": "cca7812",
+            "at": "2026-12-13 14:23:08 +0530",
+            "day": "2026-12-13",
+            "subject": "content: Nipah in Telangana post (official figures by source and date, suspected route, evidence vs open)"
+          },
+          {
+            "sha": "5bfd590",
+            "at": "2026-12-13 20:09:06 +0530",
+            "day": "2026-12-13",
+            "subject": "content: LangChain model-routing post (42% per-thread saving, vendor self-report caveats)"
+          },
+          {
+            "sha": "8328485",
+            "at": "2026-12-13 22:22:22 +0530",
+            "day": "2026-12-13",
+            "subject": "publish: lane-aware related links (patch 1) plus a rule that a labelled draft never borrows an unrelated lane on two shared words"
+          },
+          {
+            "sha": "4602a56",
+            "at": "2026-12-13 22:25:02 +0530",
+            "day": "2026-12-13",
+            "subject": "dashboard 360 cards, responsive hero images, publish ledger; csp allows Google Fonts; ledger wrapper hand-merged after rebase conflict"
+          },
+          {
+            "sha": "d78dbf1",
+            "at": "2026-12-13 22:29:05 +0530",
+            "day": "2026-12-13",
+            "subject": "Breadcrumb is written after the post exists, with the real post URL"
+          },
+          {
+            "sha": "23db353",
+            "at": "2026-12-13 22:37:11 +0530",
+            "day": "2026-12-13",
+            "subject": "Blob storage for drafts and image variants, with public/private access fallback"
+          },
+          {
+            "sha": "86033e7",
+            "at": "2026-12-13 22:42:06 +0530",
+            "day": "2026-12-13",
+            "subject": "log the resolved storage drivers on serverless too, so the deploy log shows the access mode"
+          },
+          {
+            "sha": "c32b77d",
+            "at": "2026-12-13 22:43:35 +0530",
+            "day": "2026-12-13",
+            "subject": "a11y: WCAG pass on login, dashboard and editor; 12px floor for small text; dialog roles, focus trap and Escape; bind row delete to .btn-danger"
+          }
+        ]
+      },
+      {
+        "day": "2026-12-14",
+        "commits": [
+          {
+            "sha": "1c4503f",
+            "at": "2026-12-14 04:33:26 +0530",
+            "day": "2026-12-14",
+            "subject": "drafts get their own private Blob store; images keep the public one"
+          },
+          {
+            "sha": "99ca995",
+            "at": "2026-12-14 04:46:02 +0530",
+            "day": "2026-12-14",
+            "subject": "docs: Blogger API ignores metaDescription and searchDescription on post writes"
+          },
+          {
+            "sha": "9ca256c",
+            "at": "2026-12-14 05:30:38 +0530",
+            "day": "2026-12-14",
+            "subject": "Bing URL submission: verified property, live quota, per-publish submit and sweep"
+          },
+          {
+            "sha": "b566a7d",
+            "at": "2026-12-14 05:31:54 +0530",
+            "day": "2026-12-14",
+            "subject": "Bing submission reads drafts from object storage, not the retired posts table"
+          },
+          {
+            "sha": "8aa0bfd",
+            "at": "2026-12-14 05:35:02 +0530",
+            "day": "2026-12-14",
+            "subject": "Pre-publish claim check, ported to the object-store drafts"
+          },
+          {
+            "sha": "6984ff1",
+            "at": "2026-12-14 22:28:47 +0530",
+            "day": "2026-12-14",
+            "subject": "report: build the day-7 performance report end to end"
+          },
+          {
+            "sha": "c41475b",
+            "at": "2026-12-14 22:29:34 +0530",
+            "day": "2026-12-14",
+            "subject": "report: dry run of the 19 December report over 14 December data"
+          }
+        ]
+      }
+    ],
+    "cadence": [
+      {
+        "day": "2026-12-12",
+        "posts": 3,
+        "plan": 2,
+        "met": true
+      },
+      {
+        "day": "2026-12-13",
+        "posts": 3,
+        "plan": 2,
+        "met": true
+      },
+      {
+        "day": "2026-12-14",
+        "posts": 2,
+        "plan": 2,
+        "met": true
+      }
+    ],
+    "tests": {
+      "passed": 156,
+      "failed": 0,
+      "commit": "c41475b"
+    },
+    "seo": {
+      "mean": null,
+      "min": null,
+      "max": null,
+      "scored": 0,
+      "note": "no focus keyword was recorded for any post in this build, so a re-score would measure the missing keyword rather than quality"
+    },
+    "checks": [
+      {
+        "item": "Duplicate canonical tags on a post page",
+        "ok": true,
+        "status": "measured",
+        "evidence": "0 of 8 pages carry more than one rel=canonical"
+      },
+      {
+        "item": "og:image on every post page",
+        "ok": true,
+        "status": "measured",
+        "evidence": "0 of 8 pages have no og:image"
+      },
+      {
+        "item": "Every post has an image, and every image has alt text",
+        "ok": true,
+        "status": "measured",
+        "evidence": "0 post(s) with no image, 0 post(s) with an image missing alt text, of 8"
+      },
+      {
+        "item": "At least 2 internal links per post",
+        "ok": false,
+        "status": "measured",
+        "evidence": "8 of 8 posts link to fewer than 2 other posts"
+      },
+      {
+        "item": "No orphan posts (every post is linked from another)",
+        "ok": false,
+        "status": "measured",
+        "evidence": "3 of 8 posts are linked from neither another article nor the injected related block; 8 are not linked from any article body"
+      },
+      {
+        "item": "Every post URL is in sitemap.xml",
+        "ok": true,
+        "status": "measured",
+        "evidence": "0 post URL(s) missing from the sitemap; 8 URL(s) listed"
+      },
+      {
+        "item": "Pages are in a submitted sitemap",
+        "ok": true,
+        "status": "measured",
+        "evidence": "3 page URL(s) listed in sitemap-pages.xml; Google-side submission status needs Search Console"
+      },
+      {
+        "item": "The publish ledger is recording publishes",
+        "ok": false,
+        "status": "no source",
+        "evidence": "no ledger source available to this build (no SQLite copy, no Blob token, no ledger.csv)"
+      },
+      {
+        "item": "Search Console index state readable for every post URL",
+        "ok": false,
+        "status": "no source",
+        "evidence": "no URL Inspection snapshot available to this build"
+      },
+      {
+        "item": "Test suite passes at the commit the report describes",
+        "ok": true,
+        "status": "measured",
+        "evidence": "156 passing, 0 failing at c41475b"
+      }
+    ],
+    "postsSource": "the public Blogger feed (no API token in this build), with body metrics computed from the feed content",
+    "ga4Installed": false
+  },
+  "checks": [
+    {
+      "item": "Duplicate canonical tags on a post page",
+      "ok": true,
+      "status": "measured",
+      "evidence": "0 of 8 pages carry more than one rel=canonical"
+    },
+    {
+      "item": "og:image on every post page",
+      "ok": true,
+      "status": "measured",
+      "evidence": "0 of 8 pages have no og:image"
+    },
+    {
+      "item": "Every post has an image, and every image has alt text",
+      "ok": true,
+      "status": "measured",
+      "evidence": "0 post(s) with no image, 0 post(s) with an image missing alt text, of 8"
+    },
+    {
+      "item": "At least 2 internal links per post",
+      "ok": false,
+      "status": "measured",
+      "evidence": "8 of 8 posts link to fewer than 2 other posts"
+    },
+    {
+      "item": "No orphan posts (every post is linked from another)",
+      "ok": false,
+      "status": "measured",
+      "evidence": "3 of 8 posts are linked from neither another article nor the injected related block; 8 are not linked from any article body"
+    },
+    {
+      "item": "Every post URL is in sitemap.xml",
+      "ok": true,
+      "status": "measured",
+      "evidence": "0 post URL(s) missing from the sitemap; 8 URL(s) listed"
+    },
+    {
+      "item": "Pages are in a submitted sitemap",
+      "ok": true,
+      "status": "measured",
+      "evidence": "3 page URL(s) listed in sitemap-pages.xml; Google-side submission status needs Search Console"
+    },
+    {
+      "item": "The publish ledger is recording publishes",
+      "ok": false,
+      "status": "no source",
+      "evidence": "no ledger source available to this build (no SQLite copy, no Blob token, no ledger.csv)"
+    },
+    {
+      "item": "Search Console index state readable for every post URL",
+      "ok": false,
+      "status": "no source",
+      "evidence": "no URL Inspection snapshot available to this build"
+    },
+    {
+      "item": "Test suite passes at the commit the report describes",
+      "ok": true,
+      "status": "measured",
+      "evidence": "156 passing, 0 failing at c41475b"
+    }
+  ]
+}

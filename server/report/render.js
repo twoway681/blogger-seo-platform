@@ -314,7 +314,8 @@ function renderMarkdown(model) {
 // Per-post CSV, the attachment the report ships with (spec section 4.2 columns).
 const CSV_COLUMNS = [
   ['n', '#'],
-  ['published', 'published_ist'],
+  ['publishedIst', 'published_ist'],
+  ['publishedPt', 'published_pt'],
   ['title', 'title'],
   ['url', 'url'],
   ['words', 'words'],
@@ -338,7 +339,10 @@ function csvCell(value) {
 function renderCsv(model) {
   const head = CSV_COLUMNS.map(([, name]) => name).join(',');
   const rows = model.posts.map((p, i) => {
-    const flat = { ...p, n: i + 1, h2: p.headings.h2, h3: p.headings.h3 };
+    const flat = {
+      ...p, n: i + 1, h2: p.headings.h2, h3: p.headings.h3,
+      publishedIst: fmtIst(p.published), publishedPt: fmtPt(p.published),
+    };
     return CSV_COLUMNS.map(([key]) => csvCell(flat[key])).join(',');
   });
   return [head, ...rows].join('\n');
