@@ -180,7 +180,13 @@ function rollupCoverage(rows) {
 // ---------------------------------------------------------------------------
 // The verdict rubric (spec section 7), fixed before the data arrived.
 
-function signalsFrom({ posts, plannedPerDay, days, daysObserved, windowComplete, sitemap, coverage, seoMean, seoNote, internalLinksMin, imagesWithAltAll, impressions }) {
+// S4's floor, stated here so it is a rule and not a feeling. 100 impressions over a
+// week is about 14 a day: below that, one crawl or one brand search moves the number
+// and the reading says nothing about whether people find the blog. A click is
+// required too, because impressions without a single click are not an audience.
+const S4_RULE = { finalDays: 7, impressions: 100, clicks: 1 };
+
+function signalsFrom({ posts, plannedPerDay, days, daysObserved, windowComplete, sitemap, coverage, seoMean, seoNote, internalLinksMin, imagesWithAltAll, impressions, search }) {
   const live = posts.filter((p) => p.url).length;
   const target = plannedPerDay * days;
   const attributable = posts.filter((p) => /^blogsmith/.test(p.provenance || '')).length;
@@ -206,9 +212,44 @@ function signalsFrom({ posts, plannedPerDay, days, daysObserved, windowComplete,
     ? { id: 'S3', name: 'Indexation', pass: coverage.indexed > 0, evidence: `${coverage.indexed} post URL(s) reported "Submitted and indexed"` }
     : { id: 'S3', name: 'Indexation', pass: null, evidence: 'URL Inspection data not available to this build' };
 
-  const s4 = impressions && impressions.status === STATUS.MEASURED
-    ? { id: 'S4', name: 'Search visibility', pass: impressions.value > 0, evidence: `${impressions.value} impressions on covered days` }
-    : { id: 'S4', name: 'Search visibility', pass: null, evidence: 'Search Console performance data not available for a covered day' };
+  // S4 asks whether a real audience found the blog, so it has to be a criterion an
+  // audience could actually clear. One impression on provisional data is a bot or our
+  // own URL inspection, and calling that "search visibility" would tell the reader the
+  // blog has an audience it does not have. The rule (docs/performance-report.md, S4):
+  // a full week of finalised days, at least S4_RULE.impressions impressions and at
+  // least S4_RULE.clicks clicks over that week. Below it, the signal is not yet
+  // measurable rather than passed or failed.
+  const finalDays = Array.isArray(search && search.daily)
+    ? search.daily.filter((d) => d.status === STATUS.MEASURED).length
+    : 0;
+  const clicksValue = search && search.dailyTotals && search.dailyTotals.clicks
+    ? search.dailyTotals.clicks.value
+    : null;
+  let s4;
+  if (!impressions || impressions.status !== STATUS.MEASURED) {
+    s4 = { id: 'S4', name: 'Search visibility', pass: null, evidence: 'Search Console performance data not available for a covered day' };
+  } else if (finalDays < S4_RULE.finalDays) {
+    s4 = {
+      id: 'S4',
+      name: 'Search visibility',
+      pass: null,
+      evidence: `${impressions.value} impression(s) and ${clicksValue === null ? 'no' : clicksValue} click(s) captured, but only ${finalDays} of ${S4_RULE.finalDays} finalised day(s) - provisional data is not a visibility reading`,
+    };
+  } else if (impressions.value < S4_RULE.impressions || (clicksValue || 0) < S4_RULE.clicks) {
+    s4 = {
+      id: 'S4',
+      name: 'Search visibility',
+      pass: null,
+      evidence: `${finalDays} finalised days with ${impressions.value} impression(s) and ${clicksValue || 0} click(s), under the visibility floor of ${S4_RULE.impressions} impressions and ${S4_RULE.clicks} click(s) - too small to read as an audience`,
+    };
+  } else {
+    s4 = {
+      id: 'S4',
+      name: 'Search visibility',
+      pass: true,
+      evidence: `${impressions.value} impressions and ${clicksValue} clicks over ${finalDays} finalised days, above the visibility floor`,
+    };
+  }
 
   const s5 = { id: 'S5', name: 'Audience', pass: null, evidence: 'no GA4 tag on the blog; no referrer report exists for the week' };
 
@@ -426,7 +467,7 @@ function buildModel(input) {
   const daysObserved = cadence(posts, win.since, win.effectiveUntil).length;
   const signals = signalsFrom({
     posts, plannedPerDay: 2, days: 7, daysObserved, windowComplete: win.complete,
-    sitemap, coverage, seoMean, seoNote: seo && seo.note, internalLinksMin, imagesWithAltAll, impressions,
+    sitemap, coverage, seoMean, seoNote: seo && seo.note, internalLinksMin, imagesWithAltAll, impressions, search,
   });
 
   const verdict = pickVerdict(signals, {

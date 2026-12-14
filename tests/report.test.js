@@ -340,3 +340,55 @@ test('a snapshot with finalised and provisional days labels only the provisional
   const impressions = all.reduce((a, r) => a + r.impressions, 0);
   assert.strictEqual(impressions, 7);
 });
+
+// ---------------------------------------------------------------------------
+// S4 is a floor, not a pulse: one provisional impression is not search visibility
+
+const S4_BASE = {
+  posts: [{ url: 'https://x/1', provenance: 'blogsmith', published: '2026-12-13T09:30:00+05:30' }],
+  plannedPerDay: 2,
+  days: 7,
+  daysObserved: 1,
+  windowComplete: false,
+  sitemap: { fetchedByGoogle: true, lastDownloaded: '14 Dec 2026' },
+  coverage: { indexed: 1, known: 1, total: 1, knownRatio: 1 },
+  seoMean: 72,
+  seoNote: '',
+  internalLinksMin: 3,
+  imagesWithAltAll: true,
+};
+const s4Of = (signals) => signals.find((s) => s.id === 'S4');
+
+test('one provisional impression does not pass S4', () => {
+  const search = {
+    daily: [{ date: '2026-12-14', impressions: 1, clicks: 0, status: 'partial (fresh)' }],
+    dailyTotals: { impressions: { label: 'Impressions', value: 1, status: 'measured' }, clicks: { label: 'Clicks', value: 0, status: 'measured' } },
+  };
+  const s4 = s4Of(assemble.signalsFrom({ ...S4_BASE, impressions: search.dailyTotals.impressions, search }));
+  assert.strictEqual(s4.pass, null, 'not measurable, and certainly not a pass');
+  assert.match(s4.evidence, /0 of 7 finalised/);
+  assert.match(s4.evidence, /provisional data is not a visibility reading/);
+});
+
+test('a finalised week under the floor stays not measurable, and says which clause failed', () => {
+  const week = Array.from({ length: 7 }, (_, i) => ({ date: `2026-12-1${i + 2}`, impressions: 3, clicks: 0, status: 'measured' }));
+  const search = {
+    daily: week,
+    dailyTotals: { impressions: { label: 'Impressions', value: 21, status: 'measured' }, clicks: { label: 'Clicks', value: 0, status: 'measured' } },
+  };
+  const s4 = s4Of(assemble.signalsFrom({ ...S4_BASE, impressions: search.dailyTotals.impressions, search }));
+  assert.strictEqual(s4.pass, null);
+  assert.match(s4.evidence, /under the visibility floor/);
+  assert.match(s4.evidence, /100 impressions and 1 click/);
+});
+
+test('a finalised week above the floor passes S4', () => {
+  const week = Array.from({ length: 7 }, (_, i) => ({ date: `2026-12-1${i + 2}`, impressions: 60, clicks: 4, status: 'measured' }));
+  const search = {
+    daily: week,
+    dailyTotals: { impressions: { label: 'Impressions', value: 420, status: 'measured' }, clicks: { label: 'Clicks', value: 28, status: 'measured' } },
+  };
+  const s4 = s4Of(assemble.signalsFrom({ ...S4_BASE, impressions: search.dailyTotals.impressions, search }));
+  assert.strictEqual(s4.pass, true);
+  assert.match(s4.evidence, /above the visibility floor/);
+});

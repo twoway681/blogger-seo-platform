@@ -121,8 +121,7 @@ so rather than filling them in.
 Six signals with thresholds fixed before the data arrives: S1 pipeline (posts live
 against the plan, all attributable, zero failures), S2 discovery (sitemap fetched and
 ≥90% of URLs known to Google), S3 indexation (at least one "Submitted and indexed"),
-S4 search visibility (at least one impression on a covered day, earliest judgeable 22
-December), S5 audience (at least one pageview that is not the author's own), S6 quality
+S4 search visibility (see the floor below), S5 audience (at least one pageview that is not the author's own), S6 quality
 floor (mean re-scored SEO ≥ 70, Article rich result pass, ≥2 internal links, ≥1 image
 with alt). `pickVerdict()` maps the pass/fail/null pattern onto one of four sentences,
 so the conclusion cannot drift toward whatever the numbers turn out to be. A signal that
@@ -131,6 +130,20 @@ cannot be judged is `null`, and any unjudgeable signal among S2, S3, S6 produces
 
 On an unfinished window, S1 is judged against the plan **to date** (2 posts a day), so a
 dry run on day 3 with 8 posts reports "on schedule so far", not a pipeline failure.
+
+**The S4 floor, and why it is a floor.** Search visibility passes only when all three
+hold: a full week (7) of *finalised* Search Console days inside the window, at least
+**100 impressions** over that week, and at least **1 click**. Anything less is reported
+as *not yet measurable*, never as a pass. The reason is that one impression on
+provisional data is indistinguishable from a bot, a self-crawl, or our own URL
+inspection, and a criterion that a single hit satisfies tells the reader the blog has an
+audience it does not have. 100 impressions over a week is about 14 a day: below that,
+one crawl moves the number and the reading says nothing about whether people find the
+blog. A click is required as well, because impressions with no clicks are not an
+audience. The rule lives in `S4_RULE` in `server/report/assemble.js` so it is a stated
+constant, and the evidence line always prints the counts and which clause was not met.
+Still open for the owner: whether a *complete finalised week* that returns exactly zero
+impressions should read as a measured failure rather than not-yet-measurable.
 
 ## Body metrics: what is counted, and what is not
 
