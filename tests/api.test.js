@@ -71,10 +71,21 @@ test('blogs list, draft CRUD, SEO analyze, image upload, publish + payload audit
   assert.ok(img.html.includes('srcset'));
   assert.ok(img.html.includes('alt="Camera lens close up"'));
 
+  // An upload with an intentionally blank alt still succeeds and gets a
+  // filename-based fallback rather than disappearing or saving inaccessible markup.
+  const blankForm = new FormData();
+  const blankPng = await sharp({ create: { width: 900, height: 600, channels: 3, background: { r: 180, g: 70, b: 20 } } }).jpeg().toBuffer();
+  blankForm.append('image', new Blob([blankPng], { type: 'image/jpeg' }), 'sunset-view.jpg');
+  blankForm.append('alt', '');
+  const blankAltImage = await json(await call('POST', '/api/images', { form: blankForm }));
+  assert.ok(blankAltImage.id);
+  assert.ok(blankAltImage.html.includes('<img '));
+  assert.ok(blankAltImage.html.includes('alt="sunset view"'));
+
   const html = `<p>Mobile photography tips for beginners start here.</p>
     <h2>Mobile photography tips: lighting</h2><p>${'Natural light matters most for clean sharp photos. '.repeat(40)}</p>
     <p>Read <a href="${blogs.items[0].url}/2026/10/welcome-to-my-blog.html">my first post</a> and
-    <a href="https://example.com/guide">this guide</a>.</p>${img.html}`;
+    <a href="https://example.com/guide">this guide</a>.</p>${img.html}${blankAltImage.html}`;
   const fields = {
     title: 'Mobile Photography Tips: 10 Beginner Tricks for Sharp Photos',
     html,
@@ -83,6 +94,9 @@ test('blogs list, draft CRUD, SEO analyze, image upload, publish + payload audit
     labels: ['Photography', 'Guides'],
   };
   await json(await call('PUT', `/api/posts/${post.id}`, { body: fields }));
+  const savedPost = await json(await call('GET', `/api/posts/${post.id}`));
+  assert.ok(savedPost.html.includes('alt="Camera lens close up"'));
+  assert.ok(savedPost.html.includes('alt="sunset view"'));
 
   const seo = await json(await call('POST', '/api/seo/analyze', { body: { ...fields, blogId } }));
   assert.ok(seo.score >= 70, `seo score ${seo.score}`);

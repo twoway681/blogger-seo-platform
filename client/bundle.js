@@ -23604,6 +23604,65 @@ ${prefix}
     }
   });
   var app = document.getElementById("app");
+  var ImageWithAlt = src_default3.extend({
+    addNodeView() {
+      return ({ node, editor, getPos }) => {
+        const wrap2 = document.createElement("div");
+        wrap2.className = "editor-image-item";
+        const image = document.createElement("img");
+        const label = document.createElement("label");
+        label.textContent = "Image alt text";
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "editor-image-alt";
+        input.setAttribute("aria-label", "Image alt text");
+        label.appendChild(input);
+        wrap2.append(image, label);
+        const fallbackAlt = (src) => {
+          try {
+            const name = decodeURIComponent(new URL(src, location.href).pathname.split("/").pop() || "image");
+            return name.replace(/-[a-f0-9]{16}-\d+w(?=\.[^.]+$)/i, "").replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "image";
+          } catch {
+            return "image";
+          }
+        };
+        const update = (current) => {
+          image.src = current.attrs.src || "";
+          image.alt = current.attrs.alt || "";
+          image.title = current.attrs.title || "";
+          input.placeholder = fallbackAlt(current.attrs.src || "");
+          if (document.activeElement !== input) input.value = current.attrs.alt || "";
+        };
+        const writeAlt = (value) => {
+          if (typeof getPos !== "function") return;
+          const pos = getPos();
+          const current = editor.state.doc.nodeAt(pos);
+          if (!current) return;
+          editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, void 0, { ...current.attrs, alt: value }));
+        };
+        input.addEventListener("input", () => writeAlt(input.value));
+        input.addEventListener("blur", () => {
+          if (!input.value.trim()) {
+            const value = fallbackAlt(node.attrs.src || "");
+            input.value = value;
+            writeAlt(value);
+          }
+        });
+        update(node);
+        return {
+          dom: wrap2,
+          update(next) {
+            if (next.type !== node.type) return false;
+            node = next;
+            update(next);
+            return true;
+          },
+          stopEvent: (event) => event.target === input,
+          ignoreMutation: (mutation) => mutation.type === "selection" || wrap2.contains(mutation.target)
+        };
+      };
+    }
+  });
   var state = { me: null, blogs: [], posts: [], post: null, editor: null, analyzeTimer: null, saveTimer: null, dirty: false };
   var esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var el = (html) => {
@@ -23839,9 +23898,11 @@ ${prefix}
       const card = el(`<div class="blog-card">
       <h3>${esc(b.name)}</h3><div class="url">${esc(b.url || "")}</div>
       <div class="hint sc-status" style="margin-top:0.5rem">Search Console: ...</div>
+      <div class="hint bing-status" style="margin-top:0.25rem">Bing: ...</div>
       <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
         <button class="btn-primary">New post</button>
         <button class="btn-ghost sc-setup">Set up Search Console</button>
+        <button class="btn-ghost bing-btn">Bing</button>
         <button class="btn-ghost llms-btn">llms.txt</button>
         <button class="btn-ghost money-btn">Monetization</button>
         <button class="btn-ghost orphan-btn">Orphan posts</button>
@@ -23863,6 +23924,7 @@ ${prefix}
       refreshSc();
       const bingEl = card.querySelector(".bing-status");
       const refreshBing = async () => {
+        if (!bingEl) return;
         try {
           const bs = await api(`/bing/status?blogId=${encodeURIComponent(b.id)}`);
           if (!bs.configured) {
@@ -23877,7 +23939,8 @@ ${prefix}
         }
       };
       refreshBing();
-      card.querySelector(".bing-btn").onclick = () => showBing(b, refreshBing);
+      const bingBtn = card.querySelector(".bing-btn");
+      if (bingBtn) bingBtn.onclick = () => showBing(b, refreshBing);
       card.querySelector(".sc-setup").onclick = async () => {
         statusEl.textContent = "Search Console: verifying + submitting sitemap...";
         try {
@@ -24335,7 +24398,7 @@ ${prefix}
       extensions: [
         src_default2.configure({ heading: { levels: [2, 3, 4] }, link: false }),
         LinkWithRel.configure({ openOnClick: false }),
-        src_default3.configure({ inline: false }),
+        ImageWithAlt.configure({ inline: false }),
         src_default4.configure({ placeholder: "Start writing... drop images anywhere. H2/H3 subheadings, links and lists all count toward your SEO score." })
       ],
       content: post.html || "",
@@ -24456,8 +24519,7 @@ ${prefix}
     input.click();
   }
   async function uploadImage(file) {
-    const alt = prompt("Describe this image for alt text (SEO + accessibility):", file.name.replace(/\.[a-z]+$/i, "").replace(/[-_]+/g, " "));
-    if (alt === null) return;
+    const alt = file.name.replace(/\.[a-z]+$/i, "").replace(/[-_]+/g, " ").trim() || "image";
     toast("Compressing and uploading image...");
     const form = new FormData();
     form.append("image", file);

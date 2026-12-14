@@ -20,6 +20,67 @@ const LinkWithRel = Link.extend({
 });
 
 const app = document.getElementById('app');
+
+// Images remain ordinary <img> nodes in saved/published HTML. The NodeView only
+// adds an editor-side field so alt text can be checked and edited in place.
+const ImageWithAlt = Image.extend({
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'editor-image-item';
+      const image = document.createElement('img');
+      const label = document.createElement('label');
+      label.textContent = 'Image alt text';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'editor-image-alt';
+      input.setAttribute('aria-label', 'Image alt text');
+      label.appendChild(input);
+      wrap.append(image, label);
+
+      const fallbackAlt = (src) => {
+        try {
+          const name = decodeURIComponent(new URL(src, location.href).pathname.split('/').pop() || 'image');
+          return name.replace(/-[a-f0-9]{16}-\d+w(?=\.[^.]+$)/i, '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'image';
+        } catch { return 'image'; }
+      };
+      const update = (current) => {
+        image.src = current.attrs.src || '';
+        image.alt = current.attrs.alt || '';
+        image.title = current.attrs.title || '';
+        input.placeholder = fallbackAlt(current.attrs.src || '');
+        if (document.activeElement !== input) input.value = current.attrs.alt || '';
+      };
+      const writeAlt = (value) => {
+        if (typeof getPos !== 'function') return;
+        const pos = getPos();
+        const current = editor.state.doc.nodeAt(pos);
+        if (!current) return;
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, alt: value }));
+      };
+      input.addEventListener('input', () => writeAlt(input.value));
+      input.addEventListener('blur', () => {
+        if (!input.value.trim()) {
+          const value = fallbackAlt(node.attrs.src || '');
+          input.value = value;
+          writeAlt(value);
+        }
+      });
+      update(node);
+      return {
+        dom: wrap,
+        update(next) {
+          if (next.type !== node.type) return false;
+          node = next;
+          update(next);
+          return true;
+        },
+        stopEvent: (event) => event.target === input,
+        ignoreMutation: (mutation) => mutation.type === 'selection' || wrap.contains(mutation.target),
+      };
+    };
+  },
+});
 const state = { me: null, blogs: [], posts: [], post: null, editor: null, analyzeTimer: null, saveTimer: null, dirty: false };
 
 // ---------- tiny framework ----------
@@ -239,9 +300,11 @@ function renderDashboard() {
     const card = el(`<div class="blog-card">
       <h3>${esc(b.name)}</h3><div class="url">${esc(b.url || '')}</div>
       <div class="hint sc-status" style="margin-top:0.5rem">Search Console: ...</div>
+      <div class="hint bing-status" style="margin-top:0.25rem">Bing: ...</div>
       <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
         <button class="btn-primary">New post</button>
         <button class="btn-ghost sc-setup">Set up Search Console</button>
+        <button class="btn-ghost bing-btn">Bing</button>
         <button class="btn-ghost llms-btn">llms.txt</button>
         <button class="btn-ghost money-btn">Monetization</button>
         <button class="btn-ghost orphan-btn">Orphan posts</button>
@@ -262,7 +325,10 @@ function renderDashboard() {
     };
     refreshSc();
     const bingEl = card.querySelector('.bing-status');
+    // Every handler below is optional: a missing element must never take the
+    // whole dashboard down with it (that is exactly what shipped once).
     const refreshBing = async () => {
+      if (!bingEl) return;
       try {
         const bs = await api(`/bing/status?blogId=${encodeURIComponent(b.id)}`);
         if (!bs.configured) { bingEl.textContent = 'Bing: not connected - add BING_API_KEY to turn on URL submission'; return; }
@@ -272,7 +338,8 @@ function renderDashboard() {
       } catch { bingEl.textContent = 'Bing: status unavailable'; }
     };
     refreshBing();
-    card.querySelector('.bing-btn').onclick = () => showBing(b, refreshBing);
+    const bingBtn = card.querySelector('.bing-btn');
+    if (bingBtn) bingBtn.onclick = () => showBing(b, refreshBing);
     card.querySelector('.sc-setup').onclick = async () => {
       statusEl.textContent = 'Search Console: verifying + submitting sitemap...';
       try {
@@ -721,7 +788,7 @@ async function openEditor(id) {
     extensions: [
       StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: false }),
       LinkWithRel.configure({ openOnClick: false }),
-      Image.configure({ inline: false }),
+      ImageWithAlt.configure({ inline: false }),
       Placeholder.configure({ placeholder: 'Start writing... drop images anywhere. H2/H3 subheadings, links and lists all count toward your SEO score.' }),
     ],
     content: post.html || '',
@@ -832,8 +899,7 @@ function pickImage() {
 }
 
 async function uploadImage(file) {
-  const alt = prompt('Describe this image for alt text (SEO + accessibility):', file.name.replace(/\.[a-z]+$/i, '').replace(/[-_]+/g, ' '));
-  if (alt === null) return;
+  const alt = file.name.replace(/\.[a-z]+$/i, '').replace(/[-_]+/g, ' ').trim() || 'image';
   toast('Compressing and uploading image...');
   const form = new FormData();
   form.append('image', file);

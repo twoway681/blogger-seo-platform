@@ -222,7 +222,8 @@ router.post('/images', requireAuth, upload.single('image'), async (req, res) => 
   try {
     if (!req.file) return res.status(400).json({ error: 'image file required' });
     if (!/^image\//.test(req.file.mimetype)) return res.status(400).json({ error: 'not an image' });
-    const alt = String((req.body && req.body.alt) || '');
+    const filenameAlt = path.basename(req.file.originalname || 'image', path.extname(req.file.originalname || '')).replace(/[-_]+/g, ' ').trim() || 'image';
+    const alt = String((req.body && req.body.alt) || '').trim() || filenameAlt;
     const result = await processImage({ buffer: req.file.buffer, originalName: req.file.originalname, alt, userId: req.user.id });
     db.prepare('INSERT INTO images (id, user_id, original_name, mime_in, bytes_in, alt, variants_json) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(result.id, req.user.id, req.file.originalname, req.file.mimetype, result.bytesIn, alt, JSON.stringify(result.variants));
