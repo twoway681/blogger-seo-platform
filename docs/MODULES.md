@@ -81,3 +81,15 @@ deliberately absent: it needs a key file at the blog host's root, which a
 
 - [blogger-api-gotchas.md](blogger-api-gotchas.md) - API behaviour that silently does nothing, checked against the live blog.
 
+## SERP planning (`server/seo/serp.js`)
+
+Pure functions, no I/O, one job: show what a result will actually render, and produce
+both lines. `planTitle({ title, focusKeyword })` measures the title in pixels against
+Google's 580px result line, reports exactly what falls off the end, and returns the
+least destructive rewrite that fits and still carries the query. `buildDescription({ html,
+focusKeyword })` reads the post's own opening and cuts it to a 120-158 character snippet
+that exists on the page - the only description Blogger lets you control, since
+`posts.insert`/`update` ignore `metaDescription` (see the gotchas doc).
+`analyzePost` runs both and returns a `serp` block beside the checks, so the editor
+sidebar and the publish ledger record what the result line looked like at publish time.
+

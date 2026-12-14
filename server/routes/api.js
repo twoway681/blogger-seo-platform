@@ -12,6 +12,7 @@ const stock = require('../images/stock');
 const { generateLlmsTxt } = require('../aeo/llmstxt');
 const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
+const { ensureSocialImage } = require('../images/social');
 const { buildBreadcrumbSchema } = require('../seo/schema');
 const { checkClaims } = require('../claims/check');
 const { processImage } = require('../images/pipeline');
@@ -20,6 +21,7 @@ const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keyw
 const sc = require('../searchconsole/provider');
 const bing = require('../bing/provider');
 const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock } = require('../links/suggest');
+const hubs = require('../links/hubs');
 const { findOrphans } = require('../links/orphans');
 const money = require('../monetize/kit');
 const { buildShareKit } = require('../distribution/sharekit');
@@ -260,12 +262,43 @@ function parsePostLabels(value) {
   } catch { return []; }
 }
 
+// The link from a post back to its lane hub. The hub page has to exist before the
+// post is composed, so its URL comes from the pages list; when it does not exist yet
+// the publish flow creates it afterwards and writes the line onto the post then (see
+// finalizePost), which keeps a first-ever publish from shipping a guessed URL.
+async function withLaneHub(user, post, html, labels, saveTokens) {
+  const lane = hubs.laneForLabels(labels);
+  if (!lane) return { html, info: { lane: null, status: 'no_lane' } };
+  try {
+    const pages = await provider.listPages(user, post.blogId, saveTokens);
+    const page = (pages.items || []).find((pg) => {
+      const match = hubs.laneForPageTitle(pg.title);
+      return match && match.key === lane.key;
+    });
+    if (!page || !page.url) {
+      return { html, info: { lane: lane.key, pageTitle: lane.pageTitle, url: null, status: page ? 'page_without_url' : 'page_missing' } };
+    }
+    const linked = hubs.withHubLine(html, lane, page.url);
+    return {
+      html: linked.html,
+      info: { lane: lane.key, pageTitle: lane.pageTitle, url: page.url, status: linked.added ? 'linked' : 'already_linked' },
+    };
+  } catch (err) {
+    return { html, info: { lane: lane.key, pageTitle: lane.pageTitle, url: null, status: 'error', error: err.message } };
+  }
+}
+
 async function withRelatedLinks(user, post, saveTokens) {
   const html = String(post.html || '');
   const labels = parsePostLabels(post.labels);
   const dbg = { htmlLen: html.length, blogId: post.blogId, publishedUrl: post.publishedUrl || null, labels };
-  // Only the block we inject counts, not the words appearing in a sentence.
-  if (!html || hasRelatedBlock(html)) return { html, added: [], lane: null, dbg: { ...dbg, skip: 'html' } };
+  // Only the block we inject counts, not the words appearing in a sentence. A post
+  // that already carries the related block still gets its hub line, so posts written
+  // before the hubs existed pick one up on their next publish.
+  if (!html || hasRelatedBlock(html)) {
+    const hub = await withLaneHub(user, post, html, labels, saveTokens);
+    return { html: hub.html, added: [], lane: null, hub: hub.info, dbg: { ...dbg, skip: 'html' } };
+  }
   try {
     const list = await provider.listPosts(user, post.blogId, saveTokens);
     dbg.items = (list && list.items ? list.items.length : -1);
@@ -277,15 +310,18 @@ async function withRelatedLinks(user, post, saveTokens) {
     dbg.lane = picked.lane;
     dbg.inLane = picked.inLaneCount;
     dbg.picks = picked.picks.map((p) => p.url);
-    if (!picked.picks.length) return { html, added: [], lane: null, dbg: { ...dbg, skip: 'no-picks' } };
+    let nextHtml = html;
+    if (picked.picks.length) nextHtml = `${html}\n${relatedBlock(picked)}`;
+    const hub = await withLaneHub(user, post, nextHtml, labels, saveTokens);
     return {
-      html: `${html}\n${relatedBlock(picked)}`,
+      html: hub.html,
       added: picked.picks.map((p) => p.url),
-      lane: picked.lane,
-      dbg,
+      lane: picked.picks.length ? picked.lane : null,
+      hub: hub.info,
+      dbg: { ...dbg, ...(picked.picks.length ? {} : { skip: 'no-picks' }) },
     };
   } catch (err) {
-    return { html, added: [], lane: null, error: err.message, dbg };
+    return { html, added: [], lane: null, hub: null, error: err.message, dbg };
   }
 }
 
@@ -319,27 +355,96 @@ async function syncHubPage(user, blogId, saveTokens) {
 // Every publish attempt goes through here and is written to the durable publish
 // ledger, including the ones that fail. A ledger problem must never break a
 // publish, so the record call is best effort and reports its own errors.
+// Rebuild every declared lane hub from the live post list. A hub is a Blogger static
+// page: found by title, created the first time, rewritten on every publish in that lane
+// so the newest story is on it and its dateModified moves. Best effort - a hub problem
+// is reported in the publish response, never fatal.
+async function syncLaneHubs(user, blogId, saveTokens, { blogUrl = '', blogName = '' } = {}) {
+  const results = [];
+  let posts = [];
+  let existingPages = [];
+  try {
+    const list = await provider.listPosts(user, blogId, saveTokens);
+    posts = (list.items || []).filter((p) => p.url);
+    const pages = await provider.listPages(user, blogId, saveTokens);
+    existingPages = pages.items || [];
+  } catch (err) {
+    return [{ status: 'error', error: err.message }];
+  }
+  for (const lane of hubs.LANES) {
+    const lanePosts = hubs.pickLanePosts(posts, lane);
+    if (!lanePosts.length) {
+      results.push({ lane: lane.key, pageTitle: lane.pageTitle, status: 'empty', posts: 0 });
+      continue;
+    }
+    const payload = hubs.hubPagePayload({ lane, posts: lanePosts, blogUrl, blogName, updatedAt: new Date().toISOString() });
+    const existing = existingPages.find((pg) => {
+      const match = hubs.laneForPageTitle(pg.title);
+      return match && match.key === lane.key;
+    });
+    try {
+      if (existing && existing.id) {
+        const updated = await provider.updatePage(user, blogId, existing.id, payload, saveTokens);
+        results.push({
+          lane: lane.key, pageTitle: lane.pageTitle, status: 'updated', pageId: existing.id,
+          url: (updated && updated.url) || existing.url || null, posts: lanePosts.length,
+        });
+      } else {
+        const created = await provider.insertPage(user, blogId, payload, saveTokens);
+        results.push({
+          lane: lane.key, pageTitle: lane.pageTitle, status: 'created',
+          pageId: (created && created.id) || null, url: (created && created.url) || null, posts: lanePosts.length,
+        });
+      }
+    } catch (err) {
+      results.push({ lane: lane.key, pageTitle: lane.pageTitle, status: 'error', error: err.message, posts: lanePosts.length });
+    }
+  }
+  return results;
+}
+
 // The breadcrumb can only be written once Blogger has given the post its URL, so it
 // is added here rather than in composePostPayload. Without this, a first publish
-// shipped a BreadcrumbList whose post entry pointed at the blog root.
-async function addBreadcrumb(user, post, result, saveTokens) {
+// shipped a BreadcrumbList whose post entry pointed at the blog root. The hub link
+// rides the same PATCH: it is needed here only when the hub page did not exist yet
+// when the post was composed (a lane's very first publish).
+async function finalizePost(user, post, result, saveTokens, { lane = null, hubUrl = null } = {}) {
+  const out = { breadcrumb: false, hubLine: false };
   try {
     const url = result && result.url;
-    if (!url || !/\/\d{4}\/\d{2}\//.test(url) || !result.id) return false;
+    if (!url || !/\/\d{4}\/\d{2}\//.test(url) || !result.id) return out;
+    let content = String(result.content || '');
     const blog = db.prepare('SELECT name, url FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id);
-    const crumbs = buildBreadcrumbSchema({
-      blogName: (blog && blog.name) || '', blogUrl: (blog && blog.url) || '', title: result.title || post.title, canonicalUrl: url,
-    });
-    const current = String(result.content || '');
-    const stripped = current.replace(/<script type="application\/ld\+json">[\s\S]*?BreadcrumbList[\s\S]*?<\/script>/i, '');
-    if (/BreadcrumbList/.test(stripped)) return false;
+    const stripped = content.replace(/<script type="application\/ld\+json">[\s\S]*?BreadcrumbList[\s\S]*?<\/script>/i, '');
+    if (!/BreadcrumbList/.test(stripped)) {
+      const crumbs = buildBreadcrumbSchema({
+        // The blog row is a nicety: on a serverless host this SQLite file is
+        // per-instance, so a missing row must not decide the markup.
+        blogName: (blog && blog.name) || (result.blog && result.blog.name) || '',
+        blogUrl: (blog && blog.url) || (result.blog && result.blog.url) || '',
+        title: result.title || post.title,
+        canonicalUrl: url,
+      });
+      if (!crumbs) return out;
+      content = `<script type="application/ld+json">${JSON.stringify(crumbs)}</script>` + content;
+      out.breadcrumb = true;
+    }
+    if (lane && hubUrl) {
+      const linked = hubs.withHubLine(content, lane, hubUrl);
+      if (linked.added) {
+        content = linked.html;
+        out.hubLine = true;
+      }
+    }
+    if (!out.breadcrumb && !out.hubLine) return out;
+
     await provider.updatePost(user, post.blogId, result.id, {
-      id: result.id, title: result.title || post.title, content: `<script type="application/ld+json">${JSON.stringify(crumbs)}</script>` + stripped,
+      id: result.id, title: result.title || post.title, content,
     }, () => saveTokens(user.id));
-    return true;
+    return out;
   } catch (err) {
-    console.error('[breadcrumb] could not add:', err.message);
-    return false;
+    console.error('[finalize] could not update the published post:', err.message);
+    return out;
   }
 }
 
@@ -405,6 +510,14 @@ async function runPublish(user, post, mode, scheduledAt) {
   // source behind it.
   const optimized = await optimizeHtmlImages(post.html);
   if (optimized.images.length) post = { ...post, html: optimized.html };
+  // Blogger turns the FIRST image of the body into og:image and the featured image,
+  // and its proxy will not upscale, so a 960px hero ships a 960x630 card. Raise the
+  // hero to a 1200px source and carry the outcome into the publish result either way.
+  const social = await ensureSocialImage(post.html);
+  if (social.html !== post.html) post = { ...post, html: social.html };
+  if (!social.report.ok) {
+    console.warn(`[social] og:image will be under 1200px: ${social.report.reasons.join(', ')} (${social.report.src || 'no image'})`);
+  }
 
   const analysis = analyzePost({
     title: post.title, html: post.html, metaDescription: post.metaDescription,
@@ -455,7 +568,7 @@ async function runPublish(user, post, mode, scheduledAt) {
       // Keep the check's findings with the draft so the editor can show them later.
       claimsJson: JSON.stringify(claims),
       lastPayloadJson: JSON.stringify({
-        payload, canonicalUrl, result, relatedLinks: related.added, relatedLane: related.lane || null,
+        payload, canonicalUrl, result, social: social.report, relatedLinks: related.added, relatedLane: related.lane || null,
       }),
     };
     // Keep the ids already recorded when a re-publish returns no new ones.
@@ -479,11 +592,14 @@ async function runPublish(user, post, mode, scheduledAt) {
   let indexing = null;
   let sitemap = null;
   let hub = null;
+  let hubsSynced = [];
+  let pagesSitemap = null;
   let breadcrumb = false;
+  let hubLineAdded = false;
   let bingSubmission = null;
   const postUrl = result && result.url;
   if (postUrl && mode === 'publish') {
-    const blog = db.prepare('SELECT url FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id);
+    const blog = db.prepare('SELECT name, url FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id);
     const scRow = db.prepare('SELECT site_url FROM search_console WHERE blog_id = ? AND user_id = ?').get(post.blogId, user.id);
     const siteUrl = scRow ? scRow.site_url : (blog && blog.url ? blog.url.replace(/\/$/, '') + '/' : '');
     // Sitemap resubmission and index inspection are recorded separately: one can
@@ -518,7 +634,39 @@ async function runPublish(user, post, mode, scheduledAt) {
       }
     }
     hub = await syncHubPage(user, post.blogId, saveTokens(user.id));
-    breadcrumb = await addBreadcrumb(user, post, result, saveTokens);
+    // Topic hubs: rebuild the lane's page from the live post list, then make sure the
+    // post itself links back to it. A page that did not exist when the post was
+    // composed gets its link in this same PATCH as the breadcrumb.
+    hubsSynced = await syncLaneHubs(user, post.blogId, saveTokens(user.id), {
+      blogUrl: blogUrlFor(user.id, post.blogId), blogName: (blog && blog.name) || '',
+    });
+    const laneHub = hubsSynced.find((h) => h.lane && related.hub && h.lane === related.hub.lane);
+    const hubUrl = (related.hub && related.hub.url) || (laneHub && laneHub.url) || null;
+    const lane = related.hub && related.hub.lane ? hubs.LANES.find((l) => l.key === related.hub.lane) || null : null;
+    const finalized = await finalizePost(user, post, result, saveTokens, { lane, hubUrl });
+    breadcrumb = finalized.breadcrumb;
+    hubLineAdded = finalized.hubLine;
+    // A new page is not in sitemap.xml; Blogger lists pages separately. Submitting
+    // sitemap-pages.xml is what makes the hub discoverable at all.
+    const createdHubs = hubsSynced.filter((h) => h.status === 'created' && h.url);
+    if (createdHubs.length && siteUrl) {
+      const pagesSitemapUrl = `${siteUrl}sitemap-pages.xml`;
+      try {
+        const sent = await sc.submitSitemap(user, siteUrl, pagesSitemapUrl, saveTokens(user.id));
+        pagesSitemap = { url: pagesSitemapUrl, resubmittedAt: (sent && sent.lastSubmitted) || new Date().toISOString(), ok: true };
+      } catch (err) {
+        pagesSitemap = { url: pagesSitemapUrl, ok: false, error: err.message };
+      }
+      // Bing gets the new hub URL too, best effort, same as a new post.
+      try {
+        await bing.afterPublish({
+          userId: user.id, blogId: post.blogId, blogUrl: blogUrlFor(user.id, post.blogId),
+          url: createdHubs[0].url, postUpdatedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        console.warn('[hubs] bing submit for the new hub failed:', err.message);
+      }
+    }
   }
 
   // Bing is the one search engine that accepts a "this URL is new" call for a
@@ -538,6 +686,8 @@ async function runPublish(user, post, mode, scheduledAt) {
 
   return {
     ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub,
+    social: social.report,
+    hubs: hubsSynced, pagesSitemap, hubLine: { status: related.hub ? related.hub.status : 'no_lane', url: related.hub ? related.hub.url : null, added: hubLineAdded },
     bing: bingSubmission, claims,
     relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb,
     relatedError: related.error, relatedDbg: related.dbg,
@@ -1137,6 +1287,50 @@ router.get('/blogs/:blogId/orphans', requireAuth, async (req, res) => {
     linked: graph.linked,
     noBody: withUrls.filter((p) => !p.content).map((p) => ({ title: p.title, url: p.url })),
   });
+});
+
+// --- Topic hubs ---------------------------------------------------------------
+// GET previews what each lane hub would look like from the live post list (no writes);
+// POST rebuilds them now, for the dashboard button and for repairing a page by hand.
+router.get('/blogs/:blogId/hubs', requireAuth, async (req, res) => {
+  const blog = db.prepare('SELECT name, url FROM blogs WHERE id = ? AND user_id = ?').get(req.params.blogId, req.user.id);
+  if (!blog) return res.status(404).json({ error: 'blog_not_found' });
+  try {
+    const list = await provider.listPosts(req.user, req.params.blogId, saveTokens(req.user.id));
+    const pages = await provider.listPages(req.user, req.params.blogId, saveTokens(req.user.id));
+    const posts = (list.items || []).filter((p) => p.url);
+    const items = hubs.LANES.map((lane) => {
+      const lanePosts = hubs.pickLanePosts(posts, lane);
+      const page = (pages.items || []).find((pg) => {
+        const match = hubs.laneForPageTitle(pg.title);
+        return match && match.key === lane.key;
+      });
+      return {
+        lane: lane.key,
+        label: lane.label,
+        pageTitle: lane.pageTitle,
+        pageUrl: (page && page.url) || null,
+        pageId: (page && page.id) || null,
+        posts: lanePosts.map((p) => ({ title: p.title, url: p.url, published: p.published, summary: p.summary })),
+        html: hubs.buildHubHtml({ lane, posts: lanePosts, blogUrl: blog.url, blogName: blog.name }),
+      };
+    });
+    res.json({ blogId: req.params.blogId, lanes: items });
+  } catch (err) {
+    res.status(502).json({ error: 'hubs_read_failed', message: err.message });
+  }
+});
+
+router.post('/blogs/:blogId/hubs/sync', requireAuth, async (req, res) => {
+  const blog = db.prepare('SELECT name, url FROM blogs WHERE id = ? AND user_id = ?').get(req.params.blogId, req.user.id);
+  if (!blog) return res.status(404).json({ error: 'blog_not_found' });
+  const willCallLive = provider.isGoogle() && !config.livePublishingEnabled;
+  if (willCallLive) {
+    return res.status(409).json({ error: 'publish_mode_dry_run', message: 'PUBLISH_MODE is not "live" - hubs are built, not written.' });
+  }
+  const results = await syncLaneHubs(req.user, req.params.blogId, saveTokens(req.user.id), { blogUrl: blog.url, blogName: blog.name });
+  const failed = results.filter((r) => r.status === 'error');
+  res.status(failed.length ? 502 : 200).json({ ok: !failed.length, blogId: req.params.blogId, hubs: results });
 });
 
 module.exports = router;

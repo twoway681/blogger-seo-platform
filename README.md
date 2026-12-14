@@ -419,3 +419,12 @@ Two revenue-adjacent tools (`server/monetize/kit.js`, `server/links/orphans.js`)
   (`label` / `topic` / `cross-lane`) plus `relatedDbg` for audit.
 
 Demo mode ships a realistic corpus: three fake posts with bodies, one deliberately orphaned.
+
+- **Topic hub pages + automatic hub links** - one Blogger static page per lane, rebuilt from the live post
+  list on every publish (`server/links/hubs.js`): an answer-first intro, the stories grouped by theme with a
+  one-line summary each, a chronological list, and `CollectionPage`/`ItemList` JSON-LD. Each new post in the
+  lane gets a "Filed in the AI lane" line linking back to its hub, in the same flow as the related-reading
+  block; a hub created by that publish is linked in the post-publish PATCH, so the first post in a lane is
+  never left unlinked. A new hub page also triggers a `sitemap-pages.xml` submission (Blogger lists pages
+  outside `sitemap.xml`) and a Bing submission. `GET /api/blogs/:id/hubs` previews them,
+  `POST /api/blogs/:id/hubs/sync` rebuilds them. Reasoning: [`docs/topic-hubs.md`](docs/topic-hubs.md).

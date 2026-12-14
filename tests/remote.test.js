@@ -54,11 +54,15 @@ test('a Wikimedia hero becomes a phone-first picture with real dimensions', asyn
     assert.match(out.html, /media="\(max-width: 44\.99rem\)"/);
     assert.match(out.html, /330px-Chip\.jpg\.webp 330w/);
     assert.match(out.html, /960px-Chip\.jpg\.webp 960w/);
-    // 2000x1600 original: the 960 candidate is 960x768, not the 960x640 the tag claimed
-    assert.match(out.html, /width="960" height="768"/);
+    // 2000x1600 original. The hero now ships at the widest standard thumb Blogger's
+    // no-upscale og:image proxy can turn into a 1200x630 card, so the 960 candidate is
+    // no longer the source: 1280 wide means 1280x1024 at this image's 4:5 ratio.
+    assert.match(out.html, /1280px-Chip\.jpg\.webp 1280w/);
+    assert.match(out.html, /src="https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\/e\/ee\/Chip\.jpg\/1280px-Chip\.jpg"/);
+    assert.match(out.html, /width="1280" height="1024"/);
     assert.match(out.html, /loading="eager" fetchpriority="high"/);
     assert.match(out.html, /alt="A chip"/);
-    assert.deepStrictEqual(out.info.widths, [330, 500, 960]);
+    assert.deepStrictEqual(out.info.widths, [330, 500, 960, 1280]);
   } finally { restore(); }
 });
 
@@ -72,13 +76,30 @@ test('body images below the hero load lazily', async () => {
   } finally { restore(); }
 });
 
-test('images already responsive, Blogger-hosted, or on another host are left alone', async () => {
+test('images already WebP-responsive, Blogger-hosted, or on another host are left alone', async () => {
   const restore = await stubFetch();
   remote.clearProbeCache();
   try {
-    assert.strictEqual(await remote.optimizeImgTag('<img src="' + THUMB + '" srcset="a.jpg 1x">'), null);
+    assert.strictEqual(await remote.optimizeImgTag('<img src="' + THUMB + '" srcset="a.jpg.webp 500w">'), null);
     assert.strictEqual(await remote.optimizeImgTag('<img src="https://blogger.googleusercontent.com/img/b/x/s1600/y.jpg">'), null);
     assert.strictEqual(await remote.optimizeImgTag('<img src="https://cdn.example.com/y.jpg">'), null);
+  } finally { restore(); }
+});
+
+// A plain-JPEG srcset (what the drafts shipped before this module ran) has no WebP and
+// no phone-sized candidate, so it is rebuilt rather than trusted. Measured on the live
+// post at 360px: the old markup made the phone fetch the 960px JPEG (159KB); the
+// rebuilt picture picks the 500px WebP (46KB).
+test('a JPEG-only srcset on a Wikimedia image is rebuilt into a WebP picture', async () => {
+  const restore = await stubFetch();
+  remote.clearProbeCache();
+  try {
+    const out = await remote.optimizeImgTag('<img src="' + THUMB + '" srcset="' + THUMB.replace('/960px-', '/500px-') + ' 500w, ' + THUMB + ' 960w" sizes="(min-width: 45rem) 640px, calc(100vw - 67px)" alt="x">');
+    assert.ok(out, 'expected the tag to be rebuilt');
+    assert.match(out.html, /<picture>/);
+    assert.match(out.html, /type="image\/webp"/);
+    assert.match(out.html, /sizes="calc\(100vw - 147px\)"/);
+    assert.match(out.html, /330px-Chip\.jpg\.webp 330w/);
   } finally { restore(); }
 });
 

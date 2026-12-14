@@ -29,9 +29,12 @@
 
 const sharp = require('sharp');
 
-// Layout facts of the reading theme: 40rem column on desktop, ~293px of usable
-// width inside a 360px viewport.
-const SLOT_PHONE = 'calc(100vw - 67px)';
+// Layout facts of the reading theme, measured on the live post at 360px (2026-12-14):
+// the reading column is 40rem on desktop, and 213px of usable width inside a 360px
+// viewport (1.1rem body padding each side plus Blogger's container padding), i.e.
+// 147px of the viewport is chrome, not image. Claiming the old 67px made the browser
+// ask for a 586px-wide source at DPR 2 and settle on the 960px file.
+const SLOT_PHONE = 'calc(100vw - 147px)';
 const SLOT_DESKTOP = '640px';
 const MOBILE_QUERY = '(max-width: 44.99rem)';
 const SIZES = `(min-width: 45rem) ${SLOT_DESKTOP}, ${SLOT_PHONE}`;
@@ -39,6 +42,13 @@ const SIZES = `(min-width: 45rem) ${SLOT_DESKTOP}, ${SLOT_PHONE}`;
 // Wikimedia's standard hotlink widths (mediawiki.org/wiki/Common_thumbnail_sizes).
 // Anything else is answered with HTTP 400, which is why "just ask for 586px" fails.
 const WIDTHS = [330, 500, 960];
+
+// Blogger builds og:image and the post's featured image from the first image in the
+// body, and its resizing proxy carries "-no" (no upscale): a 960px hero renders as a
+// 960x630 card. Measured on the live blog on 14 December 2026. So the hero is planned
+// at a source wide enough for the 1200x630 card, using the larger standard thumbs.
+const SOCIAL_MIN_SOURCE = 1200;
+const HERO_WIDTHS = [1280, 1600];
 
 const BLOGGER_HOSTS = /(^|\.)(blogger\.googleusercontent\.com|googleusercontent\.com|bp\.blogspot\.com|blogspot\.com)$/i;
 const UA = 'blogsmith-image-pipeline/1.0 (+https://blogsmithai.blogspot.com)';
@@ -162,17 +172,27 @@ async function dimensions(url) {
 function clearProbeCache() { probeCache.clear(); }
 
 /**
- * plan(parsed) -> { widths, dims } | null
+ * plan(parsed, { minWidth }) -> { widths, dims } | null
+ * minWidth asks for a source at least that wide (the social-card hero). The API's
+ * width is the file's original, so a larger standard thumb is probed for real
+ * rather than assumed: Wikimedia answers 400 for a width above the original.
  */
-async function plan(parsed) {
+async function plan(parsed, { minWidth = 0 } = {}) {
   const info = await imageInfo(parsed);
+  const wanted = minWidth ? HERO_WIDTHS.filter((w) => w >= minWidth) : [];
   if (info) {
     const widths = WIDTHS.filter((w) => w < info.width);
+    if (wanted.length && (widths[widths.length - 1] || 0) < minWidth) {
+      for (const w of wanted) {
+        // eslint-disable-next-line no-await-in-loop
+        if (await headOk(variantUrl(parsed, w, ''))) { widths.push(w); break; }
+      }
+    }
     if (widths.length < 2) return null;
     return { widths, dims: info };
   }
   const widths = [];
-  for (const w of WIDTHS) {
+  for (const w of [...WIDTHS, ...wanted]) {
     // eslint-disable-next-line no-await-in-loop
     if (await headOk(variantUrl(parsed, w, ''))) widths.push(w);
   }
@@ -216,14 +236,18 @@ async function optimizeImgTag(tag, { hero = false } = {}) {
   const a = parseAttrs(tag);
   const src = a.src || '';
   if (!src || !/^https?:\/\//i.test(src)) return null;
-  if (a.srcset) return null; // already responsive: do not touch
+  // Already carries a WebP source set: leave it alone. A srcset of plain JPEG widths
+  // (what the drafts shipped before this module ran) is not enough on a phone: it has
+  // no phone-sized candidate and no WebP, so it is rebuilt below.
+  if (a.srcset && /\.webp\b/i.test(a.srcset)) return null;
   let host;
   try { host = new URL(src).hostname; } catch { return null; }
   if (BLOGGER_HOSTS.test(host)) return null;
   const parsed = parseWikimedia(src);
   if (!parsed) return null;
 
-  const planned = await plan(parsed);
+  // The hero is the image Blogger turns into og:image, so it has to reach 1200px.
+  const planned = await plan(parsed, { minWidth: hero ? SOCIAL_MIN_SOURCE : 0 });
   if (!planned) return null;
   return buildPicture(parsed, planned.widths, {
     alt: a.alt || '', hero, style: a.style || '', dims: planned.dims, originalSrc: src,
@@ -255,9 +279,35 @@ async function optimizeHtmlImages(html) {
   return { html: blocks.join(''), images };
 }
 
+/**
+ * raiseHeroWidth(html, { minWidth }) -> { html, info, changed, reason }
+ * Rebuilds the FIRST image of a post at a source at least minWidth wide, even when
+ * it already carries a srcset (optimizeHtmlImages leaves optimized posts alone, so
+ * it cannot lift a hero that shipped too small). Used by the publish path and by
+ * scripts/social-audit.js when repairing an already-published post.
+ */
+async function raiseHeroWidth(html, { minWidth = SOCIAL_MIN_SOURCE } = {}) {
+  const source = String(html || '');
+  const block = source.match(/<picture\b[\s\S]*?<\/picture>/i) || source.match(/<img\b[^>]*>/i);
+  if (!block) return { html: source, info: null, changed: false, reason: 'no-image' };
+  const tag = block[0].match(/<img\b[^>]*>/i);
+  if (!tag) return { html: source, info: null, changed: false, reason: 'no-image' };
+  const attrs = parseAttrs(tag[0]);
+  const parsed = parseWikimedia(attrs.src || '');
+  if (!parsed) return { html: source, info: null, changed: false, reason: 'host-not-supported' };
+  const planned = await plan(parsed, { minWidth });
+  if (!planned) return { html: source, info: null, changed: false, reason: 'no-wider-variant' };
+  const out = buildPicture(parsed, planned.widths, {
+    alt: attrs.alt || '', hero: true, style: attrs.style || '', dims: planned.dims, originalSrc: attrs.src,
+  });
+  return { html: source.replace(block[0], out.html), info: out.info, changed: true };
+}
+
 module.exports = {
   optimizeHtmlImages,
   optimizeImgTag,
+  raiseHeroWidth,
+  SOCIAL_MIN_SOURCE,
   parseWikimedia,
   variantUrl,
   parseAttrs,

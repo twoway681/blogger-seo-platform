@@ -7,6 +7,10 @@
   <meta content='light dark' name='color-scheme'/>
   <title><data:blog.pageTitle/></title>
   <b:include data='blog' name='all-head-content'/>
+  <!-- Discover and social: Blogger's stock head carries no robots meta, so the
+       page defaults to max-image-preview:standard and Google keeps previews
+       small. Large previews need this. -->
+  <meta content='max-image-preview:large' name='robots'/>
   <b:skin><![CDATA[
 /* Variable definitions
 <Group description="Colors" selector="body">

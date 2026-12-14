@@ -8,7 +8,28 @@ const { buildArticleSchema, buildBreadcrumbSchema, schemaScriptTag } = require('
 // Minimal HTML sanitizer for editor output: keep a semantic allowlist, strip scripts,
 // event handlers and javascript: URLs. The editor (TipTap) already outputs clean HTML;
 // this is the server-side guarantee.
-const ALLOWED_TAGS = new Set(['p', 'h2', 'h3', 'h4', 'blockquote', 'ul', 'ol', 'li', 'a', 'img', 'strong', 'em', 'b', 'i', 'u', 's', 'code', 'pre', 'br', 'hr', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'span']);
+const ALLOWED_TAGS = new Set(['p', 'h2', 'h3', 'h4', 'blockquote', 'ul', 'ol', 'li', 'a', 'img', 'strong', 'em', 'b', 'i', 'u', 's', 'code', 'pre', 'br', 'hr', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'span', 'picture', 'source']);
+
+// <source> carries the responsive WebP candidates built by server/images/remote.js.
+// Only these four attributes survive, and only an image MIME type is accepted.
+const SOURCE_ATTRS = new Set(['media', 'type', 'srcset', 'sizes']);
+
+function sanitizeSourceTags(html) {
+  return html.replace(/<source\b[^>]*>/gi, (tag) => {
+    const attrs = [];
+    const re = /([a-zA-Z-]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
+    let m;
+    while ((m = re.exec(tag))) {
+      const name = m[1].toLowerCase();
+      const value = m[3] != null ? m[3] : m[4];
+      if (!SOURCE_ATTRS.has(name)) continue;
+      if (/javascript:/i.test(value)) continue;
+      if (name === 'type' && !/^image\//i.test(value)) continue;
+      attrs.push(`${name}="${value.replace(/"/g, '&quot;')}"`);
+    }
+    return `<source ${attrs.join(' ')}>`;
+  });
+}
 
 function sanitizeHtml(html) {
   let out = String(html || '');
@@ -25,6 +46,7 @@ function sanitizeHtml(html) {
   out = out.replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (match, tag) => {
     return ALLOWED_TAGS.has(tag.toLowerCase()) ? match : '';
   });
+  out = sanitizeSourceTags(out);
   return out.trim();
 }
 

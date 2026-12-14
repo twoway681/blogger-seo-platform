@@ -3,6 +3,7 @@
 // Drives the live sidebar in the editor. Each check returns pass | warn | fail.
 
 const { stripHtml, words } = require('./analyzer-helpers');
+const { planTitle, buildDescription, serpPreview, textPx, TITLE_BUDGET_PX } = require('./serp');
 
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -105,10 +106,21 @@ function analyzePost({ title = '', html = '', metaDescription = '', focusKeyword
   const checks = [];
   const add = (id, label, status, detail) => checks.push({ id, label, status: grade(status), detail });
 
-  // 1. Title length (Google displays ~50-60 chars)
+  // 1. Title length (Google displays ~50-60 chars, but pixels decide the cut)
   const tl = title.trim().length;
+  const tpx = textPx(title.trim());
   add('title-length', 'Title length', tl === 0 ? 'fail' : tl < 30 ? 'warn' : tl <= 60 ? 'pass' : tl <= 70 ? 'warn' : 'fail',
-    tl === 0 ? 'Add a title.' : `${tl} characters (aim for 50-60).`);
+    tl === 0 ? 'Add a title.' : `${tl} characters, ${tpx}px of a ${TITLE_BUDGET_PX}px result line (aim for 50-60 characters).`);
+
+  // 2. What the result line actually shows. Google cuts on pixels, and on this blog
+  // the cut was landing on the subject of the post rather than on its tail.
+  const plan = planTitle({ title, focusKeyword: kw });
+  const planStatus = !title.trim() ? 'fail' : !plan.fits ? 'fail' : plan.keywordInShown === false ? 'warn' : 'pass';
+  add('title-serp', 'Title fits the result line', planStatus,
+    !title.trim() ? 'Nothing to show in a result yet.'
+      : !plan.fits ? `${Math.round(plan.fullPx)}px against a ${TITLE_BUDGET_PX}px line: Google drops "${plan.cut}". Suggested: "${plan.seoTitle}".`
+        : plan.keywordInShown === false ? `It fits, but the focus query is not in it. Suggested: "${plan.seoTitle}".`
+          : `${Math.round(plan.fullPx)}px - the whole title shows, and it carries the focus query.`);
 
   // 2. Focus keyword present
   add('focus-keyword', 'Focus keyword set', kw ? 'pass' : 'fail', kw ? `Targeting "${kw}".` : 'Set a focus keyword to check placement and density.');
@@ -130,9 +142,30 @@ function analyzePost({ title = '', html = '', metaDescription = '', focusKeyword
   // 3. Search description (meta description) length
   const ml = metaDescription.trim().length;
   add('meta-length', 'Search description length', ml === 0 ? 'fail' : ml < 70 ? 'warn' : ml <= 160 ? 'pass' : 'warn',
-    ml === 0 ? 'Add a search description - Blogger exposes it as the meta description.' : `${ml} characters (aim for 120-160).`);
+    ml === 0
+      ? 'Add a description for the article schema. Blogger cannot write the page head, so the opening is what Google quotes.'
+      : `${ml} characters (aim for 120-160). Blogger drops this on write - it reaches the article schema, not the page head.`);
 
-  // 4. Word count
+  // 4. The snippet itself. Blogger cannot be told the head description through the
+  // API (docs/blogger-api-gotchas.md), so the visible opening is the description a
+  // result will actually show - and the only one worth optimising.
+  const built = buildDescription({ html, title, focusKeyword: kw });
+  const declared = metaDescription.trim();
+  const declaredOnPage = declared ? stripHtml(html).toLowerCase().includes(declared.slice(0, 60).toLowerCase()) : false;
+  const snippetStatus = !wordCount ? 'fail' : built.chars < 120 ? 'warn' : !built.endsCleanly ? 'warn' : 'pass';
+  const snippetDetail = !wordCount
+    ? 'No body text to quote yet.'
+    : built.chars < 120
+      ? `The opening is only ${built.chars} characters - too short to fill a snippet (120-158): "${built.description}"`
+      : !built.endsCleanly
+        ? `The snippet cuts mid-sentence at ${built.chars} characters. Lead with a complete 120-158 character answer; the opening sentence currently runs past it.`
+        : `${built.chars} characters, a complete answer: "${built.description}"`;
+  add('snippet-lede', 'Snippet: the opening 120-158 characters', snippetStatus,
+    declared && !declaredOnPage
+      ? `${snippetDetail} The stored description is not in the post, so no result can show it.`
+      : snippetDetail);
+
+  // 5. Word count
   add('word-count', 'Content length', wordCount >= 800 ? 'pass' : wordCount >= 300 ? 'warn' : 'fail',
     `${wordCount} words (thin posts under 300 rarely rank; 800+ is competitive).`);
 
@@ -217,9 +250,19 @@ function analyzePost({ title = '', html = '', metaDescription = '', focusKeyword
   const weight = { pass: 1, warn: 0.5, fail: 0 };
   const score = Math.round((checks.reduce((a, c) => a + weight[c.status], 0) / checks.length) * 100);
 
+  const serp = {
+    ...serpPreview({ title, description: built.description, focusKeyword: kw }),
+    descriptionSource: built.source,
+    descriptionBoundary: built.boundary,
+    descriptionEndsCleanly: built.endsCleanly,
+    declaredDescription: declared || null,
+    declaredOnPage,
+  };
+
   return {
     score,
     checks,
+    serp,
     stats: { wordCount, images: images.length, internalLinks: links.internal, externalLinks: links.external, keywordDensity: density, flesch: Math.round(fr) },
   };
 }
