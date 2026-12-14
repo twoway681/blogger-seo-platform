@@ -359,6 +359,7 @@ body.modal-open { overflow: hidden; }
 /* Publish ledger: the record of what actually went out, with the honest flags. */
 .ledger-head { margin-bottom: 0.85rem; }
 .ledger-head .hint { margin: 0 0 0.6rem; max-width: 78ch; }
+.ledger-alert { margin: 0 0 0.6rem; padding: 0.6rem 0.75rem; max-width: 78ch; border-left: 3px solid #c0392b; background: #fdf1ef; color: #7d2b1e; font: 500 0.82rem/1.5 var(--font-sans); }
 .ledger-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .ledger-url { font-size: 0.75rem; overflow-wrap: anywhere; margin-top: 0.15rem; }
 .act-index { white-space: nowrap; }

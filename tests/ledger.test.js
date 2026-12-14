@@ -326,3 +326,34 @@ test('a sync never duplicates a post the publish flow already recorded', async (
     provider.listPosts = original;
   }
 });
+
+// A publish must never fail because the ledger did, and the ledger must never fail
+// quietly: the response says the row is missing, and the log reports it until a later
+// write succeeds.
+test('a ledger write that fails is reported in the response and in the log', async () => {
+  const blogs = await json(await call('GET', '/api/blogs'));
+  const blogId = blogs.items[0].id;
+  const original = ledger.recordPublish;
+  ledger.recordPublish = async () => { throw new Error('blob store refused the write'); };
+  let res;
+  try {
+    res = await json(await call('POST', '/api/publish-now', { body: { blogId, ...FIELDS, mode: 'publish' } }));
+  } finally {
+    ledger.recordPublish = original;
+  }
+  assert.equal(res.publishLogId, null, 'no row was written, so there is no id to claim');
+  assert.deepEqual(res.ledger, { recorded: false, error: 'blob store refused the write' });
+  assert.ok(res.result && res.result.url, 'the post still published');
+
+  const log = await json(await call('GET', '/api/publish-log'));
+  assert.equal(log.ledgerHealth.ok, false);
+  assert.equal(log.ledgerHealth.lastError, 'blob store refused the write');
+  assert.ok(log.ledgerHealth.failures >= 1);
+  assert.ok(log.ledgerHealth.lastErrorAt, 'the failure is dated');
+
+  const good = await json(await call('POST', '/api/publish-now', { body: { blogId, ...FIELDS, mode: 'publish' } }));
+  assert.deepEqual(good.ledger, { recorded: true, error: null });
+  const after = await json(await call('GET', '/api/publish-log'));
+  assert.equal(after.ledgerHealth.ok, true, 'a later write clears the failure');
+  assert.equal(after.ledgerHealth.lastError, null);
+});

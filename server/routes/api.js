@@ -457,7 +457,7 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
   const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt };
   try {
     const out = await runPublish(user, post, mode, scheduledAt);
-    const row = await recordSafely({
+    const recorded = await recordSafely({
       ...base,
       status: out.status,
       dryRun: Boolean(out.dryRun),
@@ -471,19 +471,49 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
       scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
       publishedAt: out.status === 'published' ? startedAt : null,
     });
-    return { ...out, publishLogId: row ? row.id : null };
+    return {
+      ...out,
+      publishLogId: recorded.row ? recorded.row.id : null,
+      // The publish itself succeeded; say plainly when its ledger row did not.
+      ledger: { recorded: Boolean(recorded.row), error: recorded.error },
+    };
   } catch (err) {
-    await recordSafely({ ...base, status: 'failed', dryRun: false, provider: config.effectiveProvider, post, error: err.message });
+    const recorded = await recordSafely({ ...base, status: 'failed', dryRun: false, provider: config.effectiveProvider, post, error: err.message });
+    err.ledger = { recorded: Boolean(recorded.row), error: recorded.error };
     throw err;
   }
 }
 
+// A ledger write must never break a publish - the post is already live on Blogger by
+// the time we record it. It must also never disappear quietly: every failure is kept
+// here and surfaced in the publish response and in the ledger panel, because a ledger
+// that is silently missing rows is worse than one that says it is broken.
+const ledgerHealth = { ok: true, lastError: null, lastErrorAt: null, failures: 0 };
+
+function noteLedgerFailure(err) {
+  const message = String((err && err.message) || err || 'unknown error').slice(0, 300);
+  ledgerHealth.ok = false;
+  ledgerHealth.lastError = message;
+  ledgerHealth.lastErrorAt = new Date().toISOString();
+  ledgerHealth.failures += 1;
+  console.error('[ledger] could not record publish:', message);
+}
+
+function noteLedgerSuccess() {
+  ledgerHealth.ok = true;
+  ledgerHealth.lastError = null;
+  ledgerHealth.lastErrorAt = null;
+}
+
+// Returns { row, error }: exactly one of the two is set.
 async function recordSafely(entry) {
   try {
-    return await ledger.recordPublish(entry);
+    const row = await ledger.recordPublish(entry);
+    noteLedgerSuccess();
+    return { row: row || null, error: null };
   } catch (err) {
-    console.error('[ledger] could not record publish:', err.message);
-    return null;
+    noteLedgerFailure(err);
+    return { row: null, error: ledgerHealth.lastError };
   }
 }
 
@@ -787,7 +817,13 @@ router.get('/publish-log', requireAuth, async (req, res) => {
     if (fmt === 'report') {
       return res.json(ledger.toReport(rows, { since: since || null, until: until || null }));
     }
-    res.json({ count: rows.length, durableMirror: ledger.mirrorEnabled() ? 'on' : 'off', remoteError, rows });
+    res.json({
+      count: rows.length,
+      durableMirror: ledger.mirrorEnabled() ? 'on' : 'off',
+      remoteError,
+      ledgerHealth: { ...ledgerHealth },
+      rows,
+    });
   } catch (err) {
     res.status(500).json({ error: 'publish_log_failed', message: err.message });
   }

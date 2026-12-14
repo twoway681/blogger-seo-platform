@@ -461,8 +461,14 @@ async function loadLedger() {
   const durable = data.durableMirror === 'on'
     ? 'Durable copy: on (Vercel Blob) - rows survive a cold start.'
     : 'Durable copy: off - these rows live only in this instance.';
+  // A publish whose ledger row failed still went out. Say so here rather than leaving
+  // a gap in the table that looks like nothing was published.
+  const health = data.ledgerHealth || null;
+  const ledgerAlert = health && health.ok === false
+    ? `<p class="ledger-alert" role="alert">The last ledger write failed: ${esc(health.lastError || 'unknown error')}${health.lastErrorAt ? ` (${esc(health.lastErrorAt)})` : ''}. Any post published since then went out but has no row below.</p>`
+    : '';
   const head = el(`<div class="ledger-head">
-    <p class="hint">Every publish attempt writes a row here: URL, publish time, SEO score, focus keyword, sitemap resubmission, and whether a Search Console indexing request was recorded. ${esc(durable)}${data.remoteError ? ` Mirror error: ${esc(data.remoteError)}` : ''}</p>
+    <p class="hint">Every publish attempt writes a row here: URL, publish time, SEO score, focus keyword, sitemap resubmission, and whether a Search Console indexing request was recorded. ${esc(durable)}${data.remoteError ? ` Mirror error: ${esc(data.remoteError)}` : ''}</p>${ledgerAlert}
     <div class="ledger-actions">
       <button class="btn-ghost" id="ledger-sync" type="button">Sync from Blogger</button>
       <a class="btn btn-ghost" href="/api/publish-log?format=csv">Download CSV</a>
