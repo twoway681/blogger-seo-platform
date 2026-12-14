@@ -235,6 +235,16 @@ function signalsFrom({ posts, plannedPerDay, days, daysObserved, windowComplete,
       pass: null,
       evidence: `${impressions.value} impression(s) and ${clicksValue === null ? 'no' : clicksValue} click(s) captured, but only ${finalDays} of ${S4_RULE.finalDays} finalised day(s) - provisional data is not a visibility reading`,
     };
+  } else if (impressions.value === 0) {
+    // Seven finalised days with nothing in them is a measurement, not a gap. Saying
+    // "not yet measurable" here would tell the reader nothing for a week and sound like
+    // it had.
+    s4 = {
+      id: 'S4',
+      name: 'Search visibility',
+      pass: false,
+      evidence: `seven finalised days returned zero impressions - nobody found the blog in the week that was measured. Search Console can lag two to three days, and that lag is the only caveat: it does not turn a zero measured over a full finalised week into an unknown`,
+    };
   } else if (impressions.value < S4_RULE.impressions || (clicksValue || 0) < S4_RULE.clicks) {
     s4 = {
       id: 'S4',
@@ -301,9 +311,15 @@ function pickVerdict(signals, facts) {
   if (by.S3.pass === false) {
     return { code: 'MEASURABLE_NEGATIVE', sentence: `Publishing worked, but Google crawled and declined to index ${n - indexed} of ${n} posts.` };
   }
+  if (by.S4 && by.S4.pass === false) {
+    return {
+      code: 'MEASURABLE_NO_VISIBILITY',
+      sentence: `Publishing worked: ${n} posts went out on schedule and Google indexed ${indexed} of them. But across seven finalised days of Search Console data, nobody found the blog - zero impressions, zero clicks. That is a result, not a missing number. Search Console can lag two to three days, and the lag does not change a zero measured over a full finalised week.`,
+    };
+  }
   return {
     code: 'MEASURABLE',
-    sentence: `Publishing through Blogsmith did what it can control: ${n} posts went out on schedule with valid markup and working links, Google fetched the sitemap and indexed ${indexed} of them by day 7, and the blog recorded its own pageview total. Search traffic proper is not yet reported, so search visibility stays not yet measurable here rather than being given a date.`,
+    sentence: `Publishing through Blogsmith did what it can control: ${n} posts went out on schedule with valid markup and working links, Google fetched the sitemap and indexed ${indexed} of them by day 7${by.S4 && by.S4.pass === true ? `, and search visibility cleared the floor: ${by.S4.evidence}` : ''}.`,
   };
 }
 

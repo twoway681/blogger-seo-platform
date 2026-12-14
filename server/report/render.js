@@ -72,10 +72,26 @@ function renderMarkdown(model) {
   L.push(`3. **What that means:** verdict code \`${model.verdict.code}\`, from the rubric below, chosen by the pattern and not by the writer.`);
   const imp = model.search && model.search.dailyTotals ? model.search.dailyTotals.impressions : null;
   const impValue = imp && typeof imp.value === 'number' ? imp.value : null;
-  const captured = impValue === null
-    ? 'nothing captured so far'
-    : `${impValue} impression${impValue === 1 ? '' : 's'} captured so far, which is provisional`;
-  L.push(`4. **What is not knowable yet:** ${model.search ? `final Search Console data ends ${model.search.finalThrough || 'before the window'}, so the week is not yet covered: ${captured}. This report does not put a date on when Google will start reporting, because nothing establishes one` : 'Search Console performance and index data were not reachable from this build; the 19 December run must read them with the app token or the daily snapshots'}.`);
+  const finalDays = Array.isArray(model.search && model.search.daily)
+    ? model.search.daily.filter((d) => d.status === 'measured').length
+    : 0;
+  const s4 = (model.signals || []).find((x) => x.id === 'S4');
+  let unknown;
+  if (!model.search) {
+    unknown = 'Search Console performance and index data were not reachable from this build; the 19 December run must read them with the app token or the daily snapshots';
+  } else if (finalDays >= 7 && impValue === 0) {
+    // The week is covered and the answer is nothing. Saying "not knowable yet" here
+    // would be the report hiding behind its own caveat.
+    unknown = `nothing on the search side is still pending: seven finalised days are in, and they contain zero impressions. Search Console can lag two to three days, and that lag does not turn a measured zero into an unknown`;
+  } else if (finalDays >= 7) {
+    unknown = `seven finalised days are in: ${impValue} impression${impValue === 1 ? '' : 's'} over the week${s4 && s4.pass === null ? ', under the visibility floor, so it cannot carry a verdict either way' : ''}. This report does not put a date on when Google will start reporting more, because nothing establishes one`;
+  } else {
+    const captured = impValue === null
+      ? 'nothing captured so far'
+      : `${impValue} impression${impValue === 1 ? '' : 's'} captured so far, which is provisional`;
+    unknown = `final Search Console data ends ${model.search.finalThrough || 'before the window'}, so the week is not yet covered: ${captured}. This report does not put a date on when Google will start reporting, because nothing establishes one`;
+  }
+  L.push(`4. **What is not knowable yet:** ${unknown}.`);
   L.push('');
 
   // ---- 2. what we published

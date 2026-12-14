@@ -392,3 +392,20 @@ test('a finalised week above the floor passes S4', () => {
   assert.strictEqual(s4.pass, true);
   assert.match(s4.evidence, /above the visibility floor/);
 });
+
+test('seven finalised days with zero impressions is a measured negative, not a gap', () => {
+  const week = Array.from({ length: 7 }, (_, i) => ({ date: `2026-12-1${i + 2}`, impressions: 0, clicks: 0, status: 'measured' }));
+  const search = {
+    daily: week,
+    dailyTotals: { impressions: { label: 'Impressions', value: 0, status: 'measured' }, clicks: { label: 'Clicks', value: 0, status: 'measured' } },
+  };
+  const signals = assemble.signalsFrom({ ...S4_BASE, impressions: search.dailyTotals.impressions, search });
+  const s4 = s4Of(signals);
+  assert.strictEqual(s4.pass, false, 'zero over a full finalised week is data');
+  assert.match(s4.evidence, /nobody found the blog/);
+  assert.match(s4.evidence, /lag two to three days/);
+  const v = assemble.pickVerdict(signals.map((s) => (['S1', 'S5', 'S6'].includes(s.id) ? { ...s, pass: true } : s)), { postsLive: 14, postsPlanned: 14, indexed: 12, knownToGoogle: 14, finalThrough: '2026-12-18' });
+  assert.strictEqual(v.code, 'MEASURABLE_NO_VISIBILITY');
+  assert.match(v.sentence, /nobody found the blog/);
+  assert.match(v.sentence, /not a missing number/);
+});

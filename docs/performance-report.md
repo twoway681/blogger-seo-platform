@@ -142,8 +142,14 @@ one crawl moves the number and the reading says nothing about whether people fin
 blog. A click is required as well, because impressions with no clicks are not an
 audience. The rule lives in `S4_RULE` in `server/report/assemble.js` so it is a stated
 constant, and the evidence line always prints the counts and which clause was not met.
-Still open for the owner: whether a *complete finalised week* that returns exactly zero
-impressions should read as a measured failure rather than not-yet-measurable.
+A **complete finalised week that returns exactly zero impressions is a measured negative
+result, not an absence of data**: the signal fails, and the report says in plain words
+that nobody found the blog in the week that was measured, naming the reporting lag once
+in the same paragraph and not using it to soften the finding. "Not yet measurable" is
+reserved for the case where the data does not exist - fewer than seven finalised days,
+or a capture that is still provisional. Between zero and the floor (a real but trivial
+number of impressions) the signal stays not judgeable, because that number cannot carry
+a verdict either way.
 
 ## Body metrics: what is counted, and what is not
 
