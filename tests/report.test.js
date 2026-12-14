@@ -404,8 +404,14 @@ test('seven finalised days with zero impressions is a measured negative, not a g
   assert.strictEqual(s4.pass, false, 'zero over a full finalised week is data');
   assert.match(s4.evidence, /nobody found the blog/);
   assert.match(s4.evidence, /lag two to three days/);
-  const v = assemble.pickVerdict(signals.map((s) => (['S1', 'S5', 'S6'].includes(s.id) ? { ...s, pass: true } : s)), { postsLive: 14, postsPlanned: 14, indexed: 12, knownToGoogle: 14, finalThrough: '2026-12-18' });
+  const v = assemble.pickVerdict(signals.map((s) => (['S1', 'S5', 'S6'].includes(s.id) ? { ...s, pass: true } : s)), { postsLive: 8, postsPlanned: 8, indexed: 7, knownToGoogle: 8, finalThrough: '2026-12-18' });
   assert.strictEqual(v.code, 'MEASURABLE_NO_VISIBILITY');
   assert.match(v.sentence, /nobody found the blog/);
   assert.match(v.sentence, /not a missing number/);
+  // Every number in the sentence comes from the data, never from the template: a
+  // report about 8 posts must not print a 14 borrowed from a fixture.
+  assert.match(v.sentence, /8 posts went out on schedule/);
+  assert.match(v.sentence, /indexed 7 of them/);
+  assert.doesNotMatch(v.sentence, /\b14\b/, 'no borrowed post count');
+  assert.doesNotMatch(v.sentence, /\b12\b/, 'no borrowed index count');
 });
