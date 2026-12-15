@@ -29,12 +29,16 @@
 
 const sharp = require('sharp');
 
-// Layout facts of the reading theme, measured on the live post at 360px (2026-12-14):
-// the reading column is 40rem on desktop, and 213px of usable width inside a 360px
-// viewport (1.1rem body padding each side plus Blogger's container padding), i.e.
-// 147px of the viewport is chrome, not image. Claiming the old 67px made the browser
-// ask for a 586px-wide source at DPR 2 and settle on the 960px file.
-const SLOT_PHONE = 'calc(100vw - 147px)';
+// Layout facts of the reading theme, measured on the live post at 360px.
+// The reading column is 40rem on desktop. On a phone the column is 100vw - 67px:
+// 32px of body margin plus 1.1rem (35.2px) of post-body padding each side.
+// It was 147px while Blogger's stock `figure { margin: 0 40px }` still applied: those
+// 80px of side margin held the hero at 213px wide inside a 293px column, and claiming
+// the narrower slot kept the browser off the 960px file. The theme edit in
+// docs/blog-theme-performance.md drops the figure margins below 45rem, so the slot is
+// the column again and this hint has to say so. Ship the two together: this constant
+// with the old theme would ask for a source wider than the slot, without it.
+const SLOT_PHONE = 'calc(100vw - 67px)';
 const SLOT_DESKTOP = '640px';
 const MOBILE_QUERY = '(max-width: 44.99rem)';
 const SIZES = `(min-width: 45rem) ${SLOT_DESKTOP}, ${SLOT_PHONE}`;

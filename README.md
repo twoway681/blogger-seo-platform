@@ -425,6 +425,17 @@ Demo mode ships a realistic corpus: three fake posts with bodies, one deliberate
   one-line summary each, a chronological list, and `CollectionPage`/`ItemList` JSON-LD. Each new post in the
   lane gets a "Filed in the AI lane" line linking back to its hub, in the same flow as the related-reading
   block; a hub created by that publish is linked in the post-publish PATCH, so the first post in a lane is
-  never left unlinked. A new hub page also triggers a `sitemap-pages.xml` submission (Blogger lists pages
-  outside `sitemap.xml`) and a Bing submission. `GET /api/blogs/:id/hubs` previews them,
-  `POST /api/blogs/:id/hubs/sync` rebuilds them. Reasoning: [`docs/topic-hubs.md`](docs/topic-hubs.md).
+  never left unlinked. A hub page that was created or rebuilt also triggers a `sitemap-pages.xml`
+  submission (Blogger lists pages outside `sitemap.xml`, and the hub is rebuilt on every publish in its
+  lane, so its lastmod moves even when the page itself is old) and a Bing submission.
+  `GET /api/blogs/:id/hubs` previews them, `POST /api/blogs/:id/hubs/sync` rebuilds them.
+  Reasoning: [`docs/topic-hubs.md`](docs/topic-hubs.md).
+
+## Crawler and feed surface
+
+`robots.txt`, the Atom and RSS feeds, both sitemaps, the favicon and touch icons, the error page and the
+pagination links are all Blogger-side and none of them is written by the publish path, so nothing fails
+when one of them rots. `node scripts/crawl-audit.js` checks all of it against the live blog (public URLs
+only, no credentials, about 30 seconds) and exits 1 on an error. Checks live in
+`server/crawl/surface.js`; findings and the exact Blogger-side fixes:
+[`docs/crawl-surface.md`](docs/crawl-surface.md).

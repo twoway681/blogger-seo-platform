@@ -98,7 +98,7 @@ test('a JPEG-only srcset on a Wikimedia image is rebuilt into a WebP picture', a
     assert.ok(out, 'expected the tag to be rebuilt');
     assert.match(out.html, /<picture>/);
     assert.match(out.html, /type="image\/webp"/);
-    assert.match(out.html, /sizes="calc\(100vw - 147px\)"/);
+    assert.match(out.html, /sizes="calc\(100vw - 67px\)"/);
     assert.match(out.html, /330px-Chip\.jpg\.webp 330w/);
   } finally { restore(); }
 });

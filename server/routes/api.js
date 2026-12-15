@@ -743,10 +743,14 @@ async function runPublish(user, post, mode, scheduledAt) {
     const finalized = await finalizePost(user, post, result, saveTokens, { lane, hubUrl });
     breadcrumb = finalized.breadcrumb;
     hubLineAdded = finalized.hubLine;
-    // A new page is not in sitemap.xml; Blogger lists pages separately. Submitting
-    // sitemap-pages.xml is what makes the hub discoverable at all.
-    const createdHubs = hubsSynced.filter((h) => h.status === 'created' && h.url);
-    if (createdHubs.length && siteUrl) {
+    // A page is not in sitemap.xml; Blogger lists pages separately. The hub page is
+    // rebuilt on every publish in its lane, so its lastmod moves even when the page
+    // itself was created days ago. Resubmitting only on creation left Search Console
+    // reading the first version it ever fetched, which is why an update counts here
+    // too. The pages sitemap is also the only place a hub is listed, so it has to be
+    // declared in robots.txt as well - see docs/crawl-surface.md.
+    const touchedHubs = hubsSynced.filter((h) => (h.status === 'created' || h.status === 'updated') && h.url);
+    if (touchedHubs.length && siteUrl) {
       const pagesSitemapUrl = `${siteUrl}sitemap-pages.xml`;
       try {
         const sent = await sc.submitSitemap(user, siteUrl, pagesSitemapUrl, saveTokens(user.id));
@@ -758,7 +762,7 @@ async function runPublish(user, post, mode, scheduledAt) {
       try {
         await bing.afterPublish({
           userId: user.id, blogId: post.blogId, blogUrl: blogUrlFor(user.id, post.blogId),
-          url: createdHubs[0].url, postUpdatedAt: new Date().toISOString(),
+          url: touchedHubs[0].url, postUpdatedAt: new Date().toISOString(),
         });
       } catch (err) {
         console.warn('[hubs] bing submit for the new hub failed:', err.message);
