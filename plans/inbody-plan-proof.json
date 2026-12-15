@@ -1,0 +1,28 @@
+[
+  {
+    "url": "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html",
+    "add": [
+      {
+        "afterParagraph": 5,
+        "html": "<p>That cliff is not unique to Astra: <a href=\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html\">OpenAI's four-rung price table</a> puts the same 272K threshold on Terra, at $1.00 per million input tokens rather than $8.</p>"
+      },
+      {
+        "afterParagraph": 6,
+        "html": "<p>Choosing the rung is only half of it. <a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-the-one-you-do-not.html\">LangChain's 42 percent cut</a> came from refusing to send every request to the most expensive model at all, which moved its average thread cost more than any single model change.</p>"
+      }
+    ]
+  },
+  {
+    "url": "https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html",
+    "add": [
+      {
+        "afterParagraph": 3,
+        "html": "<p>Routing each request to the rung that fits is where the money actually is: <a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-the-one-you-do-not.html\">LangChain cut its average thread cost by 42 percent</a> by refusing to send every request to the most expensive model, not by finding a cheaper one.</p>"
+      },
+      {
+        "afterParagraph": 5,
+        "html": "<p>Two different limits sit under that idea, and they are priced differently: the price cliff is in this table, and the <a href=\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\">272K threshold on Astra</a> is the same rule applied to a model that costs eight times as much per input token.</p>"
+      }
+    ]
+  }
+]
