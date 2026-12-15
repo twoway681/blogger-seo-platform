@@ -356,3 +356,17 @@ test('a post with no label but the lane line still counts', () => {
   const picked = hubs.pickLanePosts([withLine, noLine], lane);
   assert.deepEqual(picked.map((p) => p.url), ['https://b.example/2026/12/old-ai-story.html']);
 });
+
+// A fresh instance has no blogs row. The hub routes used to answer blog_not_found
+// there, which is the same "works only because one box has a row" bug as the ledger.
+test('the hub sync route creates the blog row instead of failing on a fresh instance', async () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(process.env.DATA_DIR + '/app.db');
+  db.prepare('DELETE FROM blogs WHERE id = ?').run('fake-blog-1');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM blogs WHERE id = ?').get('fake-blog-1').n, 0);
+  const res = await call('POST', '/api/blogs/fake-blog-1/hubs/sync');
+  const body = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(body).slice(0, 200));
+  assert.ok(body.hubs && body.hubs.length, 'a hub result came back');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM blogs WHERE id = ?').get('fake-blog-1').n, 1, 'the row was created');
+});

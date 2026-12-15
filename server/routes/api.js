@@ -1326,12 +1326,35 @@ router.get('/blogs/:blogId/orphans', requireAuth, async (req, res) => {
 });
 
 // --- Topic hubs ---------------------------------------------------------------
+
+// A blog row is bookkeeping the app should own. A fresh instance that has never
+// loaded the dashboard has no row for the blog, and every route that needs the blog's
+// name or URL then answers blog_not_found - a button that only works because one box
+// happens to have a row. Create the row on first use instead of assuming it exists.
+async function ensureBlogRow(user, blogId, saveTokens) {
+  const id = String(blogId);
+  const existing = db.prepare('SELECT id, name, url FROM blogs WHERE id = ? AND user_id = ?').get(id, user.id);
+  if (existing) return existing;
+  let name = null;
+  let url = null;
+  try {
+    const list = await provider.listBlogs(user, saveTokens);
+    const hit = (list.items || []).find((b) => String(b.id) === id);
+    if (hit) { name = hit.name || null; url = hit.url || null; }
+  } catch (err) {
+    console.warn('[blogs] could not read the blog list to fill a missing row:', err.message);
+  }
+  if (!url) url = `https://www.blogger.com/blog/posts/${id}`;
+  db.prepare('INSERT OR IGNORE INTO blogs (id, user_id, name, url, provider, raw_json) VALUES (?,?,?,?,?,?)')
+    .run(id, user.id, name, url, provider.isGoogle() ? 'google' : 'fake', '{}');
+  return db.prepare('SELECT id, name, url FROM blogs WHERE id = ? AND user_id = ?').get(id, user.id);
+}
+
 // GET previews what each lane hub would look like from the live post list (no writes);
 // POST rebuilds them now, for the dashboard button and for repairing a page by hand.
 router.get('/blogs/:blogId/hubs', requireAuth, async (req, res) => {
-  const blog = db.prepare('SELECT name, url FROM blogs WHERE id = ? AND user_id = ?').get(req.params.blogId, req.user.id);
-  if (!blog) return res.status(404).json({ error: 'blog_not_found' });
   try {
+    const blog = await ensureBlogRow(req.user, req.params.blogId, saveTokens(req.user.id));
     const list = await provider.listPosts(req.user, req.params.blogId, saveTokens(req.user.id));
     const pages = await provider.listPages(req.user, req.params.blogId, saveTokens(req.user.id));
     const posts = (list.items || []).filter((p) => p.url);
@@ -1358,8 +1381,7 @@ router.get('/blogs/:blogId/hubs', requireAuth, async (req, res) => {
 });
 
 router.post('/blogs/:blogId/hubs/sync', requireAuth, async (req, res) => {
-  const blog = db.prepare('SELECT name, url FROM blogs WHERE id = ? AND user_id = ?').get(req.params.blogId, req.user.id);
-  if (!blog) return res.status(404).json({ error: 'blog_not_found' });
+  const blog = await ensureBlogRow(req.user, req.params.blogId, saveTokens(req.user.id));
   const willCallLive = provider.isGoogle() && !config.livePublishingEnabled;
   if (willCallLive) {
     return res.status(409).json({ error: 'publish_mode_dry_run', message: 'PUBLISH_MODE is not "live" - hubs are built, not written.' });
