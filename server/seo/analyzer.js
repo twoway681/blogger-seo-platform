@@ -19,8 +19,12 @@ function countKeywordOccurrences(text, keyword) {
   const kw = String(keyword || '').trim().toLowerCase();
   if (!kw) return 0;
   const hay = ` ${String(text || '').toLowerCase()} `;
-  const needle = kw.replace(/\s+/g, '\\s+');
-  const re = new RegExp(`(^|[^a-z0-9])${escapeRegExp(needle)}([^a-z0-9]|$)`, 'g');
+  // Escape the keyword first, then turn its whitespace into \s+. The other order
+  // escapes the backslash that the whitespace replacement just inserted, so the
+  // pattern looks for a literal "\s+" and a multi-word keyword can never match: every
+  // post with a two-word focus keyword was scored with a false zero.
+  const needle = escapeRegExp(kw).replace(/\s+/g, '\\s+');
+  const re = new RegExp(`(^|[^a-z0-9])${needle}([^a-z0-9]|$)`, 'g');
   const m = hay.match(re);
   return m ? m.length : 0;
 }
