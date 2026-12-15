@@ -181,6 +181,28 @@ function laneOf(post) {
 }
 
 // ---------------------------------------------------------------------------
+// What a coverage state means in plain words, so the report never prints Google's phrase
+// with no interpretation. Keys are the states Google returns, matched case-insensitively;
+// anything unlisted is quoted verbatim and left uninterpreted rather than guessed at.
+
+const COVERAGE_NOTES = [
+  [/^submitted and indexed/i, 'indexed: Google can show it in results'],
+  [/^discovered - currently not indexed/i, 'Google knows the URL and has not fetched it yet; on a week-old site that is a queue, not a verdict'],
+  [/^crawled - currently not indexed/i, 'Google fetched it and chose not to index it yet; that is a judgement about the page, not a missing URL'],
+  [/^duplicate/i, 'Google treats another URL as the canonical copy'],
+  [/^redirect error/i, 'the crawl followed a redirect it could not resolve at that moment; compare with what the URL serves now'],
+  [/^soft 404/i, 'Google read the page as not found'],
+  [/^blocked/i, 'Google was blocked from fetching it'],
+  [/^excluded by .*noindex/i, 'the page asks not to be indexed'],
+];
+
+function coverageNote(state) {
+  if (!state) return 'Google returned no coverage state for this URL';
+  for (const [re, note] of COVERAGE_NOTES) if (re.test(state)) return note;
+  return 'not interpreted: this state is not one the report knows';
+}
+
+// ---------------------------------------------------------------------------
 // Index state roll-up. States are printed verbatim and counted by name: "discovered,
 // currently not indexed" and "crawled, currently not indexed" mean different things.
 
@@ -242,6 +264,9 @@ function signalsFrom({ posts, aiPosts, plannedPerDay, days, daysObserved, window
   const finalDays = Array.isArray(search && search.daily)
     ? search.daily.filter((d) => d.status === STATUS.MEASURED).length
     : 0;
+  const provisionalRows = Array.isArray(search && search.daily)
+    ? search.daily.filter((d) => d.status === STATUS.PARTIAL).length
+    : 0;
   const clicksValue = search && search.dailyTotals && search.dailyTotals.clicks
     ? search.dailyTotals.clicks.value
     : null;
@@ -253,7 +278,7 @@ function signalsFrom({ posts, aiPosts, plannedPerDay, days, daysObserved, window
       id: 'S4',
       name: 'Search visibility',
       pass: null,
-      evidence: `${impressions.value} impression(s) and ${clicksValue === null ? 'no' : clicksValue} click(s) captured, but only ${finalDays} of ${S4_RULE.finalDays} finalised day(s) - provisional data is not a visibility reading`,
+      evidence: `${impressions.value} impression(s) and ${clicksValue === null ? 'no' : clicksValue} click(s) captured, but only ${finalDays} of ${S4_RULE.finalDays} finalised day(s) - ${provisionalRows ? 'provisional data is not a visibility reading' : 'a capture with no day inside the week is not a visibility reading'}`,
     };
   } else if (impressions.value === 0) {
     // Seven finalised days with nothing in them is a measurement, not a gap. Saying
@@ -308,6 +333,35 @@ function planPhrase(facts) {
   return `${n} AI posts so far against the ${due} due by day ${facts.daysObserved} of ${facts.daysTotal}, with ${left} day${left === 1 ? '' : 's'} still to run`;
 }
 
+// What the run actually did about failures. A sentence may only claim "zero recorded
+// failures" when a source counted them; with no source it says so instead.
+function failurePhrase(facts) {
+  const n = facts.failures;
+  if (n === null || n === undefined) return 'the failure count needs a publish-record source';
+  if (n === 0) return 'zero recorded failures';
+  return `${n} recorded publish failure${n === 1 ? '' : 's'}`;
+}
+
+// What the run actually read for search, named precisely. A snapshot is not the API, and
+// saying "could not read Search Console at all" while quoting numbers from a capture is a
+// document contradicting itself.
+function searchClause(facts) {
+  const through = facts.finalThrough;
+  const win = facts.searchWindow;
+  const span = win && win[0] && win[1] ? `${win[0]} to ${win[1]}` : null;
+  if (facts.searchSource === 'api') {
+    return through
+      ? `the live Search Console API's final data ends ${through}`
+      : 'the live Search Console API returned no finalised day inside the week';
+  }
+  if (facts.searchSource === 'snapshot') {
+    const when = facts.searchCapturedAt ? fmtIst(facts.searchCapturedAt) : 'an earlier run';
+    const covered = span ? ` covering ${span}` : '';
+    return `this build read Search Console from a capture taken ${when}${covered}, not the live API${through ? `, and that capture's final data ends ${through}` : ', and the capture holds no finalised day inside the week'}`;
+  }
+  return 'this build could not read Search Console at all';
+}
+
 function pickVerdict(signals, facts) {
   const by = Object.fromEntries(signals.map((s) => [s.id, s]));
   const n = facts.postsLive;
@@ -318,14 +372,14 @@ function pickVerdict(signals, facts) {
   if (by.S1.pass === false) {
     return {
       code: 'PIPELINE_FAILED',
-      sentence: `The pipeline did not run clean: ${planPhrase(facts)} went live. Nothing below can be read as a result about Google until that is fixed.`,
+      sentence: `The pipeline did not run clean: ${planPhrase(facts)}, ${failurePhrase(facts)}. Nothing below can be read as a result about Google until that is fixed.`,
     };
   }
   const unjudgeable = ['S2', 'S3', 'S6'].some((id) => by[id].pass === null);
   if (unjudgeable) {
     return {
       code: 'NOT_YET_MEASURABLE',
-      sentence: `The week was too early to answer the question. Publishing worked (${n} posts, zero recorded failures), but Search Console's reporting window does not yet cover the week${facts.finalThrough ? `: final data ends ${facts.finalThrough}` : ', and this build could not read Search Console at all'}, and a new property can take up to a week before it reports. The report is a baseline: it states what was measured and marks search visibility as not yet measurable, rather than promising a date for it.`,
+      sentence: `The week was too early to answer the question. Publishing worked (${n} AI posts, ${failurePhrase(facts)}), but ${searchClause(facts)}, so the reporting window does not yet cover the week. A new property can take up to a week before it reports. The report is a baseline: it states what was measured and marks search visibility as not yet measurable, rather than promising a date for it.`,
     };
   }
   if (by.S2.pass === false || by.S3.pass === false || by.S6.pass === false) {
@@ -336,7 +390,7 @@ function pickVerdict(signals, facts) {
         : 'the quality floor is not met on the published posts';
     return {
       code: 'MEASURABLE_MIXED',
-      sentence: `The pipeline ran clean (${planPhrase(facts)}, zero recorded failures), but ${cause}. ${['S2', 'S3', 'S6'].filter((id) => by[id].pass === false).join(', ')} fail; S1 passes.`,
+      sentence: `The pipeline ran (${planPhrase(facts)}, ${failurePhrase(facts)}), but ${cause}. ${['S2', 'S3', 'S6'].filter((id) => by[id].pass === false).join(', ')} fail; S1 passes.`,
     };
   }
   if (by.S3.pass === false) {
@@ -507,7 +561,7 @@ function cadence(posts, since, until, perDay = 2) {
 function buildModel(input) {
   const {
     generatedAt, window: win, mode, blog, posts, pages, sitemap, pageviews, search, coverage,
-    ledger, changes, tests, seo, sources, commit, launch,
+    ledger, changes, tests, seo, sources, commit, launch, publishes,
   } = input;
 
   const postsLive = posts.length;
@@ -545,6 +599,14 @@ function buildModel(input) {
     daysObserved: daysObserved || 0,
     daysTotal: days || 7,
     windowComplete: Boolean(win.complete),
+    // A failure count is only a fact when a source counted it. The publish records are
+    // the app's own record of every attempt, so they are preferred over the ledger.
+    failures: publishes && publishes.available
+      ? publishes.failed
+      : (ledger && ledger.available ? ledger.failed : null),
+    searchSource: search && search.source ? search.source : null,
+    searchCapturedAt: search && search.capturedAt ? search.capturedAt : null,
+    searchWindow: search && search.window ? search.window : null,
     indexed: coverage.indexed === null ? 0 : coverage.indexed,
     knownToGoogle: coverage.known,
     finalThrough: search && search.finalThrough,
@@ -589,6 +651,7 @@ function buildModel(input) {
     seo,
     checks,
     lanes,
+    publishes: publishes || { available: false, total: 0, published: 0, failed: 0, note: 'no publish-record source in this build' },
     launch: launchPosts,
     launchCount: launchPosts.length,
     // Blog-wide total: the plan window plus the launch, which is what the blog itself
@@ -601,4 +664,5 @@ module.exports = {
   IST, istDay, istParts, fmtIst, fmtPt, inWindow, laneOf,
   bodyMetrics, provenanceOf, splitBody, wordCount, rollupCoverage,
   signalsFrom, pickVerdict, changesByDay, brokenChecks, buildModel, rate, cadence,
+  coverageNote, failurePhrase, searchClause,
 };

@@ -5,7 +5,7 @@
 // to the status on the metric (see status.js). This file only lays the model out.
 
 const { STATUS, DEFINITIONS, formatMetric } = require('./status');
-const { fmtIst, fmtPt } = require('./assemble');
+const { fmtIst, fmtPt, coverageNote } = require('./assemble');
 
 const dash = '—';
 
@@ -79,7 +79,10 @@ function renderMarkdown(model) {
   const planLine = win.complete
     ? `${live} AI posts live through Blogsmith in the window, of ${planned} planned`
     : `${live} AI posts live so far, against the ${2 * daysIn} due by day ${daysIn} of 7, with ${Math.max(0, 7 - daysIn)} day${Math.max(0, 7 - daysIn) === 1 ? '' : 's'} still to run`;
-  L.push(`1. **What ran:** ${planLine}${model.ledger && model.ledger.available ? `, ${model.ledger.failed} recorded failures` : '; failure count needs the publish ledger'}.`);
+  const failureTail = model.publishes && model.publishes.available
+    ? `, ${model.publishes.failed} recorded publish failure${model.publishes.failed === 1 ? '' : 's'} across ${model.publishes.total} attempt${model.publishes.total === 1 ? '' : 's'}`
+    : (model.ledger && model.ledger.available ? `, ${model.ledger.failed} recorded failures` : '; failure count needs the publish records');
+  L.push(`1. **What ran:** ${planLine}${failureTail}.`);
   L.push(`2. **What Google did:** ${model.sitemap && model.sitemap.fetchedByGoogle !== undefined ? (model.sitemap.fetchedByGoogle ? `sitemap fetched ${model.sitemap.lastDownloaded}` : 'sitemap never fetched') : 'sitemap fetch state not available to this build'}; ${model.coverage.indexed !== null ? `${model.coverage.known} of ${model.coverage.total} post URLs known to Google, ${model.coverage.indexed} indexed` : 'index state needs Search Console URL Inspection'}; ${model.search && model.search.dailyTotals ? `${formatMetric(model.search.dailyTotals.impressions)}` : 'impressions not available to this build'}.`);
   L.push(`3. **What that means:** verdict code \`${model.verdict.code}\`, from the rubric below, chosen by the pattern and not by the writer.`);
   const imp = model.search && model.search.dailyTotals ? model.search.dailyTotals.impressions : null;
@@ -98,10 +101,18 @@ function renderMarkdown(model) {
   } else if (finalDays >= 7) {
     unknown = `seven finalised days are in: ${impValue} impression${impValue === 1 ? '' : 's'} over the week${s4 && s4.pass === null ? ', under the visibility floor, so it cannot carry a verdict either way' : ''}. This report does not put a date on when Google will start reporting more, because nothing establishes one`;
   } else {
-    const captured = impValue === null
-      ? 'nothing captured so far'
-      : `${impValue} impression${impValue === 1 ? '' : 's'} captured so far, which is provisional`;
-    unknown = `final Search Console data ends ${model.search.finalThrough || 'before the window'}, so the week is not yet covered: ${captured}. This report does not put a date on when Google will start reporting, because nothing establishes one`;
+    // Say which source this run actually read, and what it covered. A capture is not the
+    // API, and a document that says "could not read Search Console" while quoting numbers
+    // from it is arguing with itself.
+    const win = Array.isArray(model.search.window) && model.search.window[0] ? model.search.window : null;
+    const src = model.search.source === 'snapshot'
+      ? `a capture taken ${model.search.capturedAt ? fmtIst(model.search.capturedAt) : 'earlier'}${win ? ` covering ${win[0]} to ${win[1]}` : ''}, not the live API`
+      : `the live Search Console API read ${fmtIst(model.search.capturedAt || m.generatedAt)}`;
+    const provisionalDays = (model.search.daily || []).filter((d) => d.status === 'partial').length;
+    const captured = impValue === null || impValue === 0
+      ? 'no impressions in the data captured to date'
+      : `${impValue} impression${impValue === 1 ? '' : 's'} captured to date${provisionalDays ? `, of which ${provisionalDays} day(s) are still provisional` : ''}`;
+    unknown = `This run read ${src}: ${captured}, and final data ends ${model.search.finalThrough || 'before the window'}, so the week is not yet covered. Search visibility is not yet measurable. This report does not put a date on when Google will start reporting, because nothing establishes one`;
   }
   L.push(`4. **What is not knowable yet:** ${unknown}.`);
   L.push('');
@@ -111,6 +122,10 @@ function renderMarkdown(model) {
   L.push('');
   L.push(coverageLine(`Source: ${model.postsSource}. Publish times from the blog's own record, converted to IST with the Pacific time in brackets.`));
   L.push('');
+  if (model.publishes && model.publishes.available) {
+    L.push(`**Publish records:** ${model.publishes.total} attempt${model.publishes.total === 1 ? '' : 's'} recorded for this window, ${model.publishes.published} published, ${model.publishes.failed} failed. "Score at publish" is the app's own SEO score at the moment of publishing, with the focus keyword it used; "Re-scored now" is the same analyzer run again over the published HTML today. They are different measurements and are never averaged together.`);
+    L.push('');
+  }
   if (model.lanes && model.lanes.otherCount) {
     const others = model.lanes.other.map((p) => `${p.title} (${p.lane})`).join('; ');
     L.push(`**Scope:** ${model.lanes.aiCount} post${model.lanes.aiCount === 1 ? '' : 's'} in the AI lane, counted by the blog's own AI label, plus ${model.lanes.otherCount} one-off ${model.lanes.otherCount === 1 ? 'story' : 'stories'} in another lane: ${others}. The AI-lane count is the number the plan is judged against; the one-offs are listed here so nothing is quietly counted as AI news.`);
@@ -133,7 +148,8 @@ function renderMarkdown(model) {
     { label: 'Links out / in (article)', value: (r) => `${r.internalLinksOut} / ${r.internalLinksIn}`, align: 'right' },
     { label: 'Links in injected block', value: (r) => (r.relatedBlockLinks === undefined ? dash : r.relatedBlockLinks), align: 'right' },
     { label: 'H2 / H3', value: (r) => `${r.headings.h2} / ${r.headings.h3}`, align: 'right' },
-    { label: 'Re-scored SEO', value: (r) => (r.seoScore === null || r.seoScore === undefined ? dash : r.seoScore), align: 'right' },
+    { label: 'Score at publish', value: (r) => (r.seoScoreAtPublish === null || r.seoScoreAtPublish === undefined ? dash : r.seoScoreAtPublish), align: 'right' },
+    { label: 'Re-scored now', value: (r) => (r.seoScore === null || r.seoScore === undefined ? dash : r.seoScore), align: 'right' },
     { label: 'Focus keyword', value: (r) => (r.focusKeyword === null || r.focusKeyword === undefined ? dash : r.focusKeyword) },
     { label: 'Via Blogsmith', value: (r) => r.provenance },
   ], model.posts.map((p, i) => ({ ...p, n: i + 1 }))));
@@ -182,6 +198,16 @@ function renderMarkdown(model) {
     }
   }
   L.push('');
+  if (model.sitemap && model.sitemap.rows && model.sitemap.rows.length && model.coverage.indexed !== null) {
+    // Two numbers about indexation come from two different places, and they routinely
+    // disagree: the sitemap row is Google's own count for the sitemap file, the roll-up
+    // is per-URL inspection. Printing both without saying which to trust is how a report
+    // ends up contradicting itself.
+    const submitted = model.sitemap.rows.reduce((a, r) => a + (r.submitted || 0), 0);
+    const sitemapIndexed = model.sitemap.rows.reduce((a, r) => a + (r.indexed || 0), 0);
+    L.push(`**The two index numbers do not come from the same place.** The sitemap rows above report ${submitted} URL(s) submitted and ${sitemapIndexed} indexed: that is Google's own count for the sitemap file, and for a Blogger sitemap it is frequently left at 0 or omitted. The per-URL inspection below is the measurement this report uses: ${model.coverage.indexed} of ${model.coverage.inspected} inspected URL(s) are "Submitted and indexed". Where they disagree, the inspection wins.`);
+    L.push('');
+  }
   L.push('### Index state per URL');
   L.push('');
   if (model.coverage.indexed !== null) {
@@ -190,8 +216,9 @@ function renderMarkdown(model) {
     L.push(table([
       { label: 'URL', value: (r) => r.url },
       { label: 'Coverage state (verbatim)', value: (r) => r.coverageState || 'not reported' },
-      { label: 'Verdict', value: (r) => r.verdict || dash },
+      { label: 'What it means', value: (r) => coverageNote(r.coverageState) },
       { label: 'Last crawl', value: (r) => (r.lastCrawlTime ? fmtIst(r.lastCrawlTime) : 'never crawled') },
+      { label: 'Serves now', value: (r) => r.liveStatus || 'not checked' },
       { label: 'Google canonical', value: (r) => r.googleCanonical || dash },
       { label: 'Declared canonical', value: (r) => r.userCanonical || dash },
       { label: 'Rich results', value: (r) => r.richResults || dash },
@@ -276,6 +303,16 @@ function renderMarkdown(model) {
       { label: 'Plan', value: (r) => r.plan, align: 'right' },
       { label: 'Met', value: (r) => (r.met ? 'yes' : 'no') },
     ], model.cadence));
+    L.push('');
+  }
+  if (model.publishes && model.publishes.available) {
+    const scores = model.publishes.rows.map((r) => r.seo_score).filter((v) => v !== null && v !== undefined && v !== '').map(Number);
+    L.push(metricsBlock([
+      { label: 'Publish attempts, window', value: model.publishes.total, status: STATUS.MEASURED, source: 'publishes table' },
+      { label: 'Published', value: model.publishes.published, status: STATUS.MEASURED, source: 'publishes table, status=published, not a dry run' },
+      { label: 'Failed', value: model.publishes.failed, status: STATUS.MEASURED, source: 'publishes table, status=failed' },
+      { label: 'Mean SEO at publish', value: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null, status: scores.length ? STATUS.MEASURED : STATUS.NO_DATA, source: 'publishes table, seo_score' },
+    ]));
     L.push('');
   }
   L.push(metricsBlock([

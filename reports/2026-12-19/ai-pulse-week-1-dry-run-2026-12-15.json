@@ -2,9 +2,9 @@
   "model": {
     "meta": {
       "title": "AI Pulse: first week publishing through Blogsmith",
-      "subtitle": "Dry run, data through 15 Dec 2026 20:49 IST",
-      "generatedAt": "2026-12-15T15:19:56.621Z",
-      "generatedAtIst": "15 Dec 2026 20:49 IST",
+      "subtitle": "Dry run, data through 15 Dec 2026 20:54 IST",
+      "generatedAt": "2026-12-15T15:24:32.639Z",
+      "generatedAtIst": "15 Dec 2026 20:54 IST",
       "mode": "dry-run",
       "window": {
         "since": "2026-12-13",
@@ -20,9 +20,9 @@
         "siteUrl": null
       },
       "commit": {
-        "sha": "5b8f8cf",
-        "date": "2026-12-15 20:14:16 +0530",
-        "subject": "claims: a figure quoted from a cited source is not an invented threshold, and every block is logged"
+        "sha": "364448a",
+        "date": "2026-12-15 20:50:37 +0530",
+        "subject": "report: measure the plan over 13-19 December on AI posts, with the 12 December launch as a baseline"
       },
       "sources": [
         {
@@ -56,6 +56,12 @@
           "detail": "no ledger source passed (--ledger-json from scripts/publish-ledger.js, or --ledger-csv); the app's SQLite and Blob copies are not in this environment"
         },
         {
+          "id": "publish-records",
+          "kind": "SQLite publishes table",
+          "available": true,
+          "detail": "5 publish record(s) from /tmp/data/app.db"
+        },
+        {
           "id": "google-sitemaps",
           "kind": "Search Console sitemaps (snapshot)",
           "available": true,
@@ -77,7 +83,7 @@
           "id": "git-log",
           "kind": "git",
           "available": true,
-          "detail": "32 commits in the window"
+          "detail": "33 commits in the window"
         }
       ],
       "statusDefinitions": [
@@ -116,8 +122,8 @@
       ]
     },
     "verdict": {
-      "code": "NOT_YET_MEASURABLE",
-      "sentence": "The week was too early to answer the question. Publishing worked (6 posts, zero recorded failures), but Search Console's reporting window does not yet cover the week, and this build could not read Search Console at all, and a new property can take up to a week before it reports. The report is a baseline: it states what was measured and marks search visibility as not yet measurable, rather than promising a date for it."
+      "code": "MEASURABLE_MIXED",
+      "sentence": "The pipeline ran (6 AI posts so far against the 6 due by day 3 of 7, with 4 days still to run, 1 recorded publish failure), but the quality floor is not met on the published posts. S6 fail; S1 passes."
     },
     "signals": [
       {
@@ -153,8 +159,8 @@
       {
         "id": "S6",
         "name": "Quality floor",
-        "pass": null,
-        "evidence": "no focus keyword was recorded for any post in this build, so a re-score would measure the missing keyword rather than quality"
+        "pass": false,
+        "evidence": "mean re-scored SEO 71.8; fewest internal links 0; every post has an image with alt text; Article rich result not checkable without URL Inspection"
       }
     ],
     "posts": [
@@ -190,16 +196,23 @@
         "provenance": "blogsmith (BreadcrumbList marker)",
         "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"AI Pulse\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Britain's AI Plan Buys In, and the Guardrails Are Voluntary\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html\"}]}</script><p>The UK government used 15 December to preview what it will publish on Thursday: a Plan for Britain that treats AI not as one industry among many but as \"a foundational layer of our economy and our public services\". The release sets out four guardrails for what it calls Trusted AI, flagship clusters in the North-East of England, Scotland and Wales, and an explicit promise to use government procurement to create demand at home. The interesting part is not the money. It is the mechanism: Britain is choosing to buy AI before it legislates it.</p>\n\n<figure><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/330px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/500px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 500w\" sizes=\"calc(100vw - 147px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/500px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/960px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/1280px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 1280w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/1280px-10_Downing_Street_%28geograph_5460596%29.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/500px-10_Downing_Street_%28geograph_5460596%29.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/960px-10_Downing_Street_%28geograph_5460596%29.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/1280px-10_Downing_Street_%28geograph_5460596%29.jpg 1280w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 147px)\" width=\"1280\" height=\"788\" alt=\"The front door of 10 Downing Street with a police officer standing outside\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption>Photo: Peter McDermott, CC BY-SA 2.0, via Wikimedia Commons.</figcaption></figure>\n\n<h2>What is actually being announced</h2>\n\n<p>Four guardrails, in the government's own words: <strong>human control</strong>, meaning AI must do what people want and humans must be able to spot when it goes wrong and intervene; <strong>transparency</strong>, meaning governments and the public must know the risks, with developers sharing what they know and reporting incidents quickly; <strong>independent verification</strong>, meaning independent experts must be able to check that developers are managing those risks; and <strong>a force for good</strong>, meaning AI must be kept away from those who would do us harm.</p>\n\n<p>On geography, the plan promises flagship clusters in the North-East of England, Scotland and Wales, \"creating thousands of skilled jobs by 2030\", with each cluster \"designated as a vital area for national security\". Scotland gets the most detail: up to <strong>£100 million</strong> of funding for the Critical Technologies Supercluster anchored in Glasgow, which the release says \"could comprise a mix of direct capital investment, advance market commitments, targeted R&D funding and financing capacity\". There are also to be clusters of excellence for AI-enabled science in Scotland, the Midlands and the North-West of England.</p>\n\n<h2>The guardrails are voluntary standards, not law</h2>\n\n<p>This is the sentence that decides how much the four guardrails are worth. The AI Security Institute \"published first drafts of three voluntary technical standards\" last week, which \"set out practical steps that AI companies could take to put these four guardrails into effect and are offered as a basis for consultation and discussion with international partners\".</p>\n\n<p>Voluntary standards, offered for consultation. Nothing in the release makes them binding on anyone. What the government does have is a buyer's lever: the plan says each cluster will \"use government procurement to create demand at home\". For a company selling into the public sector, a contract condition is harder to ignore than a principle, and that is where these guardrails will either acquire teeth or stay a press release.</p>\n\n<p>The institution behind them is real enough. The AI Security Institute has been evaluating the most advanced systems since November 2023, has \"more than 100 technical experts\", and has \"tested more than 55 of the most powerful AI systems\". The Budget \"added a further £500 million for testing frontier AI and AI-powered cyber defences\".</p>\n\n<h2>What it costs, and who is paying</h2>\n\n<p>The public money named in the release runs through hardware and place. The vehicle is the AI Hardware Plan: a programme the release sizes at <strong>£1.1 billion</strong>, and which it says has delivered investment of more than <strong>£300 million</strong> in its first six months. At the next Spending Review, the government says it will \"prioritise investment in British AI hardware\". Scotland's share is the £100 million above.</p>\n\n<p>The private numbers are the government's argument that this is working. British semiconductor startups \"have raised £2.1 billion of private investment so far this year – more than in the previous six years combined\". UK startups overall \"have raised £24.8 billion in venture capital so far in 2026, already 28% more than in the whole of 2025 (£19.4 billion)\", and AI startups \"raised £16.5 billion of that – 66% of all UK venture capital, up from £6.7 billion in 2025\". The release adds that UK startups \"raised 40% of all European venture capital this year, more than France (£9.0 billion) and Germany (£8.9 billion) combined\".</p>\n\n<h2>The promise with no mechanism yet</h2>\n\n<p>Two commitments in the release are about rights rather than money, and they are worth reading closely because they are the ones a citizen would care about. \"Whenever AI plays a material part in an important public-service decision, people should know it was used, get an explanation they can understand, and be able to reach someone who can put a mistake right.\" And: \"Government will always be able to stop a system that is doing harm, and the public will have a right to know when things go wrong.\"</p>\n\n<p>Those are strong statements. What they do not yet have, at least in this document, is a mechanism: no named body that receives the explanation request, no timescale for a decision, no route of appeal. The plan itself is published on Thursday, and that is where a mechanism would have to appear. Until it does, this is a principle, and principles are the easy part.</p>\n\n<h2>Who this actually touches</h2>\n\n<p>Public-sector buyers first: the release names cancer screening, tutoring, planning decisions and identifying children who need support, which means health, education, local government and the police as the customers. Then the mayors in England, who the release says will lead the charge regionally, and the devolved administrations in Scotland and Wales, who are named as partners in delivery. Then the vendors: any company selling AI into the public sector now has a clearer picture of the standards it will be measured against, even if those standards are voluntary today. And the hardware firms and semiconductor startups, who are the intended beneficiaries of the £1.1 billion plan and the Spending Review commitment.</p>\n\n<h2>What to watch</h2>\n\n<p>Three things, in order of how much they would change the picture. First, Thursday's plan: does a voluntary standard become a procurement condition, and does the explanation right get an institution behind it? Second, what \"vital area for national security\" means in practice for the clusters, because that designation can shape who is allowed to invest and what can be sold where. Third, whether the Scotland money is new or repackaged, which the release does not settle. The Prime Minister also frames the international pitch around the G20 Presidency next year, so expect the guardrails to be exported as a template rather than kept at home.</p>\n\n<p>None of this is a criticism of the ambition. It is a description of where the plan currently sits: a government that has decided the fastest route to trustworthy AI is to be its largest customer, with standards that are, for now, a draft offered for discussion.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li><a href=\"https://www.gov.uk/government/news/prime-minister-plan-for-britain-will-treat-ai-as-foundational-to-the-economy\">GOV.UK, \"Prime Minister: Plan for Britain will treat AI as foundational to the economy\", 15 December 2026</a></li>\n</ul>\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html\">A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks&#39; Forge-cyber-1 Actually Shows</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\">Two AI moves that matter this week: a state shutdown order and agents that run inside AWS</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\">GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff</a></li></ul>\n<!-- blogsmith:hub -->\n<p style=\"font-size:15px;line-height:1.6\">Filed in the AI lane. The <a href=\"https://blogsmithai.blogspot.com/p/ai-hub.html\">AI hub</a> collects every AI story on this blog, grouped by topic.</p>",
         "internalLinksIn": 0,
-        "seoScore": null,
-        "focusKeyword": null,
-        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "seoScore": 71,
+        "focusKeyword": "Trusted AI",
+        "seoNote": "scored with the recorded focus keyword",
         "page": {
+          "httpStatus": 200,
           "canonicalCount": 1,
           "canonical": "https://blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html",
           "canonicalIsSelf": true,
           "ogImage": true
         },
-        "relatedLinksIn": 0
+        "relatedLinksIn": 0,
+        "seoScoreAtPublish": 76,
+        "publishedAtRecord": "2026-12-15T14:37:55.860Z",
+        "recordStatus": "published",
+        "recordSource": "publish records",
+        "recordedCoverageState": "URL is unknown to Google",
+        "indexingRequested": true
       },
       {
         "id": "tag:blogger.com,1999:blog-5027043118126177881.post-3690059255588317836",
@@ -232,16 +245,22 @@
         "provenance": "blogsmith (BreadcrumbList marker)",
         "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/openais-skydive-faster-pipe-not-smarter.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"OpenAI's Skydive: a Faster Pipe, Not a Smarter Model\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/openais-skydive-faster-pipe-not-smarter.html\"}]}</script><p>OpenAI released Skydive on 14 December, an interface that turns spoken or typed instructions into clicks, typing and navigation across your desktop. It runs inside the ChatGPT desktop app on macOS, and OpenAI's headline is speed: response times far ahead of the company's existing computer use feature, with accuracy it describes as unchanged. The demo is convincing. The more useful detail sits further down the page, where the hours are.</p>\n\n<figure><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/330px-Telephone_Headset.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/500px-Telephone_Headset.jpg.webp 500w\" sizes=\"calc(100vw - 147px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/500px-Telephone_Headset.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/960px-Telephone_Headset.jpg.webp 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/1280px-Telephone_Headset.jpg.webp 1280w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/1280px-Telephone_Headset.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/500px-Telephone_Headset.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/960px-Telephone_Headset.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/1280px-Telephone_Headset.jpg 1280w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 147px)\" width=\"1280\" height=\"853\" alt=\"A person wearing a headset at a desk, speaking while working at a computer\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption>Skydive takes voice as a live stream rather than a recording it has to transcribe first. Photo: Panelxf, CC0, via Wikimedia Commons.</figcaption></figure>\n\n<h2>What actually changed</h2>\n\n<p>Earlier computer use ran in a loop. The model asked for a screenshot, the screenshot went to the model, the model acted, and then it asked for another screenshot to find out what had happened. Skydive replaces the loop with a live video feed of the whole desktop, so the model sees the screen continuously, including while it is in the middle of acting. Your voice goes in the same way, as a stream of audio tokens rather than something that has to be recorded and transcribed first.</p>\n\n<p>That is an engineering change, not a reasoning one, and OpenAI's own numbers say so. It measured response time, meaning how quickly the model can see new information and click on the basis of it, at <strong>17 times faster on the Default tier</strong> and <strong>26 times faster on the Fastest tier</strong> when compared with the same model running through existing computer use. On OSWorld 2.1, a benchmark that asks software to complete tasks in desktop applications, Skydive took <strong>around 2 minutes per task</strong> where the older path took <strong>11 minutes</strong>, which OpenAI describes as more than 5 times faster. The reported median human time for the same tasks is 1.6 hours.</p>\n\n<p>Then comes the sentence that matters most, and it is easy to skim past: accuracy was <strong>similar to that of the same model (GPT-6.1 Terra)</strong> in the existing computer use feature. Read that next to the speed figures and the shape of this release is clear. The model did not get better at using a computer. The pipe around it got shorter.</p>\n\n<h2>The hours are the product</h2>\n\n<p>Skydive pulls from your existing ChatGPT and Codex usage limits whenever it takes an action or is listening. OpenAI lists how long you could use it if you spent your entire allowance on it: <strong>Pro 100 gets 5 hours a week</strong>, <strong>Pro 200 gets 10 hours</strong>, <strong>Pro 500 gets 25 hours</strong> at Default speed, and <strong>2.7 hours</strong> on the Fastest tier. Business Premium gets <strong>5 hours</strong>.</p>\n\n<p>That last pair is the tell. Same account, same week, and picking the faster tier leaves you with 2.7 hours where the Default tier gives 25. Speed is not a free upgrade here; it comes out of the same allowance, and the faster the mode the fewer hours of it you have. For anyone planning to hand over real work, the question stops being whether the model can do the task and becomes how much desktop time is left this week.</p>\n\n<p>It is also the honest way to read a launch like this from a company under pressure to show that advanced features can carry their infrastructure costs. A demo that plays 2048 and drafts an email is a capability story. A table that meters the capability in hours per week is a revenue story.</p>\n\n<h2>Who gets it, and who waits</h2>\n\n<p>Skydive went out to Pro users outside the European Economic Area, the United Kingdom and Switzerland, and to Business Premium users globally. Windows is not covered yet, and neither are those three European markets; OpenAI says both are coming.</p>\n\n<p>OpenAI led its own announcement with accessibility, in a video of Danny Kurtzman and Steve Way, co-founders of The Good Bad Things, editing video with the interface. Both men have forms of muscular dystrophy. \"If I had this when my body started to decline, I would not have had all the mental anguish and self-deprecation that I had,\" Way said, according to CNBC. \"But I am so grateful that at 35, I now have something I lost, forever.\" That is the strongest case for the product in the whole announcement, and it is not about speed at all.</p>\n\n<h2>The safety trade, stated plainly</h2>\n\n<p>Because Skydive can act quickly, OpenAI says it rebuilt its safeguards to check what the agent is about to say or do in real time and to block a response or stop an action before it happens. The app does not store or keep images or video of your screen or audio from your microphone for any reason. It may keep a transcript of what was said to it, a text summary of what was on screen, and a record of its actions if a safety check flags a concern. It pauses for a few seconds before certain actions, such as sending a message or permanently deleting files, and your input always outranks the agent's: moving the mouse takes control back.</p>\n\n<h2>What it still cannot do</h2>\n\n<p>Skydive waits for applications and websites to respond, just as you do, so a slow page or a slow preview limits how fast it can go. Some apps also cap how quickly a user can operate them. The speed advantage is real where the software cooperates and thinner where it does not.</p>\n\n<h2>What to watch next</h2>\n\n<p>Three things. Whether accuracy moves in the next model, because that is the difference between a faster assistant and a more capable one. Whether Windows and the European markets arrive on the timeline OpenAI implies. And how the usage table is priced once the launch promotion settles, since a feature metered in hours is one whose value changes the moment the meter does. CNBC notes the competitive frame: Anthropic held a record IPO last month, and OpenAI is pushing toward an expected IPO in 2027. Skydive is a good product. It is also a line item.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li><a href=\"https://openai.com/index/meet-skydive\">OpenAI, \"Meet Skydive\", 14 December 2026</a></li>\n<li><a href=\"https://www.cnbc.com/2026/12/14/openai-rolls-out-skydive-lets-users-control-computer-by-talking-to-it.html\">CNBC, \"OpenAI rolls out AI that lets users control a computer by talking to it\", 14 December 2026</a></li>\n</ul>\n<!-- blogsmith:related -->\n<h2>More from the blog</h2>\n<p>Nothing else carries the AI label yet, so these are the newest posts from other topics.</p>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html\">OpenAI&#39;s Four-Rung Price Ladder: Why GPT-6.1 Terra Is the Rung That Matters</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html\">A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks&#39; Forge-cyber-1 Actually Shows</a></li></ul>\n<!-- blogsmith:hub -->\n<p style=\"font-size:15px;line-height:1.6\">Filed in the AI lane. The <a href=\"https://blogsmithai.blogspot.com/p/ai-hub.html\">AI hub</a> collects every AI story on this blog, grouped by topic.</p>",
         "internalLinksIn": 0,
-        "seoScore": null,
-        "focusKeyword": null,
-        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "seoScore": 88,
+        "focusKeyword": "Skydive",
+        "seoNote": "scored with the recorded focus keyword",
         "page": {
+          "httpStatus": 200,
           "canonicalCount": 1,
           "canonical": "https://blogsmithai.blogspot.com/2026/12/openais-skydive-faster-pipe-not-smarter.html",
           "canonicalIsSelf": true,
           "ogImage": true
         },
-        "relatedLinksIn": 0
+        "relatedLinksIn": 0,
+        "seoScoreAtPublish": 93,
+        "publishedAtRecord": "2026-12-15T04:42:39.135Z",
+        "recordStatus": "published",
+        "recordSource": "publish records",
+        "indexingRequested": false
       },
       {
         "id": "tag:blogger.com,1999:blog-5027043118126177881.post-2556513674413840179",
@@ -274,16 +293,22 @@
         "provenance": "blogsmith (BreadcrumbList marker)",
         "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"OpenAI's Four-Rung Price Ladder: Why GPT-6.1 Terra Is the Rung That Matters\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html\"}]}</script><p>OpenAI's price table now reads like a ladder with four rungs, and the interesting rung is the second one. GPT-6.1 Terra sits at <strong>$1.00 per million input tokens and $5.00 per million output tokens</strong>, with a context window of <strong>1,050,000 tokens</strong> and up to 128,000 output tokens. Above it, GPT-6.2 Sol is listed at $2.00 and $10.00. At the top, GPT-6.3 Astra is $8.00 and $40.00. At the bottom, GPT-6 Luna is $0.10 and $0.50. Those four pairs are the whole argument about where to run a workload, and they are worth reading carefully before anyone talks about which model is \"best\".</p>\n\n<figure><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/330px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/500px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 500w\" sizes=\"calc(100vw - 147px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/500px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/960px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/1280px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 1280w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/1280px-Code_on_computer_monitor_%28Unsplash%29.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/500px-Code_on_computer_monitor_%28Unsplash%29.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/960px-Code_on_computer_monitor_%28Unsplash%29.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/1280px-Code_on_computer_monitor_%28Unsplash%29.jpg 1280w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 147px)\" width=\"1280\" height=\"853\" alt=\"A monitor filled with lines of source code\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption>Photo: Markus Spiske via Wikimedia Commons, CC0. <a href=\"https://commons.wikimedia.org/wiki/File:Code_on_computer_monitor_(Unsplash).jpg\">Source</a>.</figcaption></figure>\n\n<h2>What Terra is for, in OpenAI's own words</h2>\n\n<p>The model page describes gpt-6.1-terra as \"a fast, efficient model for visual reasoning, precise computer use, and clear, natural writing\", and lists concrete jobs: matching product photos to catalogue entries, interpreting technical drawings, acting on application screens, and drafting or revising text. Reasoning effort is adjustable from none through low, medium (the default), high, xhigh and max, and tool calling runs through the Responses API.</p>\n\n<p>That is a description of the work most teams actually have. Not the flagship demo, but the ten thousand small decisions a day: read this screenshot, match this image, rewrite this paragraph, click the right button.</p>\n\n<h2>The ladder, read as arithmetic</h2>\n\n<p>Listed input rates are $0.10 for Luna, $1.00 for Terra, $2.00 for Sol and $8.00 for Astra, per million tokens. Output rates follow the same shape: $0.50, $5.00, $10.00 and $40.00. Whatever a workload does, the same tokens cost different amounts depending on the rung, and the gap between the bottom two rungs and the top one is the number that decides whether an agent runs on every commit or only on release day.</p>\n\n<p>The useful question is not which model is strongest. It is which rung clears your quality bar, because everything above that bar is money spent on capability you did not need.</p>\n\n<h2>The threshold nobody reads until the bill arrives</h2>\n\n<p>On Terra's page, under pricing, is the sentence that matters most for long-context work: \"Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.\" Read the last three words again. It is not the excess tokens that are repriced, it is the whole request. A prompt that crosses the 272K line pays double on input and half again on output for everything it contains, including the first token.</p>\n\n<p>That turns context-window size into a budgeting decision rather than a feature. A million-token window is real, and crossing a quarter of it changes the price of the entire call.</p>\n\n<h2>The discounts, and the ones that are not discounts</h2>\n\n<p>Terra's page also says batch and flex prices are 50% lower than standard, and that fast mode prices are 2x standard. Regional processing adds a 10% premium where it is available. Cached input is $0.05 per million tokens, priced at 5% of the uncached input rate, with cache writes at $1.25 for 30-minute retention and $2.50 for 12-hour retention before long-context adjustments.</p>\n\n<p>So the same model can be quoted at several prices depending on how you call it: half, standard, or double. A pricing comparison that ignores batch, caching and the long-context cliff is comparing list prices, not bills.</p>\n\n<h2>What this changes for a team</h2>\n\n<p>Three practical consequences. First, the default model in an agent should be the cheapest rung that passes your own evaluation, and the expensive rung should be a deliberate escalation, not a default. Second, prompt caching stops being an optimisation and becomes part of the design: cached input at $0.05 against $1.00 is the difference between a system prompt you can afford to carry on every call and one you cannot. Third, anyone building on a long context should measure input length per request before shipping. The 272K rule reprices the whole request rather than the overflow, so a token budget that looks fine per call can double at the boundary.</p>\n\n<p>None of this requires a benchmark. It requires reading the table and knowing your own token counts.</p>\n\n<p>There is a second-order effect worth naming. Because the rungs differ on price by a wide margin while sharing a product surface, the cheapest way to make a workload affordable is often to move it down a rung and compensate with retrieval, better prompts or a narrower task, rather than to wait for a discount on the top model. Teams that treat model choice as a fixed architectural decision tend to pay the top rung for work the second rung would clear.</p>\n\n<h2>What to watch next</h2>\n\n<p>Whether Terra's speed and quality hold up in independent use rather than in vendor descriptions, and whether the tier boundaries stay where they are. A four-rung ladder is a stable-looking arrangement until a new model lands in the middle of it, and the middle is exactly where most production traffic wants to live.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li>OpenAI API pricing table, accessed 14 December 2026: <a href=\"https://developers.openai.com/api/docs/pricing\">developers.openai.com/api/docs/pricing</a></li>\n<li>OpenAI, GPT-6.1 Terra model page, accessed 14 December 2026: <a href=\"https://developers.openai.com/api/docs/models/gpt-6.1-terra\">developers.openai.com/api/docs/models/gpt-6.1-terra</a></li>\n</ul>\n\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\">GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">The Cheapest Model Is the One You Do Not Call: What LangChain&#39;s 42% Cut Shows</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li></ul>",
         "internalLinksIn": 0,
-        "seoScore": null,
-        "focusKeyword": null,
-        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "seoScore": 64,
+        "focusKeyword": "OpenAI pricing",
+        "seoNote": "scored with the recorded focus keyword",
         "page": {
+          "httpStatus": 200,
           "canonicalCount": 1,
           "canonical": "https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html",
           "canonicalIsSelf": true,
           "ogImage": true
         },
-        "relatedLinksIn": 1
+        "relatedLinksIn": 1,
+        "seoScoreAtPublish": 68,
+        "publishedAtRecord": "2026-12-14T14:37:19.878Z",
+        "recordStatus": "published",
+        "recordSource": "publish records",
+        "indexingRequested": false
       },
       {
         "id": "tag:blogger.com,1999:blog-5027043118126177881.post-3816566016877311381",
@@ -316,16 +341,22 @@
         "provenance": "blogsmith (BreadcrumbList marker)",
         "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks' Forge-cyber-1 Actually Shows\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html\"}]}</script><p>Fireworks says a model it trained on top of an open base can patch real vulnerabilities at a fraction of what the frontier charges. Its number: <strong>70.1% pass@1 on the 100 public tasks of CWE-bench v2</strong>, against 58.25% for the base model in the company's own evaluation, at an estimated <strong>$0.073 per attempt</strong> where Claude Opus 5.5 costs $1.83. That is a genuine result and a genuinely narrow one, and the narrowness is where the useful lesson sits for anyone who has to run a security programme rather than read a leaderboard.</p>\n\n<figure style=\"margin:0 0 1.6rem\"><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/330px-First_Computer_Bug%2C_1947.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/500px-First_Computer_Bug%2C_1947.jpg.webp 500w\" sizes=\"calc(100vw - 147px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/500px-First_Computer_Bug%2C_1947.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/960px-First_Computer_Bug%2C_1947.jpg.webp 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/1280px-First_Computer_Bug%2C_1947.jpg.webp 1280w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/1280px-First_Computer_Bug%2C_1947.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/500px-First_Computer_Bug%2C_1947.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/960px-First_Computer_Bug%2C_1947.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/1280px-First_Computer_Bug%2C_1947.jpg 1280w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 147px)\" width=\"1280\" height=\"1012\" alt=\"The first computer bug: a moth taped into a 1947 logbook beside the note that found it\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption style=\"font-size:0.82rem;color:#6b7280;margin-top:0.5rem;line-height:1.5\">The first recorded computer bug, a moth logged at the Mark II Aiken Relay Calculator in 1947. Public domain, US Naval Surface Warfare Center, via Wikimedia Commons.</figcaption></figure>\n\n<h2>What was actually measured</h2>\n\n<p>CWE-bench v2 is a benchmark of 100 public tasks: each one is a real repository with a real vulnerability report, and an attempt passes only if the patch blocks the exploit and the project's functionality tests still pass. Fireworks trained DeepSeek V4.1 Flash with reinforcement learning on audit-and-patch tasks built from security advisories, ran the agent in an isolated sandbox with no open internet, and paid reward only when hidden tests confirmed both conditions.</p>\n\n<p>The score moved in steps rather than one jump: 58.25% for the base model, then 63.8% and 65.0% for two intermediate checkpoints, then 70.1% for the released model. Fireworks reports the confidence interval as 63.0 to 76.75, Fireworks gives the confidence interval as 63.0 to 76.75 on those 100 tasks.</p>\n\n<h2>Whose numbers are whose</h2>\n\n<p>This is the part a careful reader should slow down for. The 70.1% and the 58.25% are Fireworks' own pass@1 evaluation, run twice with four attempts per task. Every other model on the chart is an official cwe-bench.com result, as of December 3, accessed December 10. So the comparison that matters most, Forge-cyber-1 against Claude Opus 5.5, puts its own harness against someone else's official run. The company is explicit about it, and the ranking it publishes is honest about the field: Claude Fable 5.2 leads at 78.5%, Gemini 4 Neon follows at 74.8%, Gemini 4 Carbon at 70.5%, and Forge-cyber-1 sits fourth at 70.1%, ahead of Gemini 4 Hydrogen at 69.5% and Claude Opus 5.5 at 67.3%.</p>\n\n<p>So the defensible claim is not \"an open model beat the frontier\". It is \"a small specialised model landed inside the frontier pack, and it did so at a price that changes the arithmetic of running it continuously\".</p>\n\n<h2>The cost is the story</h2>\n\n<p>Fireworks puts the cost per attempt at $0.073 against $1.83 for Claude Opus 5.5, which it describes as roughly one twenty-fifth. It is an estimate rather than a billed figure: the base model's official public-set cost of $0.04 per attempt, scaled by the trained model's token use. Treat it as an estimate and it is still the most interesting number in the post. Vulnerability repair is not a single call. Fireworks says attempts often ran past a hundred turns of reading code, running commands and testing changes before a patch was submitted.</p>\n\n<p>At $1.83 a try, a hundred-turn audit of a large repository is a budget line someone signs. At seven cents, it becomes something you can point at every merge and let fail most of the time. That shift, from a careful decision to a default, is what the price changes.</p>\n\n<h2>Why defenders wanted this at all</h2>\n\n<p>Fireworks names three hurdles that stop organisations from using a closed frontier model for this work. Continuous audits and patch attempts cost money. Source code and the vulnerabilities inside it are among the most sensitive data a company holds, so many teams cannot send either to a third-party API. And a closed model cannot be specialised to a codebase, inspected, or run inside the company's own perimeter.</p>\n\n<p>An open base model addresses the second and third directly. That is the real argument, and it is an argument about control rather than accuracy: a model you can run yourself is a model you can point at code you would never paste into someone else's API.</p>\n\n<h2>What the result does not show</h2>\n\n<p>Fireworks is candid that this is preliminary. The evaluation covers the 100 public tasks; there are more benchmarks to come. The contamination controls are the company's own description: no benchmark task or CVE in the training data, no shared eight-word phrases, prompts that describe the concern without naming the CVE, the file, or the weakness class. Those are the right controls and they are self-reported.</p>\n\n<p>The company also says that in its tests, training left the model's refusal rate on harmful requests unchanged, and that it did not use abliteration. Again self-reported, and it matters, because a model that repairs exploits is a model that can write them.</p>\n\n<p>Which is why access is the most conservative thing in the announcement: Forge-cyber-1 is not being released publicly. Access is limited to a private preview for customers who pass a strict verification programme, with limited detail shared to reduce misuse risk.</p>\n\n<h2>Why anyone outside security should care</h2>\n\n<p>Two numbers in the post frame the pressure. Anthropic disclosed 6,157 Glasswing findings by October, and only 516 were known to be patched at that time. That is a backlog of known-bad code that no team of humans clears at human speed. Models that can read a report, find the flaw, close every variant of it and keep the tests green are the only plausible answer to a queue that size, and they will be run by defenders who cannot hand their source code to an API.</p>\n\n<p>So watch three things next: whether anyone independent reproduces the 70.1% on the same tasks, whether the verified-preview programme actually lets ordinary engineering teams run the model inside their own perimeter, and whether the cost holds when attempts are long rather than single-shot. The benchmark is a start. The bill is what decides whether this becomes how software gets patched.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li>Fireworks AI, \"Hardening our codebase with Forge-cyber-1, a specialized model for vulnerability repair\", 10 December 2026: <a href=\"https://fireworks.ai/research/hardening-our-codebase-with-forge-cyber-1-a-specialized-model-for-vulnerability-repair\">fireworks.ai/research</a></li>\n<li>CWE-bench v2 public results, as cited by Fireworks (accessed 10 December 2026): <a href=\"https://cwe-bench.com\">cwe-bench.com</a></li>\n<li>GIGAZINE, \"'Forge-cyber-1,' a reinforced learning model of DeepSeek-V4.1-Flash for cyber defense\", 14 December 2026: <a href=\"https://gigazine.net/gsc_news/en/20261214-forge-cyber-1/\">gigazine.net</a></li>\n</ul>\n\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">The Cheapest Model Is the One You Do Not Call: What LangChain&#39;s 42% Cut Shows</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\">Two AI moves that matter this week: a state shutdown order and agents that run inside AWS</a></li></ul>",
         "internalLinksIn": 0,
-        "seoScore": null,
-        "focusKeyword": null,
-        "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+        "seoScore": 64,
+        "focusKeyword": "vulnerability repair model",
+        "seoNote": "scored with the recorded focus keyword",
         "page": {
+          "httpStatus": 200,
           "canonicalCount": 1,
           "canonical": "https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html",
           "canonicalIsSelf": true,
           "ogImage": true
         },
-        "relatedLinksIn": 2
+        "relatedLinksIn": 2,
+        "seoScoreAtPublish": 68,
+        "publishedAtRecord": "2026-12-14T04:42:48.505Z",
+        "recordStatus": "published",
+        "recordSource": "publish records",
+        "indexingRequested": false
       },
       {
         "id": "tag:blogger.com,1999:blog-5027043118126177881.post-1606161615380275841",
@@ -362,6 +393,7 @@
         "focusKeyword": null,
         "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
         "page": {
+          "httpStatus": 200,
           "canonicalCount": 1,
           "canonical": "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html",
           "canonicalIsSelf": true,
@@ -403,6 +435,7 @@
         "focusKeyword": null,
         "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
         "page": {
+          "httpStatus": 200,
           "canonicalCount": 1,
           "canonical": "https://blogsmithai.blogspot.com/2026/12/nipah-in-telangana-seven-confirmed.html",
           "canonicalIsSelf": true,
@@ -445,6 +478,7 @@
         "focusKeyword": null,
         "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
         "page": {
+          "httpStatus": 200,
           "canonicalCount": 1,
           "canonical": "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html",
           "canonicalIsSelf": true,
@@ -529,14 +563,14 @@
       "daily": [],
       "headline": [
         {
-          "label": "Impressions, whole window",
+          "label": "Impressions, 2026-12-11 to 2026-12-13",
           "value": 0,
           "status": "measured zero",
           "source": "Search Console snapshot read 14 Dec 2026 21:44 IST",
           "note": ""
         },
         {
-          "label": "Clicks, whole window",
+          "label": "Clicks, 2026-12-11 to 2026-12-13",
           "value": 0,
           "status": "measured zero",
           "source": "Search Console snapshot read 14 Dec 2026 21:44 IST",
@@ -556,32 +590,40 @@
       "finalThrough": null,
       "dailyTotals": {
         "impressions": {
-          "label": "Impressions, whole window",
+          "label": "Impressions, 2026-12-11 to 2026-12-13",
           "value": 0,
           "status": "measured zero",
           "source": "Search Console snapshot read 14 Dec 2026 21:44 IST",
           "note": ""
         },
         "clicks": {
-          "label": "Clicks, whole window",
+          "label": "Clicks, 2026-12-11 to 2026-12-13",
           "value": 0,
           "status": "measured zero",
           "source": "Search Console snapshot read 14 Dec 2026 21:44 IST",
           "note": ""
         }
       },
+      "source": "snapshot",
+      "capturedAt": "2026-12-14T16:14:12.600Z",
+      "window": [
+        "2026-12-11",
+        "2026-12-13"
+      ],
       "coverageLine": "From the daily snapshot captured 14 Dec 2026 21:44 IST (dataState=all, with dataState=final as the cross-check). Final data ends before the window; dates none are provisional."
     },
     "coverage": {
       "rows": [
         {
           "url": "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html",
+          "liveStatus": "HTTP 200",
           "coverageState": "Discovered - currently not indexed",
           "verdict": "NEUTRAL",
           "capturedAt": "2026-12-14T16:14:12.600Z"
         },
         {
           "url": "https://blogsmithai.blogspot.com/2026/12/nipah-in-telangana-seven-confirmed.html",
+          "liveStatus": "HTTP 200",
           "coverageState": "Submitted and indexed",
           "verdict": "PASS",
           "lastCrawlTime": "2026-12-13T15:57:44Z",
@@ -589,6 +631,7 @@
         },
         {
           "url": "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html",
+          "liveStatus": "HTTP 200",
           "coverageState": "Submitted and indexed",
           "verdict": "PASS",
           "lastCrawlTime": "2026-12-13T15:34:01Z",
@@ -596,6 +639,7 @@
         },
         {
           "url": "https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html",
+          "liveStatus": "HTTP 200",
           "coverageState": "Redirect error",
           "verdict": "NEUTRAL",
           "lastCrawlTime": "2026-12-14T14:39:47Z",
@@ -603,6 +647,7 @@
         },
         {
           "url": "https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html",
+          "liveStatus": "HTTP 200",
           "coverageState": "Redirect error",
           "verdict": "NEUTRAL",
           "lastCrawlTime": "2026-12-14T14:41:41Z",
@@ -842,6 +887,12 @@
             "at": "2026-12-15 20:14:16 +0530",
             "day": "2026-12-15",
             "subject": "claims: a figure quoted from a cited source is not an invented threshold, and every block is logged"
+          },
+          {
+            "sha": "364448a",
+            "at": "2026-12-15 20:50:37 +0530",
+            "day": "2026-12-15",
+            "subject": "report: measure the plan over 13-19 December on AI posts, with the 12 December launch as a baseline"
           }
         ]
       }
@@ -871,11 +922,11 @@
     ],
     "tests": null,
     "seo": {
-      "mean": null,
-      "min": null,
-      "max": null,
-      "scored": 0,
-      "note": "no focus keyword was recorded for any post in this build, so a re-score would measure the missing keyword rather than quality"
+      "mean": 71.8,
+      "min": 64,
+      "max": 88,
+      "scored": 4,
+      "note": ""
     },
     "checks": [
       {
@@ -973,16 +1024,23 @@
           "provenance": "blogsmith (BreadcrumbList marker)",
           "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"AI Pulse\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Britain's AI Plan Buys In, and the Guardrails Are Voluntary\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html\"}]}</script><p>The UK government used 15 December to preview what it will publish on Thursday: a Plan for Britain that treats AI not as one industry among many but as \"a foundational layer of our economy and our public services\". The release sets out four guardrails for what it calls Trusted AI, flagship clusters in the North-East of England, Scotland and Wales, and an explicit promise to use government procurement to create demand at home. The interesting part is not the money. It is the mechanism: Britain is choosing to buy AI before it legislates it.</p>\n\n<figure><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/330px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/500px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 500w\" sizes=\"calc(100vw - 147px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/500px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/960px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/1280px-10_Downing_Street_%28geograph_5460596%29.jpg.webp 1280w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/1280px-10_Downing_Street_%28geograph_5460596%29.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/500px-10_Downing_Street_%28geograph_5460596%29.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/960px-10_Downing_Street_%28geograph_5460596%29.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/10_Downing_Street_%28geograph_5460596%29.jpg/1280px-10_Downing_Street_%28geograph_5460596%29.jpg 1280w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 147px)\" width=\"1280\" height=\"788\" alt=\"The front door of 10 Downing Street with a police officer standing outside\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption>Photo: Peter McDermott, CC BY-SA 2.0, via Wikimedia Commons.</figcaption></figure>\n\n<h2>What is actually being announced</h2>\n\n<p>Four guardrails, in the government's own words: <strong>human control</strong>, meaning AI must do what people want and humans must be able to spot when it goes wrong and intervene; <strong>transparency</strong>, meaning governments and the public must know the risks, with developers sharing what they know and reporting incidents quickly; <strong>independent verification</strong>, meaning independent experts must be able to check that developers are managing those risks; and <strong>a force for good</strong>, meaning AI must be kept away from those who would do us harm.</p>\n\n<p>On geography, the plan promises flagship clusters in the North-East of England, Scotland and Wales, \"creating thousands of skilled jobs by 2030\", with each cluster \"designated as a vital area for national security\". Scotland gets the most detail: up to <strong>£100 million</strong> of funding for the Critical Technologies Supercluster anchored in Glasgow, which the release says \"could comprise a mix of direct capital investment, advance market commitments, targeted R&D funding and financing capacity\". There are also to be clusters of excellence for AI-enabled science in Scotland, the Midlands and the North-West of England.</p>\n\n<h2>The guardrails are voluntary standards, not law</h2>\n\n<p>This is the sentence that decides how much the four guardrails are worth. The AI Security Institute \"published first drafts of three voluntary technical standards\" last week, which \"set out practical steps that AI companies could take to put these four guardrails into effect and are offered as a basis for consultation and discussion with international partners\".</p>\n\n<p>Voluntary standards, offered for consultation. Nothing in the release makes them binding on anyone. What the government does have is a buyer's lever: the plan says each cluster will \"use government procurement to create demand at home\". For a company selling into the public sector, a contract condition is harder to ignore than a principle, and that is where these guardrails will either acquire teeth or stay a press release.</p>\n\n<p>The institution behind them is real enough. The AI Security Institute has been evaluating the most advanced systems since November 2023, has \"more than 100 technical experts\", and has \"tested more than 55 of the most powerful AI systems\". The Budget \"added a further £500 million for testing frontier AI and AI-powered cyber defences\".</p>\n\n<h2>What it costs, and who is paying</h2>\n\n<p>The public money named in the release runs through hardware and place. The vehicle is the AI Hardware Plan: a programme the release sizes at <strong>£1.1 billion</strong>, and which it says has delivered investment of more than <strong>£300 million</strong> in its first six months. At the next Spending Review, the government says it will \"prioritise investment in British AI hardware\". Scotland's share is the £100 million above.</p>\n\n<p>The private numbers are the government's argument that this is working. British semiconductor startups \"have raised £2.1 billion of private investment so far this year – more than in the previous six years combined\". UK startups overall \"have raised £24.8 billion in venture capital so far in 2026, already 28% more than in the whole of 2025 (£19.4 billion)\", and AI startups \"raised £16.5 billion of that – 66% of all UK venture capital, up from £6.7 billion in 2025\". The release adds that UK startups \"raised 40% of all European venture capital this year, more than France (£9.0 billion) and Germany (£8.9 billion) combined\".</p>\n\n<h2>The promise with no mechanism yet</h2>\n\n<p>Two commitments in the release are about rights rather than money, and they are worth reading closely because they are the ones a citizen would care about. \"Whenever AI plays a material part in an important public-service decision, people should know it was used, get an explanation they can understand, and be able to reach someone who can put a mistake right.\" And: \"Government will always be able to stop a system that is doing harm, and the public will have a right to know when things go wrong.\"</p>\n\n<p>Those are strong statements. What they do not yet have, at least in this document, is a mechanism: no named body that receives the explanation request, no timescale for a decision, no route of appeal. The plan itself is published on Thursday, and that is where a mechanism would have to appear. Until it does, this is a principle, and principles are the easy part.</p>\n\n<h2>Who this actually touches</h2>\n\n<p>Public-sector buyers first: the release names cancer screening, tutoring, planning decisions and identifying children who need support, which means health, education, local government and the police as the customers. Then the mayors in England, who the release says will lead the charge regionally, and the devolved administrations in Scotland and Wales, who are named as partners in delivery. Then the vendors: any company selling AI into the public sector now has a clearer picture of the standards it will be measured against, even if those standards are voluntary today. And the hardware firms and semiconductor startups, who are the intended beneficiaries of the £1.1 billion plan and the Spending Review commitment.</p>\n\n<h2>What to watch</h2>\n\n<p>Three things, in order of how much they would change the picture. First, Thursday's plan: does a voluntary standard become a procurement condition, and does the explanation right get an institution behind it? Second, what \"vital area for national security\" means in practice for the clusters, because that designation can shape who is allowed to invest and what can be sold where. Third, whether the Scotland money is new or repackaged, which the release does not settle. The Prime Minister also frames the international pitch around the G20 Presidency next year, so expect the guardrails to be exported as a template rather than kept at home.</p>\n\n<p>None of this is a criticism of the ambition. It is a description of where the plan currently sits: a government that has decided the fastest route to trustworthy AI is to be its largest customer, with standards that are, for now, a draft offered for discussion.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li><a href=\"https://www.gov.uk/government/news/prime-minister-plan-for-britain-will-treat-ai-as-foundational-to-the-economy\">GOV.UK, \"Prime Minister: Plan for Britain will treat AI as foundational to the economy\", 15 December 2026</a></li>\n</ul>\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html\">A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks&#39; Forge-cyber-1 Actually Shows</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\">Two AI moves that matter this week: a state shutdown order and agents that run inside AWS</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\">GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff</a></li></ul>\n<!-- blogsmith:hub -->\n<p style=\"font-size:15px;line-height:1.6\">Filed in the AI lane. The <a href=\"https://blogsmithai.blogspot.com/p/ai-hub.html\">AI hub</a> collects every AI story on this blog, grouped by topic.</p>",
           "internalLinksIn": 0,
-          "seoScore": null,
-          "focusKeyword": null,
-          "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+          "seoScore": 71,
+          "focusKeyword": "Trusted AI",
+          "seoNote": "scored with the recorded focus keyword",
           "page": {
+            "httpStatus": 200,
             "canonicalCount": 1,
             "canonical": "https://blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html",
             "canonicalIsSelf": true,
             "ogImage": true
           },
-          "relatedLinksIn": 0
+          "relatedLinksIn": 0,
+          "seoScoreAtPublish": 76,
+          "publishedAtRecord": "2026-12-15T14:37:55.860Z",
+          "recordStatus": "published",
+          "recordSource": "publish records",
+          "recordedCoverageState": "URL is unknown to Google",
+          "indexingRequested": true
         },
         {
           "id": "tag:blogger.com,1999:blog-5027043118126177881.post-3690059255588317836",
@@ -1015,16 +1073,22 @@
           "provenance": "blogsmith (BreadcrumbList marker)",
           "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/openais-skydive-faster-pipe-not-smarter.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"https://blogsmithai.blogspot.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"OpenAI's Skydive: a Faster Pipe, Not a Smarter Model\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/openais-skydive-faster-pipe-not-smarter.html\"}]}</script><p>OpenAI released Skydive on 14 December, an interface that turns spoken or typed instructions into clicks, typing and navigation across your desktop. It runs inside the ChatGPT desktop app on macOS, and OpenAI's headline is speed: response times far ahead of the company's existing computer use feature, with accuracy it describes as unchanged. The demo is convincing. The more useful detail sits further down the page, where the hours are.</p>\n\n<figure><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/330px-Telephone_Headset.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/500px-Telephone_Headset.jpg.webp 500w\" sizes=\"calc(100vw - 147px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/500px-Telephone_Headset.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/960px-Telephone_Headset.jpg.webp 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/1280px-Telephone_Headset.jpg.webp 1280w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/1280px-Telephone_Headset.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/500px-Telephone_Headset.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/960px-Telephone_Headset.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Telephone_Headset.jpg/1280px-Telephone_Headset.jpg 1280w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 147px)\" width=\"1280\" height=\"853\" alt=\"A person wearing a headset at a desk, speaking while working at a computer\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption>Skydive takes voice as a live stream rather than a recording it has to transcribe first. Photo: Panelxf, CC0, via Wikimedia Commons.</figcaption></figure>\n\n<h2>What actually changed</h2>\n\n<p>Earlier computer use ran in a loop. The model asked for a screenshot, the screenshot went to the model, the model acted, and then it asked for another screenshot to find out what had happened. Skydive replaces the loop with a live video feed of the whole desktop, so the model sees the screen continuously, including while it is in the middle of acting. Your voice goes in the same way, as a stream of audio tokens rather than something that has to be recorded and transcribed first.</p>\n\n<p>That is an engineering change, not a reasoning one, and OpenAI's own numbers say so. It measured response time, meaning how quickly the model can see new information and click on the basis of it, at <strong>17 times faster on the Default tier</strong> and <strong>26 times faster on the Fastest tier</strong> when compared with the same model running through existing computer use. On OSWorld 2.1, a benchmark that asks software to complete tasks in desktop applications, Skydive took <strong>around 2 minutes per task</strong> where the older path took <strong>11 minutes</strong>, which OpenAI describes as more than 5 times faster. The reported median human time for the same tasks is 1.6 hours.</p>\n\n<p>Then comes the sentence that matters most, and it is easy to skim past: accuracy was <strong>similar to that of the same model (GPT-6.1 Terra)</strong> in the existing computer use feature. Read that next to the speed figures and the shape of this release is clear. The model did not get better at using a computer. The pipe around it got shorter.</p>\n\n<h2>The hours are the product</h2>\n\n<p>Skydive pulls from your existing ChatGPT and Codex usage limits whenever it takes an action or is listening. OpenAI lists how long you could use it if you spent your entire allowance on it: <strong>Pro 100 gets 5 hours a week</strong>, <strong>Pro 200 gets 10 hours</strong>, <strong>Pro 500 gets 25 hours</strong> at Default speed, and <strong>2.7 hours</strong> on the Fastest tier. Business Premium gets <strong>5 hours</strong>.</p>\n\n<p>That last pair is the tell. Same account, same week, and picking the faster tier leaves you with 2.7 hours where the Default tier gives 25. Speed is not a free upgrade here; it comes out of the same allowance, and the faster the mode the fewer hours of it you have. For anyone planning to hand over real work, the question stops being whether the model can do the task and becomes how much desktop time is left this week.</p>\n\n<p>It is also the honest way to read a launch like this from a company under pressure to show that advanced features can carry their infrastructure costs. A demo that plays 2048 and drafts an email is a capability story. A table that meters the capability in hours per week is a revenue story.</p>\n\n<h2>Who gets it, and who waits</h2>\n\n<p>Skydive went out to Pro users outside the European Economic Area, the United Kingdom and Switzerland, and to Business Premium users globally. Windows is not covered yet, and neither are those three European markets; OpenAI says both are coming.</p>\n\n<p>OpenAI led its own announcement with accessibility, in a video of Danny Kurtzman and Steve Way, co-founders of The Good Bad Things, editing video with the interface. Both men have forms of muscular dystrophy. \"If I had this when my body started to decline, I would not have had all the mental anguish and self-deprecation that I had,\" Way said, according to CNBC. \"But I am so grateful that at 35, I now have something I lost, forever.\" That is the strongest case for the product in the whole announcement, and it is not about speed at all.</p>\n\n<h2>The safety trade, stated plainly</h2>\n\n<p>Because Skydive can act quickly, OpenAI says it rebuilt its safeguards to check what the agent is about to say or do in real time and to block a response or stop an action before it happens. The app does not store or keep images or video of your screen or audio from your microphone for any reason. It may keep a transcript of what was said to it, a text summary of what was on screen, and a record of its actions if a safety check flags a concern. It pauses for a few seconds before certain actions, such as sending a message or permanently deleting files, and your input always outranks the agent's: moving the mouse takes control back.</p>\n\n<h2>What it still cannot do</h2>\n\n<p>Skydive waits for applications and websites to respond, just as you do, so a slow page or a slow preview limits how fast it can go. Some apps also cap how quickly a user can operate them. The speed advantage is real where the software cooperates and thinner where it does not.</p>\n\n<h2>What to watch next</h2>\n\n<p>Three things. Whether accuracy moves in the next model, because that is the difference between a faster assistant and a more capable one. Whether Windows and the European markets arrive on the timeline OpenAI implies. And how the usage table is priced once the launch promotion settles, since a feature metered in hours is one whose value changes the moment the meter does. CNBC notes the competitive frame: Anthropic held a record IPO last month, and OpenAI is pushing toward an expected IPO in 2027. Skydive is a good product. It is also a line item.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li><a href=\"https://openai.com/index/meet-skydive\">OpenAI, \"Meet Skydive\", 14 December 2026</a></li>\n<li><a href=\"https://www.cnbc.com/2026/12/14/openai-rolls-out-skydive-lets-users-control-computer-by-talking-to-it.html\">CNBC, \"OpenAI rolls out AI that lets users control a computer by talking to it\", 14 December 2026</a></li>\n</ul>\n<!-- blogsmith:related -->\n<h2>More from the blog</h2>\n<p>Nothing else carries the AI label yet, so these are the newest posts from other topics.</p>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html\">OpenAI&#39;s Four-Rung Price Ladder: Why GPT-6.1 Terra Is the Rung That Matters</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html\">A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks&#39; Forge-cyber-1 Actually Shows</a></li></ul>\n<!-- blogsmith:hub -->\n<p style=\"font-size:15px;line-height:1.6\">Filed in the AI lane. The <a href=\"https://blogsmithai.blogspot.com/p/ai-hub.html\">AI hub</a> collects every AI story on this blog, grouped by topic.</p>",
           "internalLinksIn": 0,
-          "seoScore": null,
-          "focusKeyword": null,
-          "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+          "seoScore": 88,
+          "focusKeyword": "Skydive",
+          "seoNote": "scored with the recorded focus keyword",
           "page": {
+            "httpStatus": 200,
             "canonicalCount": 1,
             "canonical": "https://blogsmithai.blogspot.com/2026/12/openais-skydive-faster-pipe-not-smarter.html",
             "canonicalIsSelf": true,
             "ogImage": true
           },
-          "relatedLinksIn": 0
+          "relatedLinksIn": 0,
+          "seoScoreAtPublish": 93,
+          "publishedAtRecord": "2026-12-15T04:42:39.135Z",
+          "recordStatus": "published",
+          "recordSource": "publish records",
+          "indexingRequested": false
         },
         {
           "id": "tag:blogger.com,1999:blog-5027043118126177881.post-2556513674413840179",
@@ -1057,16 +1121,22 @@
           "provenance": "blogsmith (BreadcrumbList marker)",
           "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"OpenAI's Four-Rung Price Ladder: Why GPT-6.1 Terra Is the Rung That Matters\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html\"}]}</script><p>OpenAI's price table now reads like a ladder with four rungs, and the interesting rung is the second one. GPT-6.1 Terra sits at <strong>$1.00 per million input tokens and $5.00 per million output tokens</strong>, with a context window of <strong>1,050,000 tokens</strong> and up to 128,000 output tokens. Above it, GPT-6.2 Sol is listed at $2.00 and $10.00. At the top, GPT-6.3 Astra is $8.00 and $40.00. At the bottom, GPT-6 Luna is $0.10 and $0.50. Those four pairs are the whole argument about where to run a workload, and they are worth reading carefully before anyone talks about which model is \"best\".</p>\n\n<figure><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/330px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/500px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 500w\" sizes=\"calc(100vw - 147px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/500px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/960px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/1280px-Code_on_computer_monitor_%28Unsplash%29.jpg.webp 1280w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/1280px-Code_on_computer_monitor_%28Unsplash%29.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/500px-Code_on_computer_monitor_%28Unsplash%29.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/960px-Code_on_computer_monitor_%28Unsplash%29.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Code_on_computer_monitor_%28Unsplash%29.jpg/1280px-Code_on_computer_monitor_%28Unsplash%29.jpg 1280w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 147px)\" width=\"1280\" height=\"853\" alt=\"A monitor filled with lines of source code\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption>Photo: Markus Spiske via Wikimedia Commons, CC0. <a href=\"https://commons.wikimedia.org/wiki/File:Code_on_computer_monitor_(Unsplash).jpg\">Source</a>.</figcaption></figure>\n\n<h2>What Terra is for, in OpenAI's own words</h2>\n\n<p>The model page describes gpt-6.1-terra as \"a fast, efficient model for visual reasoning, precise computer use, and clear, natural writing\", and lists concrete jobs: matching product photos to catalogue entries, interpreting technical drawings, acting on application screens, and drafting or revising text. Reasoning effort is adjustable from none through low, medium (the default), high, xhigh and max, and tool calling runs through the Responses API.</p>\n\n<p>That is a description of the work most teams actually have. Not the flagship demo, but the ten thousand small decisions a day: read this screenshot, match this image, rewrite this paragraph, click the right button.</p>\n\n<h2>The ladder, read as arithmetic</h2>\n\n<p>Listed input rates are $0.10 for Luna, $1.00 for Terra, $2.00 for Sol and $8.00 for Astra, per million tokens. Output rates follow the same shape: $0.50, $5.00, $10.00 and $40.00. Whatever a workload does, the same tokens cost different amounts depending on the rung, and the gap between the bottom two rungs and the top one is the number that decides whether an agent runs on every commit or only on release day.</p>\n\n<p>The useful question is not which model is strongest. It is which rung clears your quality bar, because everything above that bar is money spent on capability you did not need.</p>\n\n<h2>The threshold nobody reads until the bill arrives</h2>\n\n<p>On Terra's page, under pricing, is the sentence that matters most for long-context work: \"Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.\" Read the last three words again. It is not the excess tokens that are repriced, it is the whole request. A prompt that crosses the 272K line pays double on input and half again on output for everything it contains, including the first token.</p>\n\n<p>That turns context-window size into a budgeting decision rather than a feature. A million-token window is real, and crossing a quarter of it changes the price of the entire call.</p>\n\n<h2>The discounts, and the ones that are not discounts</h2>\n\n<p>Terra's page also says batch and flex prices are 50% lower than standard, and that fast mode prices are 2x standard. Regional processing adds a 10% premium where it is available. Cached input is $0.05 per million tokens, priced at 5% of the uncached input rate, with cache writes at $1.25 for 30-minute retention and $2.50 for 12-hour retention before long-context adjustments.</p>\n\n<p>So the same model can be quoted at several prices depending on how you call it: half, standard, or double. A pricing comparison that ignores batch, caching and the long-context cliff is comparing list prices, not bills.</p>\n\n<h2>What this changes for a team</h2>\n\n<p>Three practical consequences. First, the default model in an agent should be the cheapest rung that passes your own evaluation, and the expensive rung should be a deliberate escalation, not a default. Second, prompt caching stops being an optimisation and becomes part of the design: cached input at $0.05 against $1.00 is the difference between a system prompt you can afford to carry on every call and one you cannot. Third, anyone building on a long context should measure input length per request before shipping. The 272K rule reprices the whole request rather than the overflow, so a token budget that looks fine per call can double at the boundary.</p>\n\n<p>None of this requires a benchmark. It requires reading the table and knowing your own token counts.</p>\n\n<p>There is a second-order effect worth naming. Because the rungs differ on price by a wide margin while sharing a product surface, the cheapest way to make a workload affordable is often to move it down a rung and compensate with retrieval, better prompts or a narrower task, rather than to wait for a discount on the top model. Teams that treat model choice as a fixed architectural decision tend to pay the top rung for work the second rung would clear.</p>\n\n<h2>What to watch next</h2>\n\n<p>Whether Terra's speed and quality hold up in independent use rather than in vendor descriptions, and whether the tier boundaries stay where they are. A four-rung ladder is a stable-looking arrangement until a new model lands in the middle of it, and the middle is exactly where most production traffic wants to live.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li>OpenAI API pricing table, accessed 14 December 2026: <a href=\"https://developers.openai.com/api/docs/pricing\">developers.openai.com/api/docs/pricing</a></li>\n<li>OpenAI, GPT-6.1 Terra model page, accessed 14 December 2026: <a href=\"https://developers.openai.com/api/docs/models/gpt-6.1-terra\">developers.openai.com/api/docs/models/gpt-6.1-terra</a></li>\n</ul>\n\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\">GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">The Cheapest Model Is the One You Do Not Call: What LangChain&#39;s 42% Cut Shows</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li></ul>",
           "internalLinksIn": 0,
-          "seoScore": null,
-          "focusKeyword": null,
-          "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+          "seoScore": 64,
+          "focusKeyword": "OpenAI pricing",
+          "seoNote": "scored with the recorded focus keyword",
           "page": {
+            "httpStatus": 200,
             "canonicalCount": 1,
             "canonical": "https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html",
             "canonicalIsSelf": true,
             "ogImage": true
           },
-          "relatedLinksIn": 1
+          "relatedLinksIn": 1,
+          "seoScoreAtPublish": 68,
+          "publishedAtRecord": "2026-12-14T14:37:19.878Z",
+          "recordStatus": "published",
+          "recordSource": "publish records",
+          "indexingRequested": false
         },
         {
           "id": "tag:blogger.com,1999:blog-5027043118126177881.post-3816566016877311381",
@@ -1099,16 +1169,22 @@
           "provenance": "blogsmith (BreadcrumbList marker)",
           "content": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"@id\":\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks' Forge-cyber-1 Actually Shows\",\"item\":\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html\"}]}</script><p>Fireworks says a model it trained on top of an open base can patch real vulnerabilities at a fraction of what the frontier charges. Its number: <strong>70.1% pass@1 on the 100 public tasks of CWE-bench v2</strong>, against 58.25% for the base model in the company's own evaluation, at an estimated <strong>$0.073 per attempt</strong> where Claude Opus 5.5 costs $1.83. That is a genuine result and a genuinely narrow one, and the narrowness is where the useful lesson sits for anyone who has to run a security programme rather than read a leaderboard.</p>\n\n<figure style=\"margin:0 0 1.6rem\"><picture><source media=\"(max-width: 44.99rem)\" type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/330px-First_Computer_Bug%2C_1947.jpg.webp 330w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/500px-First_Computer_Bug%2C_1947.jpg.webp 500w\" sizes=\"calc(100vw - 147px)\"><source type=\"image/webp\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/500px-First_Computer_Bug%2C_1947.jpg.webp 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/960px-First_Computer_Bug%2C_1947.jpg.webp 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/1280px-First_Computer_Bug%2C_1947.jpg.webp 1280w\" sizes=\"640px\"><img src=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/1280px-First_Computer_Bug%2C_1947.jpg\" srcset=\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/500px-First_Computer_Bug%2C_1947.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/960px-First_Computer_Bug%2C_1947.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/1280px-First_Computer_Bug%2C_1947.jpg 1280w\" sizes=\"(min-width: 45rem) 640px, calc(100vw - 147px)\" width=\"1280\" height=\"1012\" alt=\"The first computer bug: a moth taped into a 1947 logbook beside the note that found it\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" style=\"width:100%;height:auto;border-radius:4px\"></picture><figcaption style=\"font-size:0.82rem;color:#6b7280;margin-top:0.5rem;line-height:1.5\">The first recorded computer bug, a moth logged at the Mark II Aiken Relay Calculator in 1947. Public domain, US Naval Surface Warfare Center, via Wikimedia Commons.</figcaption></figure>\n\n<h2>What was actually measured</h2>\n\n<p>CWE-bench v2 is a benchmark of 100 public tasks: each one is a real repository with a real vulnerability report, and an attempt passes only if the patch blocks the exploit and the project's functionality tests still pass. Fireworks trained DeepSeek V4.1 Flash with reinforcement learning on audit-and-patch tasks built from security advisories, ran the agent in an isolated sandbox with no open internet, and paid reward only when hidden tests confirmed both conditions.</p>\n\n<p>The score moved in steps rather than one jump: 58.25% for the base model, then 63.8% and 65.0% for two intermediate checkpoints, then 70.1% for the released model. Fireworks reports the confidence interval as 63.0 to 76.75, Fireworks gives the confidence interval as 63.0 to 76.75 on those 100 tasks.</p>\n\n<h2>Whose numbers are whose</h2>\n\n<p>This is the part a careful reader should slow down for. The 70.1% and the 58.25% are Fireworks' own pass@1 evaluation, run twice with four attempts per task. Every other model on the chart is an official cwe-bench.com result, as of December 3, accessed December 10. So the comparison that matters most, Forge-cyber-1 against Claude Opus 5.5, puts its own harness against someone else's official run. The company is explicit about it, and the ranking it publishes is honest about the field: Claude Fable 5.2 leads at 78.5%, Gemini 4 Neon follows at 74.8%, Gemini 4 Carbon at 70.5%, and Forge-cyber-1 sits fourth at 70.1%, ahead of Gemini 4 Hydrogen at 69.5% and Claude Opus 5.5 at 67.3%.</p>\n\n<p>So the defensible claim is not \"an open model beat the frontier\". It is \"a small specialised model landed inside the frontier pack, and it did so at a price that changes the arithmetic of running it continuously\".</p>\n\n<h2>The cost is the story</h2>\n\n<p>Fireworks puts the cost per attempt at $0.073 against $1.83 for Claude Opus 5.5, which it describes as roughly one twenty-fifth. It is an estimate rather than a billed figure: the base model's official public-set cost of $0.04 per attempt, scaled by the trained model's token use. Treat it as an estimate and it is still the most interesting number in the post. Vulnerability repair is not a single call. Fireworks says attempts often ran past a hundred turns of reading code, running commands and testing changes before a patch was submitted.</p>\n\n<p>At $1.83 a try, a hundred-turn audit of a large repository is a budget line someone signs. At seven cents, it becomes something you can point at every merge and let fail most of the time. That shift, from a careful decision to a default, is what the price changes.</p>\n\n<h2>Why defenders wanted this at all</h2>\n\n<p>Fireworks names three hurdles that stop organisations from using a closed frontier model for this work. Continuous audits and patch attempts cost money. Source code and the vulnerabilities inside it are among the most sensitive data a company holds, so many teams cannot send either to a third-party API. And a closed model cannot be specialised to a codebase, inspected, or run inside the company's own perimeter.</p>\n\n<p>An open base model addresses the second and third directly. That is the real argument, and it is an argument about control rather than accuracy: a model you can run yourself is a model you can point at code you would never paste into someone else's API.</p>\n\n<h2>What the result does not show</h2>\n\n<p>Fireworks is candid that this is preliminary. The evaluation covers the 100 public tasks; there are more benchmarks to come. The contamination controls are the company's own description: no benchmark task or CVE in the training data, no shared eight-word phrases, prompts that describe the concern without naming the CVE, the file, or the weakness class. Those are the right controls and they are self-reported.</p>\n\n<p>The company also says that in its tests, training left the model's refusal rate on harmful requests unchanged, and that it did not use abliteration. Again self-reported, and it matters, because a model that repairs exploits is a model that can write them.</p>\n\n<p>Which is why access is the most conservative thing in the announcement: Forge-cyber-1 is not being released publicly. Access is limited to a private preview for customers who pass a strict verification programme, with limited detail shared to reduce misuse risk.</p>\n\n<h2>Why anyone outside security should care</h2>\n\n<p>Two numbers in the post frame the pressure. Anthropic disclosed 6,157 Glasswing findings by October, and only 516 were known to be patched at that time. That is a backlog of known-bad code that no team of humans clears at human speed. Models that can read a report, find the flaw, close every variant of it and keep the tests green are the only plausible answer to a queue that size, and they will be run by defenders who cannot hand their source code to an API.</p>\n\n<p>So watch three things next: whether anyone independent reproduces the 70.1% on the same tasks, whether the verified-preview programme actually lets ordinary engineering teams run the model inside their own perimeter, and whether the cost holds when attempts are long rather than single-shot. The benchmark is a start. The bill is what decides whether this becomes how software gets patched.</p>\n\n<p><em>By AI Pulse</em></p>\n\n<h2>Sources</h2>\n<ul>\n<li>Fireworks AI, \"Hardening our codebase with Forge-cyber-1, a specialized model for vulnerability repair\", 10 December 2026: <a href=\"https://fireworks.ai/research/hardening-our-codebase-with-forge-cyber-1-a-specialized-model-for-vulnerability-repair\">fireworks.ai/research</a></li>\n<li>CWE-bench v2 public results, as cited by Fireworks (accessed 10 December 2026): <a href=\"https://cwe-bench.com\">cwe-bench.com</a></li>\n<li>GIGAZINE, \"'Forge-cyber-1,' a reinforced learning model of DeepSeek-V4.1-Flash for cyber defense\", 14 December 2026: <a href=\"https://gigazine.net/gsc_news/en/20261214-forge-cyber-1/\">gigazine.net</a></li>\n</ul>\n\n<!-- blogsmith:related -->\n<h2>Related reading</h2>\n<ul><li><a href=\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\">Claude Agents Now Run Inside AWS: What Claude Managed Agents on Bedrock Changes</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">The Cheapest Model Is the One You Do Not Call: What LangChain&#39;s 42% Cut Shows</a></li><li><a href=\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\">Two AI moves that matter this week: a state shutdown order and agents that run inside AWS</a></li></ul>",
           "internalLinksIn": 0,
-          "seoScore": null,
-          "focusKeyword": null,
-          "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
+          "seoScore": 64,
+          "focusKeyword": "vulnerability repair model",
+          "seoNote": "scored with the recorded focus keyword",
           "page": {
+            "httpStatus": 200,
             "canonicalCount": 1,
             "canonical": "https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html",
             "canonicalIsSelf": true,
             "ogImage": true
           },
-          "relatedLinksIn": 2
+          "relatedLinksIn": 2,
+          "seoScoreAtPublish": 68,
+          "publishedAtRecord": "2026-12-14T04:42:48.505Z",
+          "recordStatus": "published",
+          "recordSource": "publish records",
+          "indexingRequested": false
         },
         {
           "id": "tag:blogger.com,1999:blog-5027043118126177881.post-1606161615380275841",
@@ -1145,6 +1221,7 @@
           "focusKeyword": null,
           "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
           "page": {
+            "httpStatus": 200,
             "canonicalCount": 1,
             "canonical": "https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html",
             "canonicalIsSelf": true,
@@ -1187,6 +1264,7 @@
           "focusKeyword": null,
           "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
           "page": {
+            "httpStatus": 200,
             "canonicalCount": 1,
             "canonical": "https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html",
             "canonicalIsSelf": true,
@@ -1230,6 +1308,7 @@
           "focusKeyword": null,
           "seoNote": "no focus keyword recorded for this post, so a re-score would measure the missing record rather than the post",
           "page": {
+            "httpStatus": 200,
             "canonicalCount": 1,
             "canonical": "https://blogsmithai.blogspot.com/2026/12/nipah-in-telangana-seven-confirmed.html",
             "canonicalIsSelf": true,
@@ -1242,11 +1321,95 @@
       "aiCount": 6,
       "otherCount": 1
     },
+    "publishes": {
+      "available": true,
+      "total": 5,
+      "published": 4,
+      "failed": 1,
+      "rows": [
+        {
+          "url": null,
+          "title": "A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks' Forge-cyber-1 Actually Shows",
+          "focus_keyword": "vulnerability repair model",
+          "seo_score": null,
+          "status": "failed",
+          "dry_run": 0,
+          "published_at": null,
+          "blogger_published_at": null,
+          "coverage_state": null,
+          "indexing_requested": 0,
+          "related_links_json": null,
+          "error": "Publishing blocked: 16 claim(s) failed the pre-publish check.",
+          "created_at": "2026-12-14T04:42:14.009Z"
+        },
+        {
+          "url": "https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html",
+          "title": "A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks' Forge-cyber-1 Actually Shows",
+          "focus_keyword": "vulnerability repair model",
+          "seo_score": 68,
+          "status": "published",
+          "dry_run": 0,
+          "published_at": "2026-12-14T04:42:48.505Z",
+          "blogger_published_at": "2026-12-13T20:42:49-08:00",
+          "coverage_state": null,
+          "indexing_requested": 0,
+          "related_links_json": "[\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\",\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\",\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\"]",
+          "error": null,
+          "created_at": "2026-12-14T04:42:48.505Z"
+        },
+        {
+          "url": "https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html",
+          "title": "OpenAI's Four-Rung Price Ladder: Why GPT-6.1 Terra Is the Rung That Matters",
+          "focus_keyword": "OpenAI pricing",
+          "seo_score": 68,
+          "status": "published",
+          "dry_run": 0,
+          "published_at": "2026-12-14T14:37:19.878Z",
+          "blogger_published_at": "2026-12-14T06:37:20-08:00",
+          "coverage_state": null,
+          "indexing_requested": 0,
+          "related_links_json": "[\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\",\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\",\"https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html\"]",
+          "error": null,
+          "created_at": "2026-12-14T14:37:19.878Z"
+        },
+        {
+          "url": "https://blogsmithai.blogspot.com/2026/12/openais-skydive-faster-pipe-not-smarter.html",
+          "title": "OpenAI's Skydive: a Faster Pipe, Not a Smarter Model",
+          "focus_keyword": "Skydive",
+          "seo_score": 93,
+          "status": "published",
+          "dry_run": 0,
+          "published_at": "2026-12-15T04:42:39.135Z",
+          "blogger_published_at": "2026-12-14T20:42:40-08:00",
+          "coverage_state": null,
+          "indexing_requested": 0,
+          "related_links_json": "[\"https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html\",\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html\"]",
+          "error": null,
+          "created_at": "2026-12-15T04:42:39.135Z"
+        },
+        {
+          "url": "https://blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html",
+          "title": "Britain's AI Plan Buys In, and the Guardrails Are Voluntary",
+          "focus_keyword": "Trusted AI",
+          "seo_score": 76,
+          "status": "published",
+          "dry_run": 0,
+          "published_at": "2026-12-15T14:37:55.860Z",
+          "blogger_published_at": "2026-12-15T06:37:57-08:00",
+          "coverage_state": "URL is unknown to Google",
+          "indexing_requested": 1,
+          "related_links_json": "[\"https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html\",\"https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html\",\"https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html\"]",
+          "error": null,
+          "created_at": "2026-12-15T14:37:55.860Z"
+        }
+      ],
+      "note": "5 publish record(s) from /tmp/data/app.db"
+    },
     "launch": [
       {
-        "title": "Two AI moves that matter this week: a state shutdown order and agents that run inside AWS",
-        "url": "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html",
-        "published": "2026-12-12T07:40:17.000-08:00",
+        "title": "California Orders an AI Emergency Shutoff: What Newsom's Executive Order Actually Does",
+        "url": "https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html",
+        "published": "2026-12-12T07:10:33.000-08:00",
         "lane": "ai"
       },
       {
@@ -1256,9 +1419,9 @@
         "lane": "ai"
       },
       {
-        "title": "California Orders an AI Emergency Shutoff: What Newsom's Executive Order Actually Does",
-        "url": "https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html",
-        "published": "2026-12-12T07:10:33.000-08:00",
+        "title": "Two AI moves that matter this week: a state shutdown order and agents that run inside AWS",
+        "url": "https://blogsmithai.blogspot.com/2026/12/two-ai-moves-that-matter-this-week.html",
+        "published": "2026-12-12T07:40:17.000-08:00",
         "lane": "ai"
       }
     ],

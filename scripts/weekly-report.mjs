@@ -57,6 +57,10 @@ const OUT_DIR = value('out', path.join(ROOT, 'reports', '2026-12-19'));
 const SNAPSHOT_FILE = value('snapshot-file', path.join(ROOT, 'data', 'sc-snapshots.jsonl'));
 const LEDGER_CSV = value('ledger-csv');
 const LEDGER_JSON = value('ledger-json');
+// The app's own record of every publish attempt: focus keyword, the score it had at
+// publish time, and the status. This is the source the per-post table is built from;
+// the ledger is only an extra.
+const PUBLISH_DB = value('publish-db', process.env.PUBLISH_DB || (process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'app.db') : ''));
 const REPO = value('repo', ROOT);
 const RUN_TESTS = flag('tests');
 const JSON_OUT = flag('json');
@@ -198,6 +202,7 @@ async function collectBlog() {
     });
     const og = r.text.match(/<meta\b[^>]*property=['"]og:image['"][^>]*>/i);
     p.page = {
+      httpStatus: r.status || null,
       canonicalCount: canonicals.length,
       canonical: canonicals[0] || null,
       canonicalIsSelf: canonicals.length === 1 && canonicals[0].replace(/\/$/, '') === p.url.replace(/\/$/, ''),
@@ -549,7 +554,7 @@ function runTests() {
 // Assemble the per-post rows: the blog gives the body and the page, the ledger gives
 // what the app knew at publish time, the analyzer gives a re-score.
 
-function mergePosts(blogPosts, googlePosts, ledger) {
+function mergePosts(blogPosts, googlePosts, ledger, records) {
   const byUrl = new Map();
   for (const p of googlePosts || []) {
     if (!assemble.inWindow(p.published, WINDOW.since, WINDOW.effectiveUntil)) continue;
@@ -580,13 +585,30 @@ function mergePosts(blogPosts, googlePosts, ledger) {
     }
   }
 
+  // The app's publish records: focus keyword, the score at publish time, the status.
+  // Preferred over the ledger for the per-post table because it is the app's own record
+  // of the attempt rather than a second, later export.
+  if (records && records.available) {
+    for (const p of finalRows) {
+      const row = records.rows.find((r) => r.url && r.url === p.url);
+      if (!row) continue;
+      p.focusKeyword = row.focus_keyword || null;
+      p.seoScoreAtPublish = row.seo_score === null || row.seo_score === undefined ? null : Number(row.seo_score);
+      p.publishedAtRecord = row.published_at || null;
+      p.recordStatus = row.status || null;
+      p.recordSource = 'publish records';
+      if (row.coverage_state) p.recordedCoverageState = row.coverage_state;
+      if (row.indexing_requested !== null && row.indexing_requested !== undefined) p.indexingRequested = Boolean(row.indexing_requested);
+    }
+  }
+
   // Ledger: focus keyword, publish-time score, click time.
   if (ledger && ledger.available) {
     for (const p of finalRows) {
       const row = ledger.rows.find((r) => r.url === p.url) || ledger.rows.find((r) => r.blogger_post_id && String(r.blogger_post_id) === String(p.id));
       if (!row) continue;
-      p.focusKeyword = row.focus_keyword || row.focusKeyword || null;
-      p.seoScoreAtPublish = row.seo_score_at_publish !== undefined ? Number(row.seo_score_at_publish) : (row.seoScore === undefined ? null : Number(row.seoScore));
+      if (!p.recordSource) p.focusKeyword = row.focus_keyword || row.focusKeyword || null;
+      if (p.seoScoreAtPublish === undefined) p.seoScoreAtPublish = row.seo_score_at_publish !== undefined ? Number(row.seo_score_at_publish) : (row.seoScore === undefined ? null : Number(row.seoScore));
       p.publishClickedAt = row.publish_clicked_at || null;
       p.ledgerStatus = row.status || null;
     }
@@ -617,6 +639,23 @@ function mergePosts(blogPosts, googlePosts, ledger) {
 }
 
 // ---------------------------------------------------------------------------
+// The publish records: the app's own table of every attempt, success or failure.
+
+function readPublishRecords(file) {
+  if (!file) return { available: false, rows: [], note: 'no publish-record database given (--publish-db, or PUBLISH_DB)' };
+  if (!fs.existsSync(file)) return { available: false, rows: [], note: `no publish-record database at ${file}` };
+  try {
+    const { DatabaseSync } = require('node:sqlite');
+    const db = new DatabaseSync(file, { readOnly: true });
+    const rows = db.prepare('select url, title, focus_keyword, seo_score, status, dry_run, published_at, blogger_published_at, coverage_state, indexing_requested, related_links_json, error, created_at from publishes order by created_at').all();
+    db.close();
+    return { available: true, rows, note: `${rows.length} publish record(s) from ${file}` };
+  } catch (err) {
+    return { available: false, rows: [], note: `could not read ${file}: ${err.message}` };
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Main
 
 (async () => {
@@ -628,7 +667,10 @@ function mergePosts(blogPosts, googlePosts, ledger) {
   else noteSource('sc-snapshot', 'file', false, `no snapshot file at ${SNAPSHOT_FILE}`);
 
   const ledger = readLedger();
-  const posts = mergePosts(blog.posts, g.posts, ledger);
+  const records = readPublishRecords(PUBLISH_DB);
+  if (records.available) noteSource('publish-records', 'SQLite publishes table', true, records.note);
+  else noteSource('publish-records', 'SQLite publishes table', false, records.note);
+  const posts = mergePosts(blog.posts, g.posts, ledger, records);
 
   // ---- sitemap block
   let sitemap;
@@ -673,6 +715,12 @@ function mergePosts(blogPosts, googlePosts, ledger) {
     const inWin = coverageRows.filter((r) => posts.some((p) => p.url === r.url));
     coverage.rows = inWin.map((r) => ({
       url: r.url,
+      liveStatus: (() => {
+        const post = posts.find((p) => p.url === r.url);
+        if (!post || !post.page) return null;
+        if (post.page.unverified) return `not checked (${post.page.unverified})`;
+        return post.page.httpStatus ? `HTTP ${post.page.httpStatus}` : 'fetched, status not recorded';
+      })(),
       coverageState: r.coverageState,
       verdict: r.verdict,
       lastCrawlTime: r.lastCrawlTime,
@@ -703,6 +751,9 @@ function mergePosts(blogPosts, googlePosts, ledger) {
     const finalMap = map(final);
     const dates = [...new Set([...allMap.keys(), ...finalMap.keys()])].sort();
     search.available = true;
+    search.source = 'api';
+    search.capturedAt = GENERATED_AT;
+    search.window = [WINDOW.since, WINDOW.effectiveUntil];
     search.daily = dates.map((d) => {
       const r = allMap.get(d) || finalMap.get(d) || { impressions: 0, clicks: 0, ctr: 0, position: 0 };
       const provisional = firstIncomplete ? d >= firstIncomplete : !finalMap.has(d);
@@ -735,6 +786,9 @@ function mergePosts(blogPosts, googlePosts, ledger) {
   } else if (snapSearch) {
     const dates = [...snapSearch.all.keys()].sort();
     search.available = true;
+    search.source = 'snapshot';
+    search.capturedAt = snapSearch.capturedAt;
+    search.window = snapSearch.window || null;
     search.daily = dates.map((d) => {
       const r = snapSearch.all.get(d);
       const provisional = snapSearch.provisional.includes(d);
@@ -751,9 +805,13 @@ function mergePosts(blogPosts, googlePosts, ledger) {
     search.finalThrough = finalDates.length ? finalDates[finalDates.length - 1] : null;
     const imp = dates.reduce((a, d) => a + snapSearch.all.get(d).impressions, 0);
     const clk = dates.reduce((a, d) => a + snapSearch.all.get(d).clicks, 0);
+    // The capture covers its own span, which may be shorter than the plan window. Label it
+    // with that span: calling a three-day capture "the whole window" is how a report ends
+    // up overstating what it measured.
+    const span = snapSearch.window && snapSearch.window[0] ? `${snapSearch.window[0]} to ${snapSearch.window[1]}` : 'the capture';
     search.dailyTotals = {
-      impressions: metric('Impressions, whole window', imp, dates.length ? STATUS.MEASURED : STATUS.MEASURED_ZERO, `Search Console snapshot read ${assemble.fmtIst(snapSearch.capturedAt)}`),
-      clicks: metric('Clicks, whole window', clk, dates.length ? STATUS.MEASURED : STATUS.MEASURED_ZERO, `Search Console snapshot read ${assemble.fmtIst(snapSearch.capturedAt)}`),
+      impressions: metric(`Impressions, ${span}`, imp, dates.length ? STATUS.MEASURED : STATUS.MEASURED_ZERO, `Search Console snapshot read ${assemble.fmtIst(snapSearch.capturedAt)}`),
+      clicks: metric(`Clicks, ${span}`, clk, dates.length ? STATUS.MEASURED : STATUS.MEASURED_ZERO, `Search Console snapshot read ${assemble.fmtIst(snapSearch.capturedAt)}`),
     };
     search.headline = [search.dailyTotals.impressions, search.dailyTotals.clicks];
     search.coverageLine = `From the daily snapshot captured ${assemble.fmtIst(snapSearch.capturedAt)} (dataState=all, with dataState=final as the cross-check). Final data ends ${search.finalThrough || 'before the window'}; dates ${snapSearch.provisional.join(', ') || 'none'} are provisional.`;
@@ -809,6 +867,27 @@ function mergePosts(blogPosts, googlePosts, ledger) {
     ledgerBlock = { available: false, rows: [], failed: 0, metrics: [], note: 'no ledger source in this build' };
   }
 
+  // Publish records, scoped to the window: every attempt, so a failure is a counted fact
+  // rather than a claim.
+  let publishesBlock;
+  if (records.available) {
+    const inWin = records.rows.filter((r) => {
+      const when = r.published_at || r.created_at || '';
+      return assemble.inWindow(when, WINDOW.since, WINDOW.effectiveUntil);
+    });
+    const isDry = (r) => r.dry_run === 1 || r.dry_run === true || r.dry_run === '1';
+    publishesBlock = {
+      available: true,
+      total: inWin.length,
+      published: inWin.filter((r) => r.status === 'published' && !isDry(r)).length,
+      failed: inWin.filter((r) => r.status === 'failed').length,
+      rows: inWin,
+      note: records.note,
+    };
+  } else {
+    publishesBlock = { available: false, total: 0, published: 0, failed: 0, rows: [], note: records.note };
+  }
+
   const commit = collectCommit();
   const tests = runTests();
 
@@ -829,6 +908,7 @@ function mergePosts(blogPosts, googlePosts, ledger) {
     blog: { url: BLOG, name: g.blogName || blog.blogName || 'AI Pulse', blogId: g.blogId || null, siteUrl: g.siteUrl || null },
     posts,
     launch: blog.launch || [],
+    publishes: publishesBlock,
     pages: (g.pages || blog.pages).filter((p) => !p.published || assemble.inWindow(p.published, '2000-01-01', WINDOW.effectiveUntil)),
     sitemap,
     pageviews,
