@@ -46,6 +46,10 @@ function createApp() {
   const ip = (req) => req.ip || req.socket.remoteAddress || 'unknown';
   app.use('/auth', rateLimit({ windowMs: 10 * 60 * 1000, max: 60, keyFn: (req) => `auth:${ip(req)}` }));
   app.use('/api', rateLimit({ windowMs: 60 * 1000, max: 240, keyFn: (req) => `api:${ip(req)}` }));
+  // The reader beacon is the one public endpoint on the app, so it gets its own
+  // tighter bucket: one browser sends one request per post it opens, and a flood
+  // from one address is a scraper or a loop, not readers.
+  app.use('/api/measure', rateLimit({ windowMs: 60 * 1000, max: 40, keyFn: (req) => `measure:${ip(req)}` }));
 
   app.use(express.json({ limit: '2mb' }));
   app.use(cookieParser());

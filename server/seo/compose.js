@@ -4,6 +4,7 @@
 // + canonical tag. Pure functions so tests can assert the exact payload.
 
 const { buildArticleSchema, buildBreadcrumbSchema, schemaScriptTag } = require('./schema');
+const { measureSnippet, hasSnippet } = require('../stats/snippet');
 
 // Minimal HTML sanitizer for editor output: keep a semantic allowlist, strip scripts,
 // event handlers and javascript: URLs. The editor (TipTap) already outputs clean HTML;
@@ -73,11 +74,12 @@ function resolveCanonical({ blogUrl, publishedUrl }) {
 /**
  * composePostPayload({
  *   blogId, blogUrl, title, html, metaDescription, labels,
- *   authorName, blogName, canonicalUrl, publishedIso, isDraft, scheduledAtIso
+ *   authorName, blogName, canonicalUrl, publishedIso, isDraft, scheduledAtIso,
+ *   measureEndpoint
  * })
- * -> { payload, finalHtml, canonicalUrl, schema }
+ * -> { payload, finalHtml, canonicalUrl, schema, measured }
  */
-function composePostPayload({ blogId, blogUrl, title, html, metaDescription, labels = [], authorName, blogName, canonicalUrl, publishedIso, isDraft = false, scheduledAtIso } = {}) {
+function composePostPayload({ blogId, blogUrl, title, html, metaDescription, labels = [], authorName, blogName, canonicalUrl, publishedIso, isDraft = false, scheduledAtIso, measureEndpoint = null } = {}) {
   const now = new Date().toISOString();
   const canonical = resolveCanonical({ blogUrl, publishedUrl: canonicalUrl });
   const cleanHtml = normalizeImages(sanitizeHtml(html));
@@ -97,7 +99,14 @@ function composePostPayload({ blogId, blogUrl, title, html, metaDescription, lab
   // being guessed here as the blog root (which shipped a breadcrumb pointing at "/").
   const isPostUrl = /\/\d{4}\/\d{2}\//.test(String(canonical || ''));
   const crumbs = isPostUrl ? buildBreadcrumbSchema({ blogName, blogUrl, title, canonicalUrl: canonical }) : null;
-  const finalHtml = crumbs ? `${schemaScriptTag(crumbs)}\n${cleanHtml}` : cleanHtml;
+  let finalHtml = crumbs ? `${schemaScriptTag(crumbs)}\n${cleanHtml}` : cleanHtml;
+
+  // Reader counter. It goes on last, after sanitizeHtml, which strips every script
+  // the editor produced: this one is the platform's, not the writer's, and it is the
+  // only way a .blogspot.com blog with no analytics can say who read a post. The
+  // marker keeps a re-publish from adding a second copy.
+  const measured = Boolean(measureEndpoint) && !hasSnippet(finalHtml);
+  if (measured) finalHtml = `${finalHtml}\n${measureSnippet({ endpoint: measureEndpoint })}`;
 
   const payload = {
     kind: 'blogger#post',
@@ -109,7 +118,7 @@ function composePostPayload({ blogId, blogUrl, title, html, metaDescription, lab
   if (isDraft) payload.isDraft = true;
   if (scheduledAtIso) payload.published = scheduledAtIso; // Blogger schedules future-dated posts.
 
-  return { payload, finalHtml, canonicalUrl: canonical, schema: crumbs };
+  return { payload, finalHtml, canonicalUrl: canonical, schema: crumbs, measured: measured || hasSnippet(finalHtml) };
 }
 
 function escapeAttr(s) {

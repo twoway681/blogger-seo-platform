@@ -91,13 +91,17 @@ Rules the renderer enforces:
 
 ### Not sourceable, and why
 
-- **GA4 sessions, referrers, countries, devices.** No `G-` tag on the blog, and the
+- **GA4 sessions, time on page, returning visitors.** No `G-` tag on the blog, and the
   app's OAuth scopes are `blogger` and `webmasters`. These stay `not instrumented`.
-- **Per-post and per-day pageviews.** Blogger's API exposes three fixed ranges as
-  totals. The per-post and per-day numbers exist only in the Stats UI, which shows a
-  rolling window, so they can only come from a daily capture ledger. The script does
-  not scrape the UI; a figure read there belongs in the ledger as a `manual read` with
-  its time.
+- **Per-post and per-day pageviews from Blogger.** Blogger's API exposes three fixed
+  ranges as totals. The per-post and per-day numbers exist only in the Stats UI, which
+  shows a rolling window, so they can only come from a daily capture ledger. The script
+  does not scrape the UI; a figure read there belongs in the ledger as a `manual read`
+  with its time.
+- **Readers before the counter shipped.** The first-party counter only counts a post
+  that carries its beacon, so a post published before it exists has no reader number.
+  That is `not instrumented`, not `0`. `docs/read-measurement.md` has the route survey,
+  the sizes measured, and the two ways to cover older posts.
 - **The app's own SQLite and Blob ledger from a Vercel instance.** Vercel's filesystem
   is per-instance, which is why the ledger mirrors to Blob and why this script takes a
   ledger file rather than reaching into a database it cannot see.

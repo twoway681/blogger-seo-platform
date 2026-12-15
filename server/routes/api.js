@@ -47,6 +47,7 @@ const { findOrphans } = require('../links/orphans');
 const money = require('../monetize/kit');
 const { buildShareKit } = require('../distribution/sharekit');
 const ledger = require('../ledger');
+const stats = require('../stats');
 const fs = require('fs');
 const path = require('path');
 
@@ -83,6 +84,46 @@ function blogUrlFor(userId, blogId) {
   const b = db.prepare('SELECT url FROM blogs WHERE id = ? AND user_id = ?').get(blogId, userId);
   return b ? b.url : '';
 }
+
+// --- Reader counter -----------------------------------------------------
+// Public and unauthenticated on purpose: this is the endpoint the beacon in a
+// published post body calls, and a reader of the blog has no session here. It takes
+// no input beyond the post path, stores no identifier beyond a daily hash, and
+// answers 204 whatever happens, so a failure never shows up as a broken image or a
+// console error on the blog. Bots are recorded as such and kept out of the reader
+// numbers rather than dropped silently (see server/stats/rollup.js).
+async function measureHandler(req, res) {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const q = { ...(req.query || {}), ...((req.body && typeof req.body === 'object') ? req.body : {}) };
+    const event = stats.buildEvent({
+      path: q.p,
+      referrer: q.r,
+      host: q.h,
+      country: req.get('x-vercel-ip-country') || '',
+      ua: req.get('user-agent') || '',
+      ip: req.ip || req.socket.remoteAddress || '',
+    });
+    if (event) await stats.record(event);
+  } catch (err) {
+    console.warn('[measure] beacon could not be recorded:', err.message);
+  }
+  res.status(204).end();
+}
+router.get('/measure', measureHandler);
+router.post('/measure', measureHandler);
+
+// What the counter has seen, for the app and for a report run. Reads the Blob store
+// the beacon writes to.
+router.get('/stats/readers', requireAuth, async (req, res) => {
+  const { since = null, until = null } = req.query || {};
+  try {
+    const out = await stats.rollup({ since, until });
+    res.json({ ...out, store: stats.status() });
+  } catch (err) {
+    res.status(502).json({ error: 'stats_unavailable', message: err.message });
+  }
+});
 
 router.get('/me', requireAuth, (req, res) => {
   res.json({
@@ -579,7 +620,7 @@ async function runPublish(user, post, mode, scheduledAt) {
     focusKeyword: post.focusKeyword, siteUrl: blogUrlFor(user.id, post.blogId),
   });
 
-  const { payload, canonicalUrl } = composePostPayload({
+  const { payload, canonicalUrl, measured: readerInstrumented } = composePostPayload({
     blogId: post.blogId,
     blogUrl: blogUrlFor(user.id, post.blogId),
     title: post.title,
@@ -591,6 +632,7 @@ async function runPublish(user, post, mode, scheduledAt) {
     canonicalUrl: post.publishedUrl,
     isDraft: mode === 'draft',
     scheduledAtIso: mode === 'schedule' ? new Date(scheduledAt).toISOString() : undefined,
+    measureEndpoint: config.measure.enabled ? config.measure.endpoint : null,
   });
 
   // Safety gate: with the real provider, only actually call Blogger when PUBLISH_MODE=live.
@@ -744,6 +786,10 @@ async function runPublish(user, post, mode, scheduledAt) {
     social: social.report,
     hubs: hubsSynced, pagesSitemap, hubLine: { status: related.hub ? related.hub.status : 'no_lane', url: related.hub ? related.hub.url : null, added: hubLineAdded },
     bing: bingSubmission, claims,
+    // Whether this post's body carries the reader beacon. Reported at publish time
+    // because a post without it can never show a reader number, and the report has
+    // to say that rather than print a zero.
+    measure: { instrumented: Boolean(readerInstrumented), endpoint: config.measure.enabled ? config.measure.endpoint : null },
     relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb,
     relatedError: related.error, relatedDbg: related.dbg,
     ...(draftSaveError ? { draftSaveError } : {}),

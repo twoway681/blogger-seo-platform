@@ -68,6 +68,32 @@ config.draftsBlob = {
 config.blobConfigured = Boolean(config.blob.token
   || (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN));
 
+// First-party reader measurement. The blog has no analytics of its own, so a
+// published post body carries a small inline beacon that reports one view to this
+// app, and the counts live in the Blob store (server/stats). MEASURE=off stops the
+// beacon being added to new posts; counts already stored stay readable.
+//
+// The endpoint has to be the app's PUBLIC address: the beacon runs on blogspot.com,
+// so a localhost URL in a published post is a beacon that can never arrive. BASE_URL
+// is the same variable the OAuth redirect uses; on Vercel, fall back to the
+// deployment's own production URL before falling back to localhost.
+function measureEndpoint() {
+  if (process.env.MEASURE_ENDPOINT) return process.env.MEASURE_ENDPOINT;
+  const explicit = process.env.BASE_URL;
+  if (explicit) return `${explicit.replace(/\/$/, '')}/api/measure`;
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  if (vercelHost) return `https://${vercelHost.replace(/^https?:\/\//, '').replace(/\/$/, '')}/api/measure`;
+  return `${config.baseUrl}/api/measure`;
+}
+
+config.measure = {
+  enabled: (process.env.MEASURE || 'on').toLowerCase() !== 'off',
+  endpoint: measureEndpoint(),
+};
+if (config.measure.enabled && process.env.VERCEL && /localhost|127\.0\.0\.1/.test(config.measure.endpoint)) {
+  console.warn('[measure] the reader beacon points at localhost, so a published post cannot report a view. Set BASE_URL (or MEASURE_ENDPOINT) to the app\'s public address.');
+}
+
 // Resolve the 'auto' drivers once so every caller (routes, pipeline, boot log)
 // sees the same answer.
 function resolveDriver(pref, blobName) {

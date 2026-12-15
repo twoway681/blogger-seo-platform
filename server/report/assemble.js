@@ -561,7 +561,7 @@ function cadence(posts, since, until, perDay = 2) {
 function buildModel(input) {
   const {
     generatedAt, window: win, mode, blog, posts, pages, sitemap, pageviews, search, coverage,
-    ledger, changes, tests, seo, sources, commit, launch, publishes,
+    ledger, changes, tests, seo, sources, commit, launch, publishes, readers,
   } = input;
 
   const postsLive = posts.length;
@@ -642,6 +642,9 @@ function buildModel(input) {
     pages: pages || [],
     sitemap,
     pageviews,
+    // The first-party reader counter. Its own block, never added to Blogger's
+    // totals: the two count different things (see docs/read-measurement.md).
+    readers: readers || { available: false, note: 'no reader-counter rollup in this build', metrics: [], perPost: [], coverageLine: '' },
     search,
     coverage,
     ledger,

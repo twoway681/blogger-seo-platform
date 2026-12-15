@@ -57,6 +57,10 @@ const OUT_DIR = value('out', path.join(ROOT, 'reports', '2026-12-19'));
 const SNAPSHOT_FILE = value('snapshot-file', path.join(ROOT, 'data', 'sc-snapshots.jsonl'));
 const LEDGER_CSV = value('ledger-csv');
 const LEDGER_JSON = value('ledger-json');
+// The first-party reader counter's rollup, written by scripts/stats-rollup.mjs.
+// It is a file rather than a live read for the same reason the ledger is: this script
+// must be able to build the report from a laptop that has no Blob token.
+const READERS_JSON = value('readers-json');
 // The app's own record of every publish attempt: focus keyword, the score it had at
 // publish time, and the status. This is the source the per-post table is built from;
 // the ledger is only an extra.
@@ -901,12 +905,61 @@ function readPublishRecords(file) {
     note: scored.length ? '' : 'no focus keyword was recorded for any post in this build, so a re-score would measure the missing keyword rather than quality',
   };
 
+  // ---- The first-party reader counter. Blogger's API has no per-post or per-day
+  // pageviews, so this is the only source in the report that can say a named post was
+  // opened at all. It is quoted as its own block and never added to Blogger's totals:
+  // the two count different things (docs/read-measurement.md).
+  const readers = { available: false, note: '', metrics: [], perPost: [], coverageLine: '' };
+  const topOf = (counts, n = 3) => Object.entries(counts || {})
+    .sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${k} ${v}`).join(', ') || 'none recorded';
+  if (READERS_JSON) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(READERS_JSON, 'utf8'));
+      const totals = raw.totals || {};
+      const byPath = new Map((raw.posts || []).map((p) => [p.path, p]));
+      const readsAt = raw.generatedAt ? assemble.fmtIst(raw.generatedAt) : assemble.fmtIst(GENERATED_AT);
+      readers.available = true;
+      readers.metrics = [
+        metric('Views counted by Blogsmith\'s own counter', totals.views || 0, totals.views ? STATUS.MEASURED : STATUS.MEASURED_ZERO, `read-stats rollup read ${readsAt}`, totals.views ? '' : 'the counter is reachable and the window returned no views'),
+        metric('Readers (distinct browser per day, summed)', totals.readers || 0, totals.readers ? STATUS.MEASURED : STATUS.MEASURED_ZERO, 'same rollup', 'a browser, not a person: two devices count twice, and a reader returning on a second day counts again'),
+        metric('Bot and preview hits excluded', totals.botHits || 0, STATUS.MEASURED, 'user-agent match at the beacon', 'kept out of every number above rather than dropped silently'),
+        metric('Posts with at least one counted view', byPath.size, byPath.size ? STATUS.MEASURED : STATUS.MEASURED_ZERO, 'read-stats rollup', 'a post with no views cannot be told apart from a post without the beacon, so the per-post table prints a dash rather than a 0 for it'),
+        metric('Views on posts published before the counter shipped', null, STATUS.NOT_INSTRUMENTED, '', 'the beacon only rides post bodies published after it, so 12-15 December posts have no reader number unless they are updated or the snippet is added to the theme once'),
+        metric('Where readers came from', topOf(totals.referrers), totals.views ? STATUS.MEASURED : STATUS.NO_DATA, 'referring host the beacon recorded', totals.views ? '' : 'no views to attribute'),
+        metric('Countries', topOf(totals.countries), totals.views ? STATUS.MEASURED : STATUS.NO_DATA, 'geo header on the beacon request', totals.views ? '' : 'no views to attribute'),
+        metric('Device class', topOf(totals.devices), totals.views ? STATUS.MEASURED : STATUS.NO_DATA, 'user-agent at the beacon', totals.views ? '' : 'no views to attribute'),
+      ];
+      readers.coverageLine = `Blogsmith's own counter, rolled up ${readsAt} from ${raw.objects || 0} stored batch(es). It exists only from the moment the beacon shipped inside a post body, so a post published before that has no reader number and is not shown as 0.`;
+      readers.perPost = posts.map((p) => {
+        let path = '';
+        try { path = new URL(p.url).pathname; } catch (err) { path = p.url; }
+        const row = byPath.get(path);
+        return {
+          title: p.title,
+          path,
+          views: row && row.views ? row.views : null,
+          readers: row && row.readers ? row.readers : null,
+          status: row && row.views ? STATUS.MEASURED : STATUS.NOT_INSTRUMENTED,
+          lastAt: row ? row.lastAt : null,
+        };
+      });
+      noteSource('read-stats', 'Blogsmith reader counter (Blob)', true, `${raw.events || 0} events in ${raw.objects || 0} batches`);
+    } catch (err) {
+      readers.note = `unreadable readers file ${READERS_JSON}: ${err.message}`;
+      noteSource('read-stats', 'Blogsmith reader counter (Blob)', false, readers.note);
+    }
+  } else {
+    readers.note = 'no --readers-json passed (run scripts/stats-rollup.mjs --json to produce it) and no Blob token to read the counter live';
+    noteSource('read-stats', 'Blogsmith reader counter (Blob)', false, readers.note);
+  }
+
   const model = assemble.buildModel({
     generatedAt: GENERATED_AT,
     window: WINDOW,
     mode: DRY ? 'dry-run' : 'report',
     blog: { url: BLOG, name: g.blogName || blog.blogName || 'AI Pulse', blogId: g.blogId || null, siteUrl: g.siteUrl || null },
     posts,
+    readers,
     launch: blog.launch || [],
     publishes: publishesBlock,
     pages: (g.pages || blog.pages).filter((p) => !p.published || assemble.inWindow(p.published, '2000-01-01', WINDOW.effectiveUntil)),

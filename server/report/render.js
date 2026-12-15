@@ -281,7 +281,30 @@ function renderMarkdown(model) {
     L.push(`Blogger pageview totals are not in this build (${(model.pageviews && model.pageviews.note) || 'no API token'}). The API needs the blog's OAuth grant; the per-post and per-day numbers exist only in the Stats UI and come from the daily capture ledger.`);
   }
   L.push('');
-  L.push(`GA4 is ${model.ga4Installed === false ? 'not installed on the blog, so sessions, referrers, countries and devices are `not instrumented` for the week.' : 'the only source for sessions, referrers, countries and devices; see the method section.'}`);
+  const readers = model.readers;
+  if (readers && readers.available) {
+    L.push(coverageLine(readers.coverageLine));
+    L.push('');
+    L.push(metricsBlock(readers.metrics));
+    L.push('');
+    if (readers.perPost && readers.perPost.length) {
+      L.push(table([
+        { label: 'Post', value: (r) => r.title || r.path },
+        { label: 'Views', value: (r) => r.views, align: 'right' },
+        { label: 'Readers', value: (r) => r.readers, align: 'right' },
+        { label: 'Last view (IST)', value: (r) => (r.lastAt ? fmtIst(r.lastAt) : dash) },
+        { label: 'Status', value: (r) => r.status || '' },
+      ], readers.perPost));
+      L.push('');
+      L.push('A dash in the views column is not a zero: this build cannot tell a post nobody opened from a post that carries no beacon, and rule 1 forbids printing one as the other.');
+    } else {
+      L.push('The counter has no views in this window. That is a real zero only for a post that carries the beacon.');
+    }
+  } else {
+    L.push(`Per-post readers are \`${STATUS.NO_SOURCE}\` in this build (${(readers && readers.note) || 'no counter rollup was passed'}). Blogger's API cannot answer this question: it returns three fixed pageview totals and nothing per post or per day.`);
+  }
+  L.push('');
+  L.push('What the counter cannot see: a reader with JavaScript off, a reader inside a feed reader, and anyone who read a post published before the beacon shipped. It counts a browser, not a person, so one reader on two devices counts twice and a returning reader counts once a day.');
   L.push('');
 
   // ---- 6. pipeline

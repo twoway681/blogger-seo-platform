@@ -77,6 +77,24 @@ scheduled post going live, a failed call, a post edited after submission).
 deliberately absent: it needs a key file at the blog host's root, which a
 `blogspot.com` subdomain cannot serve - see `docs/bing-url-submission.md`.
 
+## 5. Reader counter (shipped)
+
+`server/stats/` owns the only measurement of whether a post was opened. Blogger's API
+returns three fixed pageview totals and nothing per post or per day, so the publish
+path appends a 478-byte inline beacon to the post body (`snippet.js`, after the
+sanitizer), the public `GET|POST /api/measure` route turns a hit into an event
+(`collector.js`), and the events are written to Blob in batches (`blob.js`) that
+`rollup.js` aggregates for the report and for `GET /api/stats/readers`.
+
+Contract for anything that publishes a post: `composePostPayload` takes
+`measureEndpoint` and adds the beacon once, keyed by the `<!--blogsmith:measure-->`
+marker, so a re-publish cannot double-count. A post without the marker can never show
+a reader number, which is why the report prints a dash rather than a 0 for it.
+`scripts/instrument-posts.mjs` covers posts published before the beacon existed (dry
+run by default), and `scripts/stats-rollup.mjs` produces the file
+`scripts/weekly-report.mjs --readers-json` consumes. `docs/read-measurement.md` has the
+survey of the alternatives with their measured script sizes, and the limits.
+
 ## See also
 
 - [blogger-api-gotchas.md](blogger-api-gotchas.md) - API behaviour that silently does nothing, checked against the live blog.
