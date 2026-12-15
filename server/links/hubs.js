@@ -172,8 +172,19 @@ function publishedMs(post) {
 function pickLanePosts(posts, lane) {
   if (!lane) return [];
   const wanted = normalizeLabel(lane.label);
+  const laneLine = lane.laneName ? `filed in the ${String(lane.laneName).toLowerCase()}` : null;
   return (posts || [])
-    .filter((post) => post && post.url && labelList(post.labels).includes(wanted))
+    // A post belongs to the lane when it carries the lane's label. It also belongs
+    // when its body carries the lane line the publish path writes into it: posts
+    // published before the label existed (or whose label failed to stick) would
+    // otherwise vanish from the hub, and a hub that silently loses most of its
+    // stories is worse than no hub at all.
+    .filter((post) => {
+      if (!post || !post.url) return false;
+      if (labelList(post.labels).includes(wanted)) return true;
+      if (!laneLine) return false;
+      return String(post.content || '').toLowerCase().includes(laneLine);
+    })
     .map((post) => ({
       title: String(post.title || 'Untitled'),
       url: String(post.url),

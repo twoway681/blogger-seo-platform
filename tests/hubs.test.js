@@ -332,3 +332,27 @@ test('a post outside every lane gets no hub link', async () => {
   assert.equal(store.updates.length, 1, 'only the breadcrumb update');
   assert.ok(!store.updates[0].includes(hubs.HUB_MARKER));
 });
+
+// The hub must not lose stories because a label did not stick. A post that carries
+// the lane line the publish path writes into its body belongs to the lane even when
+// its labels are empty - that is what happened on the blog: eight AI posts with no
+// label, and a hub that listed one story.
+test('a post with no label but the lane line still counts', () => {
+  const lane = hubs.LANES[0];
+  const withLine = {
+    title: 'An old AI story',
+    url: 'https://b.example/2026/12/old-ai-story.html',
+    published: '2026-12-12T09:30:00+05:30',
+    labels: [],
+    content: '<p>Body.</p><!-- blogsmith:hub --><p>Filed in the AI lane. The AI hub collects every AI story on this blog.</p>',
+  };
+  const noLine = {
+    title: 'A post about gardening',
+    url: 'https://b.example/2026/12/gardening.html',
+    published: '2026-12-12T09:30:00+05:30',
+    labels: [],
+    content: '<p>Tomatoes.</p>',
+  };
+  const picked = hubs.pickLanePosts([withLine, noLine], lane);
+  assert.deepEqual(picked.map((p) => p.url), ['https://b.example/2026/12/old-ai-story.html']);
+});
