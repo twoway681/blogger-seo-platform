@@ -123,7 +123,7 @@ function renderMarkdown(model) {
   L.push(coverageLine(`Source: ${model.postsSource}. Publish times from the blog's own record, converted to IST with the Pacific time in brackets.`));
   L.push('');
   if (model.publishes && model.publishes.available) {
-    L.push(`**Publish records:** ${model.publishes.total} attempt${model.publishes.total === 1 ? '' : 's'} recorded for this window, ${model.publishes.published} published, ${model.publishes.failed} failed. "Score at publish" is the app's own SEO score at the moment of publishing, with the focus keyword it used; "Re-scored now" is the same analyzer run again over the published HTML today. They are different measurements and are never averaged together.`);
+    L.push(`**Publish records:** ${model.publishes.total} attempt${model.publishes.total === 1 ? '' : 's'} recorded for this window, ${model.publishes.published} published, ${model.publishes.failed} failed. "Score at publish" is the app's own SEO score at the moment of publishing, with the focus keyword it used; "Re-scored now" is the same analyzer run again over the published HTML today. They are different measurements and are never averaged together. One thing separates them beyond time: the at-publish run scored a search description typed into the editor, and Blogger does not store that description, so the re-score runs without one and loses those points. A drop of a few points between the two columns is that, not the post getting worse.`);
     L.push('');
   }
   if (model.lanes && model.lanes.otherCount) {
