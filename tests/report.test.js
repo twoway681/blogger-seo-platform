@@ -415,3 +415,26 @@ test('seven finalised days with zero impressions is a measured negative, not a g
   assert.doesNotMatch(v.sentence, /\b14\b/, 'no borrowed post count');
   assert.doesNotMatch(v.sentence, /\b12\b/, 'no borrowed index count');
 });
+
+// The week is AI-news posts plus one-offs in other lanes. The report counts them
+// separately so it never calls a health story an AI-news post.
+test('posts are counted by their lane label, not by the blog habit', () => {
+  const posts = [
+    { title: 'An AI story', url: 'https://b/1', labels: ['AI'], published: '2026-12-13T09:30:00+05:30', content: '<p>x</p>' },
+    { title: 'Nipah in Telangana', url: 'https://b/2', labels: ['Health'], published: '2026-12-13T19:30:00+05:30', content: '<p>y</p>' },
+    { title: 'Another AI story', url: 'https://b/3', labels: ['ai'], published: '2026-12-14T09:30:00+05:30', content: '<p>z</p>' },
+  ];
+  const model = assemble.buildModel({
+    generatedAt: '2026-12-15T00:00:00+05:30',
+    window: { since: '2026-12-12', until: '2026-12-18', effectiveUntil: '2026-12-15', complete: false },
+    mode: 'dry-run',
+    blog: { name: 'AI Pulse', url: 'https://blogsmithai.blogspot.com' },
+    posts, pages: [], sitemap: null, pageviews: null, search: null,
+    coverage: { indexed: null, known: 0, total: 0, knownRatio: 0 },
+    ledger: null, changes: [], tests: null, seo: null, sources: [], commit: null,
+  });
+  assert.equal(model.lanes.aiCount, 2, 'both AI-labelled posts, case-insensitively');
+  assert.equal(model.lanes.otherCount, 1);
+  assert.equal(model.lanes.other[0].lane, 'health');
+  assert.equal(model.lanes.other[0].title, 'Nipah in Telangana');
+});

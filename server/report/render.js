@@ -99,6 +99,11 @@ function renderMarkdown(model) {
   L.push('');
   L.push(coverageLine(`Source: ${model.postsSource}. Publish times from the blog's own record, converted to IST with the Pacific time in brackets.`));
   L.push('');
+  if (model.lanes && model.lanes.otherCount) {
+    const others = model.lanes.other.map((p) => `${p.title} (${p.lane})`).join('; ');
+    L.push(`**Scope:** ${model.lanes.aiCount} post${model.lanes.aiCount === 1 ? '' : 's'} in the AI lane, counted by the blog's own AI label, plus ${model.lanes.otherCount} one-off ${model.lanes.otherCount === 1 ? 'story' : 'stories'} in another lane: ${others}. The AI-lane count is the number the plan is judged against; the one-offs are listed here so nothing is quietly counted as AI news.`);
+    L.push('');
+  }
   L.push(table([
     { label: '#', value: (r) => r.n },
     { label: 'Published', value: (r) => `${fmtIst(r.published)} (${fmtPt(r.published)})` },

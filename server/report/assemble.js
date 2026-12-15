@@ -496,6 +496,23 @@ function buildModel(input) {
 
   const checks = brokenChecks({ posts, pages, sitemap, coverage, ledger, tests });
 
+  // The blog's standing lane is AI, but the week also carries one-off stories the owner
+  // asked for in another lane. Count them separately so the report never calls every post
+  // an AI-news post: the label is the source of truth, not the blog's habit.
+  const laneOf = (post) => {
+    const labels = (post.labels || []).map((l) => String(l).toLowerCase());
+    if (labels.includes('ai')) return 'ai';
+    return labels.length ? labels[0] : 'unlabelled';
+  };
+  const lanes = { ai: [], other: [] };
+  for (const post of posts) {
+    const lane = laneOf(post);
+    if (lane === 'ai') lanes.ai.push({ title: post.title, url: post.url, labels: post.labels || [] });
+    else lanes.other.push({ title: post.title, url: post.url, lane, labels: post.labels || [] });
+  }
+  lanes.aiCount = lanes.ai.length;
+  lanes.otherCount = lanes.other.length;
+
   return {
     meta: {
       title: 'AI Pulse: first week publishing through Blogsmith',
@@ -525,6 +542,7 @@ function buildModel(input) {
     tests,
     seo,
     checks,
+    lanes,
   };
 }
 
