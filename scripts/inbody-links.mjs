@@ -123,6 +123,10 @@ async function main() {
       if (!add.html || !/<a\b/i.test(add.html)) { problems.push(`${post.url}: an insertion with no link`); continue; }
       const targets = linkTargets(add.html).filter((h) => h.startsWith(BLOG) && !h.startsWith(post.url));
       if (!targets.length) { problems.push(`${post.url}: the insertion links only to itself or off-blog`); continue; }
+      // A link has to point at a post that actually exists. A slug typed from memory is
+      // the easiest way to publish a 404, and the feed is the authoritative list.
+      const missing = targets.filter((t) => !posts.some((p) => p.url === t));
+      if (missing.length) { problems.push(`${post.url}: links to ${missing.join(', ')}, which is not a published post on this blog`); continue; }
       const already = targets.filter((t) => bodyBefore.includes(t));
       if (already.length) { problems.push(`${post.url}: already links to ${already.join(', ')} in the body`); continue; }
       const anchor = ps[add.afterParagraph - 1];

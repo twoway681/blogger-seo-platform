@@ -8,7 +8,7 @@
       },
       {
         "afterParagraph": 6,
-        "html": "<p>Choosing the rung is only half of it. <a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-the-one-you-do-not.html\">LangChain's 42 percent cut</a> came from refusing to send every request to the most expensive model at all, which moved its average thread cost more than any single model change.</p>"
+        "html": "<p>Choosing the rung is only half of it. <a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">LangChain's 42 percent cut</a> came from refusing to send every request to the most expensive model at all.</p>"
       }
     ]
   },
@@ -17,7 +17,7 @@
     "add": [
       {
         "afterParagraph": 3,
-        "html": "<p>Routing each request to the rung that fits is where the money actually is: <a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-the-one-you-do-not.html\">LangChain cut its average thread cost by 42 percent</a> by refusing to send every request to the most expensive model, not by finding a cheaper one.</p>"
+        "html": "<p>Routing each request to the rung that fits is where the money actually is: <a href=\"https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html\">LangChain cut its average thread cost by 42 percent</a> by refusing to send every request to the most expensive model, not by finding a cheaper one.</p>"
       },
       {
         "afterParagraph": 5,
