@@ -1,14 +1,14 @@
 # AI Pulse: first week publishing through Blogsmith
 
-**Dry run, data through 15 Dec 2026 20:54 IST**
+**Dry run, data through 15 Dec 2026 20:57 IST**
 
-Plan window: **2026-12-13 to 2026-12-19** (IST), two AI posts a day for seven days. This run ends at 15 Dec 2026 20:54 IST; days after that are not in it.
+Plan window: **2026-12-13 to 2026-12-19** (IST), two AI posts a day for seven days. This run ends at 15 Dec 2026 20:57 IST; days after that are not in it.
 
 Posts published 2026-12-12 (the launch) are counted separately as a baseline, not as plan progress. The plan covers the seven days from 2026-12-13.
 
 > **This is a dry run.** It exercises the whole pipeline with the data available today so the 19 December run is a rerun, not a first attempt. Every figure below carries a status saying how much it is worth; anything this build could not reach says so instead of showing a zero.
 
-Blog: https://blogsmithai.blogspot.com ("AI Pulse"). App: https://blogsmith-app.vercel.app. Repo commit: `364448a` (report: measure the plan over 13-19 December on AI posts, with the 12 December launch as a baseline, 15 Dec 2026 20:50 IST).
+Blog: https://blogsmithai.blogspot.com ("AI Pulse"). App: https://blogsmith-app.vercel.app. Repo commit: `02ba34f` (inbody-links: a tool for contextual in-body links, with a proof plan on two posts, 15 Dec 2026 20:56 IST).
 
 ## How to read the numbers
 
@@ -50,16 +50,16 @@ Blog-wide total including the launch: 10 posts. Inside the plan window: 7, of wh
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
 | 1 | 15 Dec 2026 20:07 IST (12/15 06:37 PT) | Britain's AI Plan Buys In, and the Guardrails Are Voluntary | https://blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html | 1109 | 1 / 1 | 0 / 0 | 4 | 7 / 0 | 76 | 71 | Trusted AI | blogsmith (BreadcrumbList marker) |
 | 2 | 15 Dec 2026 10:12 IST (12/14 20:42 PT) | OpenAI's Skydive: a Faster Pipe, Not a Smarter Model | https://blogsmithai.blogspot.com/2026/12/openais-skydive-faster-pipe-not-smarter.html | 1020 | 1 / 1 | 0 / 0 | 3 | 7 / 0 | 93 | 88 | Skydive | blogsmith (BreadcrumbList marker) |
-| 3 | 14 Dec 2026 20:07 IST (12/14 06:37 PT) | OpenAI's Four-Rung Price Ladder: Why GPT-6.1 Terra Is the Rung That Matters | https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html | 852 | 1 / 1 | 0 / 0 | 3 | 7 / 0 | 68 | 64 | OpenAI pricing | blogsmith (BreadcrumbList marker) |
+| 3 | 14 Dec 2026 20:07 IST (12/14 06:37 PT) | OpenAI's Four-Rung Price Ladder: Why GPT-6.1 Terra Is the Rung That Matters | https://blogsmithai.blogspot.com/2026/12/openais-four-rung-price-ladder-why-gpt.html | 934 | 1 / 1 | 2 / 1 | 3 | 7 / 0 | 68 | 64 | OpenAI pricing | blogsmith (BreadcrumbList marker) |
 | 4 | 14 Dec 2026 10:12 IST (12/13 20:42 PT) | A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks' Forge-cyber-1 Actually Shows | https://blogsmithai.blogspot.com/2026/12/a-701-vulnerability-patcher-at-one.html | 1032 | 1 / 1 | 0 / 0 | 3 | 7 / 0 | 68 | 64 | vulnerability repair model | blogsmith (BreadcrumbList marker) |
-| 5 | 13 Dec 2026 20:07 IST (12/13 06:37 PT) | The Cheapest Model Is the One You Do Not Call: What LangChain's 42% Cut Shows | https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html | 945 | 1 / 1 | 0 / 0 | 3 | 7 / 0 | — | — | — | blogsmith (BreadcrumbList marker) |
+| 5 | 13 Dec 2026 20:07 IST (12/13 06:37 PT) | The Cheapest Model Is the One You Do Not Call: What LangChain's 42% Cut Shows | https://blogsmithai.blogspot.com/2026/12/the-cheapest-model-is-one-you-do-not.html | 945 | 1 / 1 | 0 / 2 | 3 | 7 / 0 | — | — | — | blogsmith (BreadcrumbList marker) |
 | 6 | 13 Dec 2026 14:22 IST (12/13 00:52 PT) | Nipah in Telangana: Seven Confirmed Cases, Five Deaths, and One Unproven Route | https://blogsmithai.blogspot.com/2026/12/nipah-in-telangana-seven-confirmed.html | 1129 | 1 / 1 | 0 / 0 | 2 | 7 / 0 | — | — | — | blogsmith (BreadcrumbList marker) |
-| 7 | 13 Dec 2026 10:11 IST (12/12 20:41 PT) | GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff | https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html | 1056 | 1 / 1 | 0 / 0 | 3 | 7 / 0 | — | — | — | blogsmith (BreadcrumbList marker) |
+| 7 | 13 Dec 2026 10:11 IST (12/12 20:41 PT) | GPT-6.3 Astra: A Critical Cyber Rating, and the 272K Price Cliff | https://blogsmithai.blogspot.com/2026/12/gpt-63-astra-90-chrome-exploit-rate-is.html | 1109 | 1 / 1 | 2 / 1 | 3 | 7 / 0 | — | — | — | blogsmith (BreadcrumbList marker) |
 
-Counts computed from the rows: 7 posts, 7143 words total, median 1032 words, 7 images, 0 internal links out.
+Counts computed from the rows: 7 posts, 7278 words total, median 1032 words, 7 images, 4 internal links out.
 
 Re-scored with the app's own analyzer (`server/seo/analyzer.js`) against the published HTML: mean 71.8, lowest 64, highest 88, over 4 post(s) with a recorded focus keyword.
-Internal links in the article bodies: 0. The injected related-reading block adds 21 more; the graph the writer controls is the first number.
+Internal links in the article bodies: 4. The injected related-reading block adds 21 more; the graph the writer controls is the first number.
 
 **Pages** (separate from posts, different endpoint and sitemap): AI hub (https://blogsmithai.blogspot.com/p/ai-hub.html); Contact (https://blogsmithai.blogspot.com/p/contact.html); About (https://blogsmithai.blogspot.com/p/about.html); All posts (https://blogsmithai.blogspot.com/p/all-posts.html).
 
@@ -131,7 +131,7 @@ AI posts per day against the 2-a-day plan (a post in another lane is shown in it
 
 ## 7. What changed in the platform, day by day
 
-*Source: `git log` on the repo at `364448a`, grouped by IST day.*
+*Source: `git log` on the repo at `02ba34f`, grouped by IST day.*
 
 **2026-12-13** (10 commits)
 
@@ -162,7 +162,7 @@ AI posts per day against the 2-a-day plan (a post in another lane is shown in it
 - `28eafe3` report: fix undefined grant in searchFromSnapshot, so the snapshot path builds
 - `7f23638` ledger: a failed write is reported in the publish response and the ledger panel, never swallowed
 
-**2026-12-15** (10 commits)
+**2026-12-15** (12 commits)
 
 - `aa0cc30` report: state search visibility as not yet measurable, never promise a date for Google reporting
 - `224c4d3` report: S4 visibility is a floor (7 finalised days, 100 impressions, 1 click), not any single impression
@@ -174,6 +174,8 @@ AI posts per day against the 2-a-day plan (a post in another lane is shown in it
 - `a6b1ff2` report: measure the plan against what is due to date, not the end-of-week target
 - `5b8f8cf` claims: a figure quoted from a cited source is not an invented threshold, and every block is logged
 - `364448a` report: measure the plan over 13-19 December on AI posts, with the 12 December launch as a baseline
+- `4a9b5d3` report: stop the document arguing with itself, and read the per-post scores from the publish records
+- `02ba34f` inbody-links: a tool for contextual in-body links, with a proof plan on two posts
 
 ## 8. What is still broken
 
@@ -184,8 +186,8 @@ AI posts per day against the 2-a-day plan (a post in another lane is shown in it
 | Duplicate canonical tags on a post page | ok | 0 of 7 pages carry more than one rel=canonical |
 | og:image on every post page | ok | 0 of 7 pages have no og:image |
 | Every post has an image, and every image has alt text | ok | 0 post(s) with no image, 0 post(s) with an image missing alt text, of 7 |
-| At least 2 internal links per post | broken | 7 of 7 posts link to fewer than 2 other posts |
-| No orphan posts (every post is linked from another) | broken | 3 of 7 posts are linked from neither another article nor the injected related block; 7 are not linked from any article body |
+| At least 2 internal links per post | broken | 5 of 7 posts link to fewer than 2 other posts |
+| No orphan posts (every post is linked from another) | broken | 3 of 7 posts are linked from neither another article nor the injected related block; 4 are not linked from any article body |
 | Every post URL is in sitemap.xml | ok | 0 post URL(s) missing from the sitemap; 10 URL(s) listed |
 | Pages are in a submitted sitemap | ok | 4 page URL(s) listed in sitemap-pages.xml; Google-side submission status needs Search Console |
 | The publish ledger is recording publishes | not checked | no ledger source available to this build (no SQLite copy, no Blob token, no ledger.csv) |
@@ -231,5 +233,5 @@ Verdict code: `MEASURABLE_MIXED`.
   - `google-sitemaps` (Search Console sitemaps (snapshot)): available — 2 sitemaps from the snapshot read 14 Dec 2026 21:44 IST
   - `sc-snapshot` (file): available — 0 days of search data
   - `tests` (test suite): NOT AVAILABLE — not run (pass --tests to run npm test and record the result)
-  - `git-log` (git): available — 33 commits in the window
+  - `git-log` (git): available — 35 commits in the window
 
