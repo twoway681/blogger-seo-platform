@@ -438,3 +438,33 @@ test('posts are counted by their lane label, not by the blog habit', () => {
   assert.equal(model.lanes.other[0].lane, 'health');
   assert.equal(model.lanes.other[0].title, 'Nipah in Telangana');
 });
+
+// A mid-week count is not a shortfall against an end-of-week target.
+test('the plan is described against what is due to date while the week is open', () => {
+  const midWeek = assemble.pickVerdict(
+    [
+      { id: 'S1', name: 'Pipeline', pass: true, evidence: '' },
+      { id: 'S2', name: 'Discovery', pass: true, evidence: '' },
+      { id: 'S3', name: 'Indexation', pass: true, evidence: '' },
+      { id: 'S4', name: 'Search visibility', pass: null, evidence: 'too early' },
+      { id: 'S5', name: 'Audience', pass: null, evidence: '' },
+      { id: 'S6', name: 'Quality floor', pass: false, evidence: 'mean 64' },
+    ],
+    { postsLive: 8, postsPlanned: 14, postsPlannedToDate: 8, daysObserved: 4, daysTotal: 7, windowComplete: false, indexed: 7, knownToGoogle: 8 },
+  );
+  assert.match(midWeek.sentence, /8 posts so far against the 8 due by day 4 of 7, with 3 days still to run/);
+  assert.doesNotMatch(midWeek.sentence, /of 14/);
+
+  const closed = assemble.pickVerdict(
+    [
+      { id: 'S1', name: 'Pipeline', pass: true, evidence: '' },
+      { id: 'S2', name: 'Discovery', pass: true, evidence: '' },
+      { id: 'S3', name: 'Indexation', pass: true, evidence: '' },
+      { id: 'S4', name: 'Search visibility', pass: null, evidence: 'too small' },
+      { id: 'S5', name: 'Audience', pass: null, evidence: '' },
+      { id: 'S6', name: 'Quality floor', pass: false, evidence: 'mean 64' },
+    ],
+    { postsLive: 12, postsPlanned: 14, postsPlannedToDate: 14, daysObserved: 7, daysTotal: 7, windowComplete: true, indexed: 10, knownToGoogle: 12 },
+  );
+  assert.match(closed.sentence, /12 of 14 planned posts/, 'a closed week is measured against the full target');
+});

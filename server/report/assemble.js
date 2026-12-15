@@ -277,6 +277,17 @@ function signalsFrom({ posts, plannedPerDay, days, daysObserved, windowComplete,
 
 // One of four sentences, picked mechanically (spec section 7). The writer never
 // chooses; the pattern does.
+// How the plan should be described: against what is due to date while the week is
+// still open, against the full target only once it has closed.
+function planPhrase(facts) {
+  const n = facts.postsLive;
+  const hasCalendar = Number.isFinite(facts.postsPlannedToDate) && Number.isFinite(facts.daysObserved) && Number.isFinite(facts.daysTotal);
+  if (facts.windowComplete || !hasCalendar) return `${n} of ${facts.postsPlanned} planned posts`;
+  const due = facts.postsPlannedToDate;
+  const left = Math.max(0, facts.daysTotal - facts.daysObserved);
+  return `${n} posts so far against the ${due} due by day ${facts.daysObserved} of ${facts.daysTotal}, with ${left} day${left === 1 ? '' : 's'} still to run`;
+}
+
 function pickVerdict(signals, facts) {
   const by = Object.fromEntries(signals.map((s) => [s.id, s]));
   const n = facts.postsLive;
@@ -287,7 +298,7 @@ function pickVerdict(signals, facts) {
   if (by.S1.pass === false) {
     return {
       code: 'PIPELINE_FAILED',
-      sentence: `The pipeline did not run clean: ${n} of ${target} planned posts went live. Nothing below can be read as a result about Google until that is fixed.`,
+      sentence: `The pipeline did not run clean: ${planPhrase(facts)} went live. Nothing below can be read as a result about Google until that is fixed.`,
     };
   }
   const unjudgeable = ['S2', 'S3', 'S6'].some((id) => by[id].pass === null);
@@ -305,7 +316,7 @@ function pickVerdict(signals, facts) {
         : 'the quality floor is not met on the published posts';
     return {
       code: 'MEASURABLE_MIXED',
-      sentence: `The pipeline ran clean (${n} of ${target} posts, zero recorded failures), but ${cause}. ${['S2', 'S3', 'S6'].filter((id) => by[id].pass === false).join(', ')} fail; S1 passes.`,
+      sentence: `The pipeline ran clean (${planPhrase(facts)}, zero recorded failures), but ${cause}. ${['S2', 'S3', 'S6'].filter((id) => by[id].pass === false).join(', ')} fail; S1 passes.`,
     };
   }
   if (by.S3.pass === false) {
@@ -489,6 +500,12 @@ function buildModel(input) {
   const verdict = pickVerdict(signals, {
     postsLive,
     postsPlanned: days ? days * 2 : 7 * 2,
+    // A mid-week count is not a shortfall against an end-of-week target: the plan owes
+    // 2 posts a day, so on day 4 it owes 8 and has 4 days still to run.
+    postsPlannedToDate: 2 * (daysObserved || 0),
+    daysObserved: daysObserved || 0,
+    daysTotal: days || 7,
+    windowComplete: Boolean(win.complete),
     indexed: coverage.indexed === null ? 0 : coverage.indexed,
     knownToGoogle: coverage.known,
     finalThrough: search && search.finalThrough,

@@ -67,7 +67,12 @@ function renderMarkdown(model) {
   L.push('');
   const live = model.posts.length;
   const planned = win.complete ? 14 : null;
-  L.push(`1. **What ran:** ${live} posts live through Blogsmith in the window${planned ? `, of ${planned} planned` : `, against a 2-per-day plan (${planned || 'the week is not finished'})`}${model.ledger && model.ledger.available ? `, ${model.ledger.failed} recorded failures` : '; failure count needs the publish ledger'}.`);
+  // Mid-week this states what is done and what is left; only a closed week is measured
+  // against the full target.
+  const planLine = win.complete
+    ? `${live} posts live through Blogsmith in the window, of ${planned} planned`
+    : `${live} posts live so far, against the ${2 * (model.cadence || []).length} due by day ${(model.cadence || []).length} of 7, with ${Math.max(0, 7 - (model.cadence || []).length)} day${Math.max(0, 7 - (model.cadence || []).length) === 1 ? '' : 's'} still to run`;
+  L.push(`1. **What ran:** ${planLine}${model.ledger && model.ledger.available ? `, ${model.ledger.failed} recorded failures` : '; failure count needs the publish ledger'}.`);
   L.push(`2. **What Google did:** ${model.sitemap && model.sitemap.fetchedByGoogle !== undefined ? (model.sitemap.fetchedByGoogle ? `sitemap fetched ${model.sitemap.lastDownloaded}` : 'sitemap never fetched') : 'sitemap fetch state not available to this build'}; ${model.coverage.indexed !== null ? `${model.coverage.known} of ${model.coverage.total} post URLs known to Google, ${model.coverage.indexed} indexed` : 'index state needs Search Console URL Inspection'}; ${model.search && model.search.dailyTotals ? `${formatMetric(model.search.dailyTotals.impressions)}` : 'impressions not available to this build'}.`);
   L.push(`3. **What that means:** verdict code \`${model.verdict.code}\`, from the rubric below, chosen by the pattern and not by the writer.`);
   const imp = model.search && model.search.dailyTotals ? model.search.dailyTotals.impressions : null;
