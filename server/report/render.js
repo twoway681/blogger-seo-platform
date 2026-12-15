@@ -277,6 +277,11 @@ function renderMarkdown(model) {
   L.push('');
   if (model.pageviews && model.pageviews.available) {
     L.push(metricsBlock(model.pageviews.metrics));
+    // Blogger's total is every URL on the blog, not reads of posts: on 15 December 91 of
+    // its 223 pageviews were on pages that are not posts (the AI hub alone had 9). Saying
+    // it once, here, is what stops the number being read as readership.
+    L.push('');
+    L.push('This total counts every URL on the blog, not reads of posts: page loads of the home page, the hubs, the About and Contact pages and the archive are all in it. On 15 December, 91 of the 223 were on pages that are not posts, 9 of them on the AI hub alone. It is not a readership number and the report does not treat it as one.');
   } else {
     L.push(`Blogger pageview totals are not in this build (${(model.pageviews && model.pageviews.note) || 'no API token'}). The API needs the blog's OAuth grant; the per-post and per-day numbers exist only in the Stats UI and come from the daily capture ledger.`);
   }
