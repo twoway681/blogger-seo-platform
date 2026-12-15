@@ -10,6 +10,10 @@ with it. The generator produces, per post:
 4. the two or three communities that fit that post, with the rules each one
    enforces and the date those rules were read.
 
+Routes that need no account and no posting as anyone - feed aggregators, URL-only
+forms, directories - are ranked separately in
+[`no-account-routes.md`](no-account-routes.md), with the exact step for each.
+
 It posts nothing, creates no accounts and stores no credentials. Every route in a
 kit is a page a person opens and a form a person submits.
 
