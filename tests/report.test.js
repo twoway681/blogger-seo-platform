@@ -174,14 +174,16 @@ test('the window filter uses IST days and includes both ends', () => {
   assert.strictEqual(assemble.inWindow('2026-12-19T00:30:00.000+05:30', '2026-12-12', '2026-12-18'), false);
 });
 
-test('cadence counts posts per IST day against the plan', () => {
+test('cadence counts AI posts per IST day against the plan, and other lanes separately', () => {
   const posts = [
-    { published: '2026-12-12T07:10:33.000-08:00' },
-    { published: '2026-12-12T07:13:23.000-08:00' },
-    { published: '2026-12-13T00:52:00.000-08:00' },
+    { published: '2026-12-12T07:10:33.000-08:00', labels: ['AI'] },
+    { published: '2026-12-12T07:13:23.000-08:00', labels: ['AI'] },
+    { published: '2026-12-13T00:52:00.000-08:00', labels: ['AI'] },
+    { published: '2026-12-13T02:00:00.000-08:00', labels: ['Health'] },
   ];
   const rows = assemble.cadence(posts, '2026-12-12', '2026-12-13');
-  assert.deepStrictEqual(rows.map((r) => [r.day, r.posts, r.met]), [['2026-12-12', 2, true], ['2026-12-13', 1, false]]);
+  // The 13th had two posts, but one was the health one-off: one AI post, one slot short.
+  assert.deepStrictEqual(rows.map((r) => [r.day, r.posts, r.other, r.met]), [['2026-12-12', 2, 0, true], ['2026-12-13', 1, 1, false]]);
 });
 
 // ---------------------------------------------------------------------------
@@ -452,7 +454,7 @@ test('the plan is described against what is due to date while the week is open',
     ],
     { postsLive: 8, postsPlanned: 14, postsPlannedToDate: 8, daysObserved: 4, daysTotal: 7, windowComplete: false, indexed: 7, knownToGoogle: 8 },
   );
-  assert.match(midWeek.sentence, /8 posts so far against the 8 due by day 4 of 7, with 3 days still to run/);
+  assert.match(midWeek.sentence, /8 AI posts so far against the 8 due by day 4 of 7, with 3 days still to run/);
   assert.doesNotMatch(midWeek.sentence, /of 14/);
 
   const closed = assemble.pickVerdict(
@@ -466,5 +468,5 @@ test('the plan is described against what is due to date while the week is open',
     ],
     { postsLive: 12, postsPlanned: 14, postsPlannedToDate: 14, daysObserved: 7, daysTotal: 7, windowComplete: true, indexed: 10, knownToGoogle: 12 },
   );
-  assert.match(closed.sentence, /12 of 14 planned posts/, 'a closed week is measured against the full target');
+  assert.match(closed.sentence, /12 of 14 planned AI posts/, 'a closed week is measured against the full target');
 });

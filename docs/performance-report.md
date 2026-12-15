@@ -10,12 +10,32 @@ sources into a document, and every figure carries a status saying how much it is
 
 ```
 node scripts/weekly-report.mjs --dry-run --tests        # data through today
-node scripts/weekly-report.mjs --tests                  # the closed week, 12-18 Dec
+node scripts/weekly-report.mjs --tests                  # the closed week, 13-19 Dec
 node scripts/weekly-report.mjs --out reports/2026-12-19 --ledger-json /tmp/ledger.json
 ```
 
 Outputs, in `--out` (default `reports/2026-12-19/`): the Markdown document, a per-post
 CSV, and a JSON dump of the model with every metric's status and source.
+
+## The plan window, and what the plan is measured on
+
+The plan Gsh was given covers **13-19 December, 2026** (IST): two AI posts a day, 14 in
+all. Two rules follow, and both are in the code rather than in the prose:
+
+- **The 12 December launch is a baseline, not day one.** The three posts published on
+  12 December are listed on their own line and appear in the blog-wide total; they are
+  never counted toward the 14. `--since` defaults to `2026-12-13` and `--launch-since`
+  to `2026-12-12`.
+- **The numerator is AI-lane posts.** A one-off story in another lane (the Nipah piece
+  on 13 December is filed Health) is published work and is listed, but it does not fill
+  a plan slot. The lane comes from the blog's own label, with the hub's `Filed in the
+  AI lane` line as a fallback so a lost label cannot quietly move a post out of the
+  count.
+
+Mid-week the plan is measured against what is due to date, never the end-of-week
+target: on day 3 of 7 the plan owes 6, and the sentence says so with the days still to
+run. The per-day table counts AI posts, with other lanes in their own column, so a day
+that got one AI post and one health story reads as one AI post rather than a filled slot.
 
 ## Why the statuses exist
 
@@ -180,7 +200,7 @@ reports `no source` for the mean otherwise. Do not "fix" this by scoring anyway.
 
 ## Running it on 19 December
 
-1. `node scripts/sc-snapshot.js 8 2026-12-18` on the machine with the app token, so the
+1. `node scripts/sc-snapshot.js 8 2026-12-19` on the machine with the app token, so the
    snapshot covers the whole week. Read `grantHealth`: the Google grant made on 12
    December expires around 19 December 20:40 IST.
 2. `node scripts/publish-ledger.js --json > /tmp/ledger.json` (or `--blob`) for the

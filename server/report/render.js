@@ -40,7 +40,11 @@ function renderMarkdown(model) {
   L.push('');
   L.push(`**${m.subtitle}**`);
   L.push('');
-  L.push(`Window: **${win.since} to ${win.until}** (IST). ${win.complete ? 'The week is closed.' : `This run ends at ${m.generatedAtIst}; days after that are not in it.`}`);
+  L.push(`Plan window: **${win.since} to ${win.until}** (IST), two AI posts a day for seven days. ${win.complete ? 'The week is closed.' : `This run ends at ${m.generatedAtIst}; days after that are not in it.`}`);
+  if (win.launchSince) {
+    L.push('');
+    L.push(`Posts published ${win.launchSince} (the launch) are counted separately as a baseline, not as plan progress. The plan covers the seven days from ${win.since}.`);
+  }
   L.push('');
   if (m.mode === 'dry-run') {
     L.push('> **This is a dry run.** It exercises the whole pipeline with the data available today so the 19 December run is a rerun, not a first attempt. Every figure below carries a status saying how much it is worth; anything this build could not reach says so instead of showing a zero.');
@@ -65,13 +69,16 @@ function renderMarkdown(model) {
   L.push('');
   L.push(`**${model.verdict.sentence}**`);
   L.push('');
-  const live = model.posts.length;
+  // The plan is AI-lane posts: a one-off in another lane is published work, but it is not
+  // a slot filled, and the sentence has to count the same thing the rubric does.
+  const live = model.lanes ? model.lanes.aiCount : model.posts.length;
+  const daysIn = (model.cadence || []).length;
   const planned = win.complete ? 14 : null;
   // Mid-week this states what is done and what is left; only a closed week is measured
   // against the full target.
   const planLine = win.complete
-    ? `${live} posts live through Blogsmith in the window, of ${planned} planned`
-    : `${live} posts live so far, against the ${2 * (model.cadence || []).length} due by day ${(model.cadence || []).length} of 7, with ${Math.max(0, 7 - (model.cadence || []).length)} day${Math.max(0, 7 - (model.cadence || []).length) === 1 ? '' : 's'} still to run`;
+    ? `${live} AI posts live through Blogsmith in the window, of ${planned} planned`
+    : `${live} AI posts live so far, against the ${2 * daysIn} due by day ${daysIn} of 7, with ${Math.max(0, 7 - daysIn)} day${Math.max(0, 7 - daysIn) === 1 ? '' : 's'} still to run`;
   L.push(`1. **What ran:** ${planLine}${model.ledger && model.ledger.available ? `, ${model.ledger.failed} recorded failures` : '; failure count needs the publish ledger'}.`);
   L.push(`2. **What Google did:** ${model.sitemap && model.sitemap.fetchedByGoogle !== undefined ? (model.sitemap.fetchedByGoogle ? `sitemap fetched ${model.sitemap.lastDownloaded}` : 'sitemap never fetched') : 'sitemap fetch state not available to this build'}; ${model.coverage.indexed !== null ? `${model.coverage.known} of ${model.coverage.total} post URLs known to Google, ${model.coverage.indexed} indexed` : 'index state needs Search Console URL Inspection'}; ${model.search && model.search.dailyTotals ? `${formatMetric(model.search.dailyTotals.impressions)}` : 'impressions not available to this build'}.`);
   L.push(`3. **What that means:** verdict code \`${model.verdict.code}\`, from the rubric below, chosen by the pattern and not by the writer.`);
@@ -107,6 +114,13 @@ function renderMarkdown(model) {
   if (model.lanes && model.lanes.otherCount) {
     const others = model.lanes.other.map((p) => `${p.title} (${p.lane})`).join('; ');
     L.push(`**Scope:** ${model.lanes.aiCount} post${model.lanes.aiCount === 1 ? '' : 's'} in the AI lane, counted by the blog's own AI label, plus ${model.lanes.otherCount} one-off ${model.lanes.otherCount === 1 ? 'story' : 'stories'} in another lane: ${others}. The AI-lane count is the number the plan is judged against; the one-offs are listed here so nothing is quietly counted as AI news.`);
+    L.push('');
+  }
+  if (model.launchCount) {
+    const launchList = model.launch.map((p) => `${fmtIst(p.published)}: ${p.title}`).join('; ');
+    L.push(`**Launch baseline:** ${model.launchCount} post${model.launchCount === 1 ? '' : 's'} published on ${win.launchSince}, before the plan window opened, listed so the blog-wide total is honest: ${launchList}. They are not counted toward the 14.`);
+    L.push('');
+    L.push(`Blog-wide total including the launch: ${model.blogWideTotal} posts. Inside the plan window: ${model.posts.length}, of which ${model.lanes ? model.lanes.aiCount : model.posts.length} are in the AI lane.`);
     L.push('');
   }
   L.push(table([
@@ -253,11 +267,12 @@ function renderMarkdown(model) {
   }
   L.push('');
   if (model.cadence && model.cadence.length) {
-    L.push('Posts per day against the 2-a-day plan:');
+    L.push('AI posts per day against the 2-a-day plan (a post in another lane is shown in its own column and does not fill a slot):');
     L.push('');
     L.push(table([
       { label: 'Day (IST)', value: (r) => r.day },
-      { label: 'Posts', value: (r) => r.posts, align: 'right' },
+      { label: 'AI posts', value: (r) => r.posts, align: 'right' },
+      { label: 'Other lane', value: (r) => r.other, align: 'right' },
       { label: 'Plan', value: (r) => r.plan, align: 'right' },
       { label: 'Met', value: (r) => (r.met ? 'yes' : 'no') },
     ], model.cadence));

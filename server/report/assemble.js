@@ -165,6 +165,22 @@ function provenanceOf({ jsonLd, bodyCanonicals }) {
 }
 
 // ---------------------------------------------------------------------------
+// Which lane a post belongs to. The blog's own label is the source of truth, and a
+// post whose label is missing still counts when its body carries the hub's own lane
+// line - the same rule the topic hub uses, so a lost label can never quietly move a
+// post out of the plan while the hub still shows it.
+
+const AI_LANE_LINE = /filed in the ai lane/i;
+
+function laneOf(post) {
+  const labels = (post.labels || []).map((l) => String(l).toLowerCase());
+  if (labels.includes('ai')) return 'ai';
+  if (labels.length) return labels[0];
+  if (AI_LANE_LINE.test(String(post.content || ''))) return 'ai';
+  return 'unlabelled';
+}
+
+// ---------------------------------------------------------------------------
 // Index state roll-up. States are printed verbatim and counted by name: "discovered,
 // currently not indexed" and "crawled, currently not indexed" mean different things.
 
@@ -186,21 +202,25 @@ function rollupCoverage(rows) {
 // required too, because impressions without a single click are not an audience.
 const S4_RULE = { finalDays: 7, impressions: 100, clicks: 1 };
 
-function signalsFrom({ posts, plannedPerDay, days, daysObserved, windowComplete, sitemap, coverage, seoMean, seoNote, internalLinksMin, imagesWithAltAll, impressions, search }) {
-  const live = posts.filter((p) => p.url).length;
+function signalsFrom({ posts, aiPosts, plannedPerDay, days, daysObserved, windowComplete, sitemap, coverage, seoMean, seoNote, internalLinksMin, imagesWithAltAll, impressions, search }) {
+  // S1 measures the plan, and the plan is AI-news posts. A one-off story in another
+  // lane is published work, but counting it here would let a health story cover a
+  // missing AI post.
+  const planPosts = Array.isArray(aiPosts) ? aiPosts : posts;
+  const live = planPosts.filter((p) => p.url).length;
   const target = plannedPerDay * days;
-  const attributable = posts.filter((p) => /^blogsmith/.test(p.provenance || '')).length;
+  const attributable = planPosts.filter((p) => /^blogsmith/.test(p.provenance || '')).length;
 
   // On an unfinished window the plan is only owed up to today: 8 posts by 14 Dec is
   // on schedule, and calling that a pipeline failure would be a wrong verdict from a
   // dry run.
   const planToDate = plannedPerDay * (daysObserved || days);
-  const s1 = posts.length
+  const s1 = planPosts.length
     ? {
       id: 'S1',
       name: 'Pipeline',
       pass: live >= planToDate && attributable === live,
-      evidence: `${live} live posts against a ${planToDate}-post plan${windowComplete ? '' : ' to date (the week is still open)'}; ${attributable} of ${live} carry a Blogsmith marker`,
+      evidence: `${live} AI-lane post${live === 1 ? '' : 's'} live against a ${planToDate}-post plan${windowComplete ? '' : ' to date (the week is still open)'}; ${attributable} of ${live} carry a Blogsmith marker`,
     }
     : { id: 'S1', name: 'Pipeline', pass: null, evidence: 'no posts read' };
 
@@ -282,10 +302,10 @@ function signalsFrom({ posts, plannedPerDay, days, daysObserved, windowComplete,
 function planPhrase(facts) {
   const n = facts.postsLive;
   const hasCalendar = Number.isFinite(facts.postsPlannedToDate) && Number.isFinite(facts.daysObserved) && Number.isFinite(facts.daysTotal);
-  if (facts.windowComplete || !hasCalendar) return `${n} of ${facts.postsPlanned} planned posts`;
+  if (facts.windowComplete || !hasCalendar) return `${n} of ${facts.postsPlanned} planned AI posts`;
   const due = facts.postsPlannedToDate;
   const left = Math.max(0, facts.daysTotal - facts.daysObserved);
-  return `${n} posts so far against the ${due} due by day ${facts.daysObserved} of ${facts.daysTotal}, with ${left} day${left === 1 ? '' : 's'} still to run`;
+  return `${n} AI posts so far against the ${due} due by day ${facts.daysObserved} of ${facts.daysTotal}, with ${left} day${left === 1 ? '' : 's'} still to run`;
 }
 
 function pickVerdict(signals, facts) {
@@ -468,11 +488,17 @@ function cadence(posts, since, until, perDay = 2) {
     if (days.length > 40) break;
   }
   const counts = new Map(days.map((d) => [d, 0]));
+  const others = new Map(days.map((d) => [d, 0]));
   for (const p of posts) {
     const day = istDay(p.published);
-    if (counts.has(day)) counts.set(day, counts.get(day) + 1);
+    if (!counts.has(day)) continue;
+    // The plan is two AI posts a day. A post in another lane is counted in its own
+    // column: two posts on a day where one was the Nipah story is one AI post, and the
+    // day has to say so rather than read as a filled slot.
+    if (laneOf(p) === 'ai') counts.set(day, counts.get(day) + 1);
+    else others.set(day, others.get(day) + 1);
   }
-  return days.map((day) => ({ day, posts: counts.get(day), plan: perDay, met: counts.get(day) >= perDay }));
+  return days.map((day) => ({ day, posts: counts.get(day), other: others.get(day), plan: perDay, met: counts.get(day) >= perDay }));
 }
 
 // ---------------------------------------------------------------------------
@@ -481,7 +507,7 @@ function cadence(posts, since, until, perDay = 2) {
 function buildModel(input) {
   const {
     generatedAt, window: win, mode, blog, posts, pages, sitemap, pageviews, search, coverage,
-    ledger, changes, tests, seo, sources, commit,
+    ledger, changes, tests, seo, sources, commit, launch,
   } = input;
 
   const postsLive = posts.length;
@@ -491,14 +517,27 @@ function buildModel(input) {
   const imagesWithAltAll = posts.length ? posts.every((p) => p.images > 0 && p.imagesWithAlt === p.images) : false;
   const impressions = search && search.dailyTotals ? search.dailyTotals.impressions : null;
 
+  // The blog's standing lane is AI, but the week also carries one-off stories the owner
+  // asked for in another lane. Count them separately so the report never calls every post
+  // an AI-news post: the label is the source of truth, not the blog's habit. This is done
+  // before the signals because the plan is measured on the AI lane alone.
+  const lanes = { ai: [], other: [] };
+  for (const post of posts) {
+    const lane = laneOf(post);
+    if (lane === 'ai') lanes.ai.push(post);
+    else lanes.other.push({ ...post, lane });
+  }
+  lanes.aiCount = lanes.ai.length;
+  lanes.otherCount = lanes.other.length;
+
   const daysObserved = cadence(posts, win.since, win.effectiveUntil).length;
   const signals = signalsFrom({
-    posts, plannedPerDay: 2, days: 7, daysObserved, windowComplete: win.complete,
+    posts, aiPosts: lanes.ai, plannedPerDay: 2, days: 7, daysObserved, windowComplete: win.complete,
     sitemap, coverage, seoMean, seoNote: seo && seo.note, internalLinksMin, imagesWithAltAll, impressions, search,
   });
 
   const verdict = pickVerdict(signals, {
-    postsLive,
+    postsLive: lanes.aiCount,
     postsPlanned: days ? days * 2 : 7 * 2,
     // A mid-week count is not a shortfall against an end-of-week target: the plan owes
     // 2 posts a day, so on day 4 it owes 8 and has 4 days still to run.
@@ -513,22 +552,12 @@ function buildModel(input) {
 
   const checks = brokenChecks({ posts, pages, sitemap, coverage, ledger, tests });
 
-  // The blog's standing lane is AI, but the week also carries one-off stories the owner
-  // asked for in another lane. Count them separately so the report never calls every post
-  // an AI-news post: the label is the source of truth, not the blog's habit.
-  const laneOf = (post) => {
-    const labels = (post.labels || []).map((l) => String(l).toLowerCase());
-    if (labels.includes('ai')) return 'ai';
-    return labels.length ? labels[0] : 'unlabelled';
-  };
-  const lanes = { ai: [], other: [] };
-  for (const post of posts) {
-    const lane = laneOf(post);
-    if (lane === 'ai') lanes.ai.push({ title: post.title, url: post.url, labels: post.labels || [] });
-    else lanes.other.push({ title: post.title, url: post.url, lane, labels: post.labels || [] });
-  }
-  lanes.aiCount = lanes.ai.length;
-  lanes.otherCount = lanes.other.length;
+  // The launch: posts published before the plan window opened. They are published work
+  // and belong in the blog-wide total, but the plan Gsh was given covers 13-19 December,
+  // so they are shown on their own line and never counted toward the 14.
+  const launchPosts = (launch || [])
+    .map((p) => ({ title: p.title, url: p.url, published: p.published, lane: laneOf(p) }))
+    .sort((a, b) => String(a.published).localeCompare(String(b.published)));
 
   return {
     meta: {
@@ -560,11 +589,16 @@ function buildModel(input) {
     seo,
     checks,
     lanes,
+    launch: launchPosts,
+    launchCount: launchPosts.length,
+    // Blog-wide total: the plan window plus the launch, which is what the blog itself
+    // shows. The plan is measured on the window only.
+    blogWideTotal: postsLive + launchPosts.length,
   };
 }
 
 module.exports = {
-  IST, istDay, istParts, fmtIst, fmtPt, inWindow,
+  IST, istDay, istParts, fmtIst, fmtPt, inWindow, laneOf,
   bodyMetrics, provenanceOf, splitBody, wordCount, rollupCoverage,
   signalsFrom, pickVerdict, changesByDay, brokenChecks, buildModel, rate, cadence,
 };

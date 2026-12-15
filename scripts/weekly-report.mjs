@@ -2,7 +2,7 @@
 // The day-7 performance report: one pass, idempotent, writes files.
 //
 //   node scripts/weekly-report.mjs --dry-run                      # data through today
-//   node scripts/weekly-report.mjs                                # the closed week (12-18 Dec)
+//   node scripts/weekly-report.mjs                                # the closed week (13-19 Dec)
 //   node scripts/weekly-report.mjs --out reports/2026-12-19
 //
 // Sources, in the order they are tried, per metric:
@@ -47,8 +47,12 @@ function value(name, fallback = null) {
 
 const DRY = flag('dry-run');
 const BLOG = (value('blog', 'https://blogsmithai.blogspot.com')).replace(/\/$/, '');
-const SINCE = value('since', '2026-12-12');
-const UNTIL = value('until', '2026-12-18');
+// The plan the owner was given covers 13-19 December: 14 AI posts at two a day. The
+// three posts published on 12 December were the launch, so they sit outside the window
+// and are reported as a baseline rather than counted toward the 14.
+const SINCE = value('since', '2026-12-13');
+const UNTIL = value('until', '2026-12-19');
+const LAUNCH_SINCE = value('launch-since', '2026-12-12');
 const OUT_DIR = value('out', path.join(ROOT, 'reports', '2026-12-19'));
 const SNAPSHOT_FILE = value('snapshot-file', path.join(ROOT, 'data', 'sc-snapshots.jsonl'));
 const LEDGER_CSV = value('ledger-csv');
@@ -66,6 +70,7 @@ const WINDOW = {
   until: UNTIL,
   effectiveUntil: EFFECTIVE_UNTIL,
   complete: EFFECTIVE_UNTIL === UNTIL,
+  launchSince: LAUNCH_SINCE,
 };
 
 const sources = [];
@@ -122,10 +127,25 @@ async function collectBlog() {
   const blogName = (feed[0] && feed[0].title && feed[0].title.$t) ? undefined : undefined;
 
   const posts = [];
+  const launch = [];
   for (const entry of feed) {
     const published = entry.published && entry.published.$t;
     const url = (entry.link || []).find((l) => l.rel === 'alternate');
     if (!published || !url) continue;
+    const day = assemble.istDay(published);
+    // The launch baseline: published after the blog opened and before the plan window.
+    // Kept as its own list so the blog-wide total can include them without the plan
+    // count ever picking them up.
+    if (day && LAUNCH_SINCE && day >= LAUNCH_SINCE && day < SINCE) {
+      launch.push({
+        title: (entry.title && entry.title.$t) || '',
+        url: url.href,
+        published,
+        labels: (entry.category || []).map((c) => c.term),
+        content: (entry.content && entry.content.$t) || (entry.summary && entry.summary.$t) || '',
+      });
+      continue;
+    }
     if (!assemble.inWindow(published, WINDOW.since, WINDOW.effectiveUntil)) continue;
     const content = (entry.content && entry.content.$t) || (entry.summary && entry.summary.$t) || '';
     const title = (entry.title && entry.title.$t) || '';
@@ -190,6 +210,7 @@ async function collectBlog() {
   return {
     feedCount: feed.length,
     posts,
+    launch,
     pages: pages.map((e) => ({
       title: (e.title && e.title.$t) || '',
       url: ((e.link || []).find((l) => l.rel === 'alternate') || {}).href || '',
@@ -807,6 +828,7 @@ function mergePosts(blogPosts, googlePosts, ledger) {
     mode: DRY ? 'dry-run' : 'report',
     blog: { url: BLOG, name: g.blogName || blog.blogName || 'AI Pulse', blogId: g.blogId || null, siteUrl: g.siteUrl || null },
     posts,
+    launch: blog.launch || [],
     pages: (g.pages || blog.pages).filter((p) => !p.published || assemble.inWindow(p.published, '2000-01-01', WINDOW.effectiveUntil)),
     sitemap,
     pageviews,
