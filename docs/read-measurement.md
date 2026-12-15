@@ -65,7 +65,9 @@ A first-party counter, in the app that publishes the posts.
   `read-stats/v1/<day>/<stamp>.json`, never a read-modify-write of a shared document,
   so two instances counting at once cannot lose each other's numbers. Same store
   resolution as the publish ledger: `MEASURE_BLOB_READ_WRITE_TOKEN`, then the ledger's,
-  then the shared/images store, then the drafts store.
+  then the drafts store, then the shared/images store. The drafts store comes first
+  because this deployment's images store is public, and who read what is the owner's
+  data.
 - **Reads** (`server/stats/rollup.js`, `GET /api/stats/readers`,
   `scripts/stats-rollup.mjs`): views, reader-days, per-post rows, per-day rows, and the
   country / referrer / device split.
@@ -96,7 +98,7 @@ handful of views can be lost if an instance is frozen with a batch still in memo
 | --- | --- | --- |
 | `MEASURE` | `on` | `off` stops new posts carrying the beacon. Counts already stored stay readable. |
 | `MEASURE_ENDPOINT` | `BASE_URL` + `/api/measure`; on Vercel, the deployment's own production URL | Where the beacon posts. It must be the app's public address: a beacon pointing at localhost can never arrive. |
-| `MEASURE_BLOB_READ_WRITE_TOKEN` | the ledger's token, then the images store's, then the drafts store's | Which Blob store holds the counts. The drafts store is private and is the right home for them. |
+| `MEASURE_BLOB_READ_WRITE_TOKEN` | the ledger's token, then the drafts store's, then the images store's | Which Blob store holds the counts. The drafts store is private and is the right home for them, so it is tried before the public images store; its token is already on the deployment and is marked sensitive, so it cannot be copied into another variable - the store is chosen in code instead. |
 | `MEASURE_BLOB_ACCESS` | `private`, falling back to whatever the store accepts | The store has one access mode; the writer tries the declared one and then the other. |
 | `MEASURE_HASH_SALT` | `SESSION_SECRET` | Salt for the daily reader hash. Set it: without either variable the secret changes per instance and the same reader can count twice. Views are unaffected. |
 

@@ -20,18 +20,25 @@ let loaded = null;
 let loadError = null;
 let resolvedAccess = null;
 
+// Store resolution: its own token if one is set, then the ledger's, then the drafts
+// store, then the shared/images store.
+//
+// The drafts store comes BEFORE the images store on purpose. This deployment has a
+// public images store, so a reader count written there would be a public object, and
+// who read what is the owner's data. The drafts store is private and its token is
+// already on the deployment, which means the right store is chosen without anyone
+// having to copy a secret between variables.
 function token() {
   return process.env.MEASURE_BLOB_READ_WRITE_TOKEN
     || process.env.LEDGER_BLOB_READ_WRITE_TOKEN
-    || process.env.BLOB_READ_WRITE_TOKEN
     || process.env.DRAFTS_BLOB_READ_WRITE_TOKEN
+    || process.env.BLOB_READ_WRITE_TOKEN
     || '';
 }
 
 function usingDraftsStore() {
   return !process.env.MEASURE_BLOB_READ_WRITE_TOKEN
     && !process.env.LEDGER_BLOB_READ_WRITE_TOKEN
-    && !process.env.BLOB_READ_WRITE_TOKEN
     && Boolean(process.env.DRAFTS_BLOB_READ_WRITE_TOKEN);
 }
 
