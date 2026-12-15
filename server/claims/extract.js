@@ -16,6 +16,29 @@ const CITE_RE = new RegExp(`${SENTINEL}C(\\d+)${SENTINEL}`, 'g');
 // A block that is just a "Sources" heading (with or without a colon, and possibly
 // carrying its own links on the same line).
 const SOURCES_HEADING_RE = /^(sources?|references?|further reading|works cited|sources cited)\b\s*:?\s*$/i;
+// The same thing written as a paragraph that carries its own citations: "Sources:
+// <link> and <link>." That form is a sources block too, and the scan has to stop there
+// or it reads on into whatever the platform appends after the post - the related-reading
+// block, whose link titles carry numbers that are not claims in the article.
+const SOURCES_LEAD_RE = /^(sources?|references?|works cited|sources cited)\s*:/i;
+
+function isSourcesBlock(line, citations, anchors) {
+  const plain = stripSentinels(line);
+  if (SOURCES_HEADING_RE.test(plain)) return true;
+  if (!SOURCES_LEAD_RE.test(plain) || !citations.length) return false;
+  // A sources paragraph is the lead-in plus link texts plus joining words. Strip the
+  // citation markers and the link texts themselves; what is left of a real one is a
+  // handful of characters, while a body paragraph that starts with the word keeps its
+  // prose and stays in the scan.
+  let rest = String(line);
+  for (const m of rest.matchAll(CITE_RE)) {
+    const a = anchors[Number(m[1])];
+    if (a && a.text) rest = rest.split(a.text).join(' ');
+    rest = rest.split(m[0]).join(' ');
+  }
+  rest = rest.replace(/\s+/g, ' ').trim();
+  return rest.length <= 40;
+}
 
 // Words that carry no claim signal on their own. Kept short on purpose: the terms
 // are compared between a claim and a source sentence, not scored for importance.
@@ -165,7 +188,14 @@ function htmlToText(html) {
  *   plain - same, with [1] markers and trailing attribution trimmed
  */
 function parsePost(html) {
-  const { text, anchors } = htmlToText(html);
+  // The related-reading block is scaffolding the publisher appends, not the author's
+  // words: its link titles are other posts' headlines, and a headline can carry a number
+  // ("What LangChain's 42% Cut Shows") that is not a claim in this article. Cut it before
+  // anything is read, so the gate can never quote it as one.
+  const RELATED_MARKER = '<!-- blogsmith:related -->';
+  const raw = String(html || '');
+  const cut = raw.indexOf(RELATED_MARKER);
+  const { text, anchors } = htmlToText(cut >= 0 ? raw.slice(0, cut) : raw);
   const blocks = [];
   const blockCitations = [];
   const sentences = [];
@@ -182,7 +212,7 @@ function parsePost(html) {
       if (a && a.href) hrefs.push(a.href);
     }
     blockCitations.push(hrefs);
-    if (headingBlock < 0 && SOURCES_HEADING_RE.test(stripSentinels(clean))) headingBlock = blockIndex;
+    if (headingBlock < 0 && isSourcesBlock(clean, hrefs, anchors)) headingBlock = blockIndex;
 
     for (const raw of splitSentencesSafe(clean)) {
       const citations = [];
