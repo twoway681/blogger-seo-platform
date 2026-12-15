@@ -280,3 +280,47 @@ test('the check endpoint serves the editor panel', async () => {
   assert.equal(data.blocking, false);
   assert.equal(data.stats.numericQuoted, 2);
 });
+
+// A figure quoted verbatim from a cited source is not a manufactured threshold. The
+// gate blocked three drafts of a money story over quoted amounts, which teaches the
+// writer to reword true numbers instead of checking them.
+test('a money figure quoted from the source passes even with no trigger wording', () => {
+  const source = {
+    url: 'https://www.gov.uk/example',
+    title: 'AI Hardware Plan',
+    text: 'This builds on the £1.1 billion AI Hardware Plan, which has delivered more than £300 million of investment in six months.',
+  };
+  const result = checkClaims({
+    html: '<p>The vehicle is the AI Hardware Plan: a programme the release sizes at <strong>£1.1 billion</strong>, and which it says has delivered investment of more than <strong>£300 million</strong> in its first six months.</p>',
+    sources: [source],
+  });
+  assert.ok(!result.blocking, `unexpected blocks: ${blocks(result).map((v) => v.id).join(', ')}`);
+  assert.ok(!ids(result).includes('threshold-no-trigger'), 'a quoted amount is not an invented threshold');
+});
+
+test('a money figure the source never states is still blocked', () => {
+  const source = {
+    url: 'https://www.gov.uk/example',
+    title: 'AI Hardware Plan',
+    text: 'This builds on the £1.1 billion AI Hardware Plan, which has delivered more than £300 million of investment in six months.',
+  };
+  const result = checkClaims({
+    html: '<p>The programme is capped at £4.7 billion in total.</p>',
+    sources: [source],
+  });
+  assert.ok(result.blocking, 'a figure absent from every source is not waved through');
+});
+
+test('a derived ratio is still blocked even when both source figures are quoted', () => {
+  const source = {
+    url: 'https://example.com/pricing',
+    title: 'Pricing',
+    text: 'Output costs $40 per million tokens on the old model and $60 per million tokens on the new one.',
+  };
+  const result = checkClaims({
+    html: '<p>Output went from $40 to $60 per million tokens, a 50 percent rise.</p>',
+    sources: [source],
+  });
+  assert.ok(result.blocking, 'arithmetic the writer did is still caught');
+  assert.ok(ids(result).some((id) => id.startsWith('numeric')), `got ${ids(result).join(', ')}`);
+});

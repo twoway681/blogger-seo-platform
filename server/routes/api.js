@@ -15,6 +15,27 @@ const { composePostPayload } = require('../seo/compose');
 const { ensureSocialImage } = require('../images/social');
 const { buildBreadcrumbSchema } = require('../seo/schema');
 const { checkClaims } = require('../claims/check');
+
+// Every block is written down. A rule that keeps firing on a pattern we got wrong then
+// shows up as a pattern instead of a rumour, and a silent run of clean checks says
+// nothing either way. One JSON line per blocked check, best effort, never fatal.
+function logClaimBlock({ where, title, result, sourceCount }) {
+  try {
+    const blocking = (result.violations || []).filter((v) => v.severity === 'block');
+    if (!blocking.length) return;
+    const line = JSON.stringify({
+      at: new Date().toISOString(),
+      where,
+      title: String(title || '').slice(0, 120),
+      sources: sourceCount,
+      rules: blocking.map((v) => ({ id: v.id, claim: String(v.claim || '').slice(0, 80) })),
+    });
+    fs.appendFileSync(path.join(config.paths.data, 'claim-blocks.jsonl'), line + '\n');
+  } catch (err) {
+    console.warn('[claims] could not log a block:', err.message);
+  }
+}
+
 const { processImage } = require('../images/pipeline');
 const { optimizeHtmlImages } = require('../images/remote');
 const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keywords/provider');
@@ -188,7 +209,10 @@ router.post('/seo/lint', requireAuth, (req, res) => {
 router.post('/claims/check', requireAuth, (req, res) => {
   let { title, html, sources, claimReview } = req.body || {};
   title = clip(title); html = clip(html);
-  res.json(checkClaims({ title, html, sources: parseSources(sources), acknowledgement: claimReview || null }));
+  const parsedSources = parseSources(sources);
+  const result = checkClaims({ title, html, sources: parsedSources, acknowledgement: claimReview || null });
+  logClaimBlock({ where: 'claims-check', title, result, sourceCount: parsedSources.length });
+  res.json(result);
 });
 
 // --- Stock photo picker (research build-now: stock images + auto alt text) ----
@@ -525,6 +549,7 @@ async function runPublish(user, post, mode, scheduledAt) {
   const claims = checkClaims({
     title: post.title, html: post.html, sources: claimSources, acknowledgement: post.claimReview || null,
   });
+  logClaimBlock({ where: mode === 'draft' ? 'publish-draft' : 'publish', title: post.title, result: claims, sourceCount: claimSources.length });
   if (mode !== 'draft' && claims.blocking) {
     const err = new Error(`Publishing blocked: ${claims.blockingCount} claim(s) failed the pre-publish check.`);
     err.code = 'claims_blocked';

@@ -406,7 +406,25 @@ function checkClaims({ title = '', html = '', sources = [], acknowledgement = nu
         stats.thresholds += 1;
         const trigger = triggerTerms(sentence.plain);
         const label = `Threshold: ${thresholdNumber.raw}`;
-        if (!trigger.present) {
+        // A figure the cited source states verbatim is not a manufactured threshold. The
+        // gate exists to catch limits the writer invented or computed, so a number found
+        // in the source passes here and is judged by the numeric rules instead. Without
+        // this, every quoted amount in a money story is blocked and the writer learns to
+        // reword true numbers rather than check them.
+        const quotedThreshold = findNumberIn(citedWithText.length ? citedWithText : withText, thresholdNumber);
+        if (!trigger.present && quotedThreshold) {
+          // The sentence names no trigger, but the figure is quoted from the source, so
+          // this is not a manufactured limit. The numeric rules still check it.
+          stats.thresholdsQuoted = (stats.thresholdsQuoted || 0) + 1;
+          passes.push({
+            id: 'threshold-quoted',
+            mode: 'threshold',
+            claim: thresholdNumber.raw,
+            sentence: quote(sentence.text),
+            source: { url: quotedThreshold.source.url, title: quotedThreshold.source.title },
+            sourceSentence: quote(quotedThreshold.sentence),
+          });
+        } else if (!trigger.present) {
           add({
             id: 'threshold-no-trigger',
             mode: 'threshold',
