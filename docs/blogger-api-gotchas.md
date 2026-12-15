@@ -40,3 +40,11 @@ description as a known, dated gap rather than a regression.
   That is how the tagline was set.
 - **Republishing does not re-render a description that Blogger does not have.**
   A `PATCH` with identical content returns 200 and leaves the page as it was.
+- **Post dates render in the blog's own timezone, which is Pacific.** The feed and
+  the API report publish times with a `-08:00` offset, and the post page prints the
+  date in that zone, so a post published 13 December 10:11 IST shows as
+  "December 12, 2026" to a reader. The report gives both times per post (IST first,
+  Pacific in brackets) for exactly this reason. Changing the blog's timezone to IST
+  re-dates every existing post, so it is a change for after the week-one report and
+  not during it: do it in Settings > Language and formatting > Time zone, then check
+  the dates on the post pages, the hub and the sitemap.
