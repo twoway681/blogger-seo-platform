@@ -47,6 +47,19 @@ function access() {
   return (process.env.BLOB_ACCESS || 'private').toLowerCase() === 'public' ? 'public' : 'private';
 }
 
+// The declared mode is a guess about the store; the blob's own URL is evidence. A
+// public object lives on a *.public.blob.vercel-storage.com host and a private one on
+// *.private..., so reading with the wrong mode is what produced the "Failed to fetch
+// blob: 400 Bad Request" that made a full ledger look empty.
+function accessFor(url) {
+  const declared = access();
+  const s = String(url || '');
+  const implied = /\.public\.blob\.vercel-storage\.com/.test(s) ? 'public'
+    : /\.private\.blob\.vercel-storage\.com/.test(s) ? 'private'
+      : declared;
+  return [implied, implied === 'private' ? 'public' : 'private'];
+}
+
 function enabled() {
   return Boolean(injected || token());
 }
@@ -77,14 +90,40 @@ function pathnameFor(row) {
 
 async function put(row) {
   const body = JSON.stringify(row);
-  const res = await client().put(pathnameFor(row), body, {
-    access: access(),
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: 'application/json',
-    token: token() || undefined,
-  });
-  return { pathname: res && res.pathname, url: res && res.url };
+  // Same lesson as the read path: the declared mode is a guess. Try it, then the other
+  // one, so a public store never swallows a row because the default said private.
+  const modes = access() === 'private' ? ['private', 'public'] : ['public', 'private'];
+  let lastErr = null;
+  for (const mode of modes) {
+    try {
+      const res = await client().put(pathnameFor(row), body, {
+        access: mode,
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        contentType: 'application/json',
+        token: token() || undefined,
+      });
+      return { pathname: res && res.pathname, url: res && res.url };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Vercel Blob: put failed');
+}
+
+async function readOne(blob) {
+  const target = blob.url || blob.pathname;
+  let lastErr = null;
+  for (const mode of accessFor(blob.url)) {
+    try {
+      const res = await client().get(target, { access: mode, token: token() || undefined, useCache: false });
+      if (res && res.statusCode === 200 && res.stream) return await new Response(res.stream).text();
+      lastErr = new Error(`Vercel Blob: read returned ${res ? res.statusCode : 'no response'} for ${target}`);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error(`Vercel Blob: could not read ${target}`);
 }
 
 async function readAll(blobs, limit) {
@@ -92,19 +131,25 @@ async function readAll(blobs, limit) {
   const queue = blobs.slice(0, limit);
   const workers = [];
   const width = 6;
+  let firstError = null;
   for (let i = 0; i < width; i += 1) {
     workers.push((async () => {
       for (;;) {
         const blob = queue.shift();
         if (!blob) return;
-        const res = await client().get(blob.url || blob.pathname, { access: access(), token: token() || undefined, useCache: false });
-        if (!res || res.statusCode !== 200 || !res.stream) continue;
-        const text = await new Response(res.stream).text();
-        try { out.push(JSON.parse(text)); } catch (err) { /* skip an unreadable object, keep the rest */ }
+        try {
+          const text = await readOne(blob);
+          try { out.push(JSON.parse(text)); } catch (err) { /* skip an unreadable object, keep the rest */ }
+        } catch (err) {
+          // One unreadable object must not hide the rest, but a reader has to know it
+          // happened: the caller turns this into remoteError rather than a silent zero.
+          if (!firstError) firstError = err;
+        }
       }
     })());
   }
   await Promise.all(workers);
+  if (!out.length && firstError) throw firstError;
   return out;
 }
 
@@ -117,4 +162,4 @@ async function listRows({ limit = 500 } = {}) {
   return rows.sort((a, b) => String(b.publishedAt || b.createdAt || '').localeCompare(String(a.publishedAt || a.createdAt || '')));
 }
 
-module.exports = { PREFIX, enabled, put, listRows, pathnameFor, access, token, __setClient: (fn) => { injected = fn; }, __reset: () => { injected = null; } };
+module.exports = { PREFIX, enabled, put, listRows, pathnameFor, access, accessFor, token, __setClient: (fn) => { injected = fn; }, __reset: () => { injected = null; } };
