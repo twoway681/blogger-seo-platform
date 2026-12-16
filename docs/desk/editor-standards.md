@@ -63,6 +63,15 @@ C0/C1, a regulation links D0. While those pages are not live, link the closest p
 news post and say in the draft note that it is a stand-in, so the warning the publish path
 records is a known gap and not a surprise.
 
+## 6b. Check the post with `?desk=1` in the URL
+
+The reader counter on the blog counts a page load as a reader. Our own checks are page
+loads. Open a post to check it as `https://blogsmithai.blogspot.com/2026/12/<slug>.html?desk=1`
+and the beacon records it as a desk hit, kept out of the view and reader numbers. A check
+without the flag is counted as an audience that does not exist; on 16 December one browser
+checking one post made the whole week's reader number unreadable
+(`docs/desk/scoreboard-ai.md`).
+
 ## 7. Attribution hygiene
 
 - Vendor-run numbers are labelled vendor-run, once, in the sentence that carries them.

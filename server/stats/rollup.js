@@ -8,7 +8,7 @@
 
 const blob = require('./blob');
 
-const NOTE = "Blogsmith's own counter. A reader's browser has to run the beacon (no JavaScript, no count), bot and preview hits are excluded, and only posts published after the snippet shipped carry it.";
+const NOTE = "Blogsmith's own counter. A reader's browser has to run the beacon (no JavaScript, no count), bot and preview hits are excluded, a page opened with ?desk=1 (the desk checking its own post) is counted as a desk hit and not as a reader, and only posts published after the snippet shipped carry it.";
 
 function empty({ since = null, until = null, note = '' } = {}) {
   return {
@@ -18,7 +18,7 @@ function empty({ since = null, until = null, note = '' } = {}) {
     note,
     objects: 0,
     events: 0,
-    totals: { views: 0, readers: 0, botHits: 0, countries: {}, referrers: {}, devices: {} },
+    totals: { views: 0, readers: 0, botHits: 0, deskHits: 0, countries: {}, referrers: {}, devices: {} },
     days: [],
     posts: [],
   };
@@ -44,13 +44,14 @@ async function rollup({ since = null, until = null, maxObjects = 4000 } = {}) {
     }
   }
 
-  const totals = { views: 0, readers: 0, botHits: 0, countries: {}, referrers: {}, devices: {} };
+  const totals = { views: 0, readers: 0, botHits: 0, deskHits: 0, countries: {}, referrers: {}, devices: {} };
   const days = new Map();
   const posts = new Map();
   const readersByDay = new Map();
 
   for (const ev of events) {
     if (ev.b) { totals.botHits += 1; continue; }
+    if (ev.k) { totals.deskHits += 1; continue; }
     totals.views += 1;
     bump(totals.countries, ev.c);
     bump(totals.referrers, ev.r || 'direct');

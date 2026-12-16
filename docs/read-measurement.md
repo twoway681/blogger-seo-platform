@@ -102,6 +102,20 @@ handful of views can be lost if an instance is frozen with a batch still in memo
 | `MEASURE_BLOB_ACCESS` | `private`, falling back to whatever the store accepts | The store has one access mode; the writer tries the declared one and then the other. |
 | `MEASURE_HASH_SALT` | `SESSION_SECRET` | Salt for the daily reader hash. Set it: without either variable the secret changes per instance and the same reader can count twice. Views are unaffected. |
 
+## Desk traffic is not reader traffic
+
+The beacon counts every browser load, and the desk's own checks are browser loads: on 16
+December one browser opened the DeepSeek post 25 times in the hour after it published, and
+that single browser was 30 of the 35 views the counter held. A page opened with `?desk=1`
+in the query string now sends `d=1` with the beacon; the collector stores that event with
+`k: 1` and `rollup()` counts it as `totals.deskHits` instead of a view or a reader-day. The
+event is kept, not dropped, so a run of desk hits is still visible as itself.
+
+The convention is in `docs/desk/editor-standards.md` section 6b: any desk check of a live
+post uses the flag. Nothing else needs to change - a reader never sees the parameter, and a
+post carrying the snippet published before this change still counts desk loads the old way
+until it is republished or the theme is patched.
+
 ## What is still missing
 
 - **Nothing from before the beacon.** A post published without the snippet has no

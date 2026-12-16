@@ -12,7 +12,10 @@ function measureSnippet({ endpoint } = {}) {
   const url = String(endpoint || '').trim();
   if (!/^https?:\/\//i.test(url)) return '';
   const target = JSON.stringify(url);
-  return `${MARKER}<script>!function(){try{var c=document.querySelector('link[rel=canonical]'),u=(c&&c.href)||location.href,h='';try{h=document.referrer?new URL(document.referrer).hostname:''}catch(e){}var q=${target}+'?v=1&h='+encodeURIComponent(location.hostname)+'&p='+encodeURIComponent(new URL(u).pathname)+'&r='+encodeURIComponent(h);if(navigator.sendBeacon){navigator.sendBeacon(q)}else{(new Image).src=q}}catch(e){}}();</script>`;
+  // A page opened with ?desk=1 is the desk checking its own post, not a reader. The
+  // flag travels with the beacon so the counter can keep those loads out of the
+  // reader numbers; see docs/read-measurement.md.
+  return `${MARKER}<script>!function(){try{var c=document.querySelector('link[rel=canonical]'),u=(c&&c.href)||location.href,h='',k=/[?&]desk=1(&|$)/.test(location.search)?'&d=1':'';try{h=document.referrer?new URL(document.referrer).hostname:''}catch(e){}var q=${target}+'?v=1&h='+encodeURIComponent(location.hostname)+'&p='+encodeURIComponent(new URL(u).pathname)+'&r='+encodeURIComponent(h)+k;if(navigator.sendBeacon){navigator.sendBeacon(q)}else{(new Image).src=q}}catch(e){}}();</script>`;
 }
 
 function hasSnippet(html) {

@@ -65,7 +65,7 @@ function pathOf(value) {
 
 // Returns null for anything that is not a post page: the snippet only exists in
 // post bodies, so a beacon for another path is noise, not a reading.
-function buildEvent({ path, referrer, ip, ua, country, host, at = new Date() } = {}) {
+function buildEvent({ path, referrer, ip, ua, country, host, desk = false, at = new Date() } = {}) {
   const p = pathOf(path);
   if (!POST_PATH.test(p)) return null;
   const userAgent = String(ua || '');
@@ -82,6 +82,9 @@ function buildEvent({ path, referrer, ip, ua, country, host, at = new Date() } =
     u: crypto.createHmac('sha256', salt()).update(`${day}|${ip || ''}|${userAgent}`).digest('hex').slice(0, 12),
   };
   if (!userAgent || BOT_RE.test(userAgent)) event.b = 1;
+  // The desk's own check of a post it just published is a real browser load, so it is
+  // kept and labelled rather than dropped, but it is never a reader.
+  else if (desk) event.k = 1;
   return event;
 }
 

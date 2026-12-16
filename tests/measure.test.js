@@ -82,6 +82,7 @@ test('a published post carries the beacon exactly once, after the sanitizer', ()
   assert.equal((content.match(/blogsmith:measure/g) || []).length, 1, 'one beacon per body');
   assert.ok(!/alert\(1\)/.test(content), 'the editor script is still stripped');
   assert.ok(content.indexOf('blogsmith:measure') > content.indexOf('Body text'), 'the beacon goes last');
+  assert.match(content, /desk=1/, 'the beacon carries the desk flag so the desk\'s own checks are not readers');
 
   // Re-publishing a body that already carries it must not add a second one.
   const again = composePostPayload({
@@ -145,6 +146,24 @@ test('a crawler is kept, labelled, and never counted as a reader', async () => {
   const out = await stats.rollup();
   assert.equal(out.totals.views, 0, 'a bot hit is not a view');
   assert.equal(out.totals.botHits, 1, 'and it is not silently dropped either');
+});
+
+test('a page the desk opens with ?desk=1 is a desk hit, never a reader', async () => {
+  stats.__reset();
+  objects.clear();
+  const res = await fetch(`${base}/api/measure?v=1&h=blogsmithai.blogspot.com&p=/2026/12/a-post.html&r=&d=1`, {
+    method: 'POST', headers: { 'user-agent': DESKTOP_UA },
+  });
+  assert.equal(res.status, 204);
+  await stats.flush();
+  const [event] = batches()[0].events;
+  assert.equal(event.k, 1, 'the load is kept and labelled rather than dropped');
+  assert.ok(!event.b, 'it is a real browser, not a crawler');
+
+  const out = await stats.rollup();
+  assert.equal(out.totals.views, 0, 'the desk checking its own post is not a view');
+  assert.equal(out.totals.readers, 0, 'and not a reader-day');
+  assert.equal(out.totals.deskHits, 1, 'and it is counted separately');
 });
 
 test('a GET works too: the fallback beacon is an image request', async () => {

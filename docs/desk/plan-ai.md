@@ -181,3 +181,14 @@ who knows what it says.
    pipeline agent's report lands, so the two of us are never live at the same time.
 3. **A0 this week or Sunday?** If the pipeline agent has room, it should take it this week;
    otherwise it is my first act on Sunday.
+
+## 7. Change log (one row a day, analyst)
+
+The evening run's job is to leave one change behind that a stranger can see. If the numbers
+do not support a change the row says "no change today" and names the number that says so.
+A week of "no change" counts against the desk at the weekend.
+
+| Date | The change | The number that forced it | What we test tomorrow | Files |
+| --- | --- | --- | --- | --- |
+| 2026-12-16 | Desk loads stop counting as readers. A post opened with `?desk=1` is stored as a desk hit, not as a view or a reader-day, and the desk's own post checks use that URL from now on. | 16 Dec: the counter read **1 reader, 30 views**. One browser produced 25 views on the DeepSeek post in the 66 minutes after it published (16:00-17:05 UTC), and all 35 views it has ever recorded are US desktop while the desk runs from India. Reader-days is one of the four Saturday numbers, so it was measuring us. | Publish tomorrow's two posts, run the desk's checks with `?desk=1`, then read `/api/stats/readers`: deskHits should be at least 1 and views should stay where they were unless an outside reader arrives. If views still climb by about 20 per check, the exclusion did not work. | `server/stats/snippet.js`, `server/stats/collector.js`, `server/stats/rollup.js`, `server/routes/api.js`, `tests/measure.test.js`, `docs/read-measurement.md`, `docs/desk/editor-standards.md` |
+

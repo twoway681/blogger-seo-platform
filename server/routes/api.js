@@ -104,6 +104,7 @@ async function measureHandler(req, res) {
       country: req.get('x-vercel-ip-country') || '',
       ua: req.get('user-agent') || '',
       ip: req.ip || req.socket.remoteAddress || '',
+      desk: String(q.d || '') === '1',
     });
     if (event) await stats.record(event);
   } catch (err) {
