@@ -1,0 +1,246 @@
+# The standards register
+
+Run by the standards editor. Nothing on Setve Guides publishes until this file's checks
+pass and a person has read the piece. This is the desk's own bar, in the order I run it,
+with the rule ids the checker prints so a block in the log can be traced to a rule.
+
+`docs/desk/editor-standards.md` is the editor's restatement of the same bar for writers.
+Where the two disagree, this file wins and the disagreement gets fixed in both.
+
+## How a morning runs
+
+```bash
+node scripts/desk/standards-check.cjs            # every draft in docs/desk/drafts
+node scripts/desk/standards-check.cjs path.md    # one draft
+```
+
+Exit code 1 means something blocked. The script runs the claim gate exactly as the
+publish path runs it, then the shape and image rules, then flags the things only a
+person can judge. A draft needs a sibling `<draft>.sources.json` holding
+`[{ "url", "title", "text" }]` with the passage pasted into `text`, because the gate
+cannot check a sentence against a link.
+
+The script cannot see a rendered page. It reads the draft's HTML. Everything in section 4
+is mine to catch, and section 4 is where every failure so far has come from.
+
+---
+
+## 1. The claim gate
+
+Unchanged from `editor-standards.md` §1: a derived figure, a threshold with no trigger, or
+a causal join across two sources blocks the piece. Publishing anyway takes a written
+reason stored with the post.
+
+Two things the gate does not do, which the rest of this file exists for:
+
+- It reads the draft, not the page. A post can pass the gate and still render with no
+  image, no byline, an empty H1 and a caption that states a cause.
+- It checks figures against pasted source text. If the pasted text is thin, the figure
+  passes on a weak match.
+
+## 2. The image rule (blocking, from 16 December 2026)
+
+**Every post and every evergreen page carries at least one real image of its actual
+subject, sourced from the publisher or the platform, and credited with a link. No image of
+the subject, the piece does not pass.**
+
+The rule is blocking, not a note. It is checked before the piece is read, and a piece that
+fails it goes back to the writer without further comment.
+
+What counts as "of the subject":
+
+- **A game piece**: the game. Key art, an official screenshot, a store page image, a
+  platform's own capture, or our own screenshot of the thing the piece is about. A
+  screenshot we take of the overlay, the settings menu or the frame graph is the strongest
+  image a hardware guide can carry, because it shows the reader the thing being described.
+- **A hardware piece**: the actual hardware being discussed, or the measurement being
+  discussed. A chart of the reviewer's own numbers, credited and linked to the review, is
+  an image of the subject. A photo of a different card is not.
+- **A studio or policy piece**: the studio's own logo or press image, a platform's official
+  image, or the document itself.
+
+What does not count, whatever the licence:
+
+- a stock photo of "a graphics card", "a computer", "a controller", "a screen";
+- a generic Wikimedia photo of hardware that is not the hardware in the piece;
+- our own generated card, except as the fallback below;
+- any image whose caption has to explain why it is there ("A graphics card. This game is
+  limited by the processor."). If the caption has to apologise for the picture, the
+  picture is wrong.
+
+Where to source it, in this order:
+
+1. The publisher's press page or press kit (Nintendo, Bethesda, the studio's own newsroom).
+2. The official store listing or product page (the same page the facts are cited from, so
+   the image and the fact share a source).
+3. The platform's own store page (Steam, PlayStation Store, Xbox, eShop).
+4. An official social post from the publisher or studio, linked in the credit.
+5. Our own screenshot, taken from a copy we are entitled to run, with the date it was
+   taken in the credit.
+
+Licence and credit: name the rights holder and the licence in the caption, and link to the
+page the image came from. "Image: Nintendo, press kit, via the Nintendo store listing
+(link)" is enough. A Wikimedia file is acceptable only when it is genuinely of the subject
+(the studio's logo, the actual card, the actual console), and then the caption carries the
+photographer, the licence and the file page link.
+
+The fallback: our own generated card is used only when no official image of the subject
+exists yet (an unannounced game, a product with no press assets). Then the card is labelled
+as ours in the caption, and the draft note records `image_fallback: why no official image
+exists`. The fallback is never the default and never used because sourcing was a nuisance.
+
+Why this is a blocking rule and not a preference: a games site with no games in it is the
+one thing a reader sees before they read a word. Three live pieces went out this way
+(section 5). The publish-time score passed them (95/100 on the guide, 98/100 on the Metroid
+page) because the analyzer only counts that an `<img>` exists and that it has alt text
+(`server/seo/analyzer.js`, the `images` and `img-alt` checks). It cannot tell a Radeon
+HD 5570 from Oblivion Remastered.
+
+## 3. Shape and sourcing (the script's other checks)
+
+| id | Check |
+|---|---|
+| `gate-1/2/3` | claim gate blocking / flags / no pasted source text (no text blocks the piece) |
+| `img-1` | no image at all |
+| `img-2` | alt text missing or meaningless ("Image", "graphic", "hero", under 12 characters) |
+| `img-3` | no caption carrying a credit with a licence and a link |
+| `img-4` | the caption carries a claim (flag: a claim belongs in the body, where it can be cited) |
+| `img-5` | the picture does not show what `image_subject` says |
+| `img-6` | no `image_subject` line in the draft note (flag: nobody wrote down what the picture shows) |
+| `img-7` | `subject` and `image_subject` share no word: the picture is not of this piece |
+| `shape-1` | title not 30 to 60 characters |
+| `shape-2` | an H1 in the body (H2s only) |
+| `shape-3` | fewer than two H2s |
+| `shape-4` | lede not 25 to 90 words |
+| `shape-5` | under 800 words (900 for a guide) |
+| `shape-6` | no freshness line |
+| `shape-7` | no Sources block at the end |
+| `shape-8` | no in-body link to another Setve Guides piece |
+| `claim-1` | a generalisation over a population no source measured ("most PCs", "most players", "all setups"). Blocking; a flag when a source's own text carries the phrase |
+| `claim-2` | a section that instructs the reader (an ordered list, or a "What to try" heading) without one line saying whether we tried it or it comes from documentation. Blocking |
+| `read-1..5` | flags for a person: caption that describes the picture instead of its relevance, absolute wording, "we tested" with no hardware named, straight-quoted store text set as link text |
+
+Two draft-note fields are now required, and the script blocks on the second one:
+
+```
+subject: Metroid Ravenous release date and platform      # what the piece is about
+image_subject: Metroid Ravenous key art, Samus in the Metroid Suit   # what the picture shows
+```
+
+## 4. What a person catches in five seconds
+
+The script cannot see the page. These are the things that make a reader conclude nobody
+looked, written as rules because every one of them has now happened.
+
+**4.1 Open the live page, not the draft.** Every piece is read at its URL, on the rendered
+page, before it passes. The draft and the page are different artifacts and the gap is where
+the failures live.
+
+**4.2 The page has a site on it.** The header carries the blog's name as it is written
+("Setve Guides", not "setveguides"), and a reader on a post can see it and get home. On
+16 December every post page rendered with a zero-height header: no site name, no logo, no
+navigation, and the post title as an H3 under an empty H1. A reader arriving from search
+could not tell what site they were on. Check the header renders, the H1 is the title, and
+the nav has a link to the hub.
+
+**4.3 The front page is not a default list.** The homepage was the stock Blogger "Posts"
+list: no images, no tagline, excerpts cut mid-sentence, and an image caption running inline
+in the body text ("A graphics card. Oblivion Remastered is limited by the processor on most
+PCs. Photo: Evan-Amos, public domain"). Check the homepage shows the newest stories with
+their images and clean excerpts.
+
+**4.4 A byline, and a page behind it.** Every post renders a byline with a name, and the
+site has an About page that says who writes it and a contact route. As of 16 December the
+byline renders as a bare "- December 16, 2026", no author exists anywhere on the site, and
+`/p/about.html`, `/p/contact.html` and `/p/privacy.html` all return 404.
+
+**4.5 The picture is the subject.** Section 2. A guide about reading a frame-time graph
+carries a picture of a frame-time graph. A page about a Nintendo game carries Nintendo art.
+Two different pieces do not carry the same class of stock photo.
+
+**4.6 Every share of the piece has a picture.** `og:image` present and showing the subject,
+not the blog default. The Metroid page has no `og:image` at all, so every share of it is a
+bare link.
+
+**4.7 Quotes look like quotes.** Store-page text is set as a quote or paraphrased in our
+own sentence, not as blue link text mid-sentence. The Metroid page renders 28 straight
+quotes, most of them link text, which reads as a link dump.
+
+**4.8 The numbers carry their conditions.** A frame rate carries the resolution, the
+settings and the hardware; a price carries the region and the currency; a date carries the
+timezone if it has a time. "23 to 35 percent faster" in a lede is fine only because the
+body states the rig; a lede figure with no rig anywhere is a block.
+
+**4.9 Instructions say where they come from. Blocking (`claim-2`).** A guide that says "cap
+the frame rate just under what the game averages" says whether we tried it or whether it is
+the vendor's documentation. "We tested" requires the hardware named in the same piece. The
+rule bites on any section with an ordered list or a "What to try" heading: one line in that
+section, either the rig and the fact that we ran it, or "not tested here; this follows
+Valve's and NVIDIA's documentation".
+
+**4.10 A generalisation is a figure. Blocking (`claim-1`).** "Most PCs", "most players",
+"all setups" is a number nobody printed, and it is the same fault as a computed ratio.
+Scope it to what was tested ("on the two machines Digital Foundry used") or cite the
+source that measured the population. The ruling came from the main agent on 16 December
+2026: a piece that instructs without saying whether we tried it is a claim, and a
+population generalised from two machines is a claim.
+
+**4.11 One story, one place.** The hub lists each story once. On 16 December it listed all
+three stories twice, under "Latest" and again under "All stories by date", on a blog with
+three stories.
+
+**4.12 The nav is not broken.** The Pages menu listed "Home" three times. Check the nav
+renders once, with the pages that exist.
+
+**4.13 Sources carry dates.** Outlet, headline and date, per source, not just the link.
+
+## 5. The block log
+
+Every block, with the rule and what it was. A block that repeats is a rule that is not
+being read.
+
+| Date | Piece | Rule | What it was |
+|---|---|---|---|
+| 16 Dec 2026 | Oblivion Remastered performance fix (live) | `img-1`, `img-7` | Hero is a Sapphire Radeon HD 5570 (1GB DDR3, PCIe 2.1) in a piece about a 2026 game measured on a Ryzen 5 5600 and an RX 9070 XT. Caption reads "A graphics card. Oblivion Remastered is limited by the processor on most PCs, not by the GPU." The caption states a cause the piece never sources, and admits the picture is not the subject. |
+| 16 Dec 2026 | Stutter guide (live) | `img-1`, `img-7` | Hero is an MSI GeForce RTX 2080 Gaming X Trio on a white background, credited Jacek Halicki, CC BY-SA 4.0. A guide about reading a frame-time graph carries no graph, no overlay and no game. Caption: "A graphics card is one half of the picture." |
+| 16 Dec 2026 | Metroid Ravenous page (live) | `img-1` | No image at all, so no `og:image` either. A page about a Nintendo game with no Nintendo art. |
+| 16 Dec 2026 | Metroid Ravenous page (live) | `shape-7` | Sources are a paragraph, not the Sources H2 the bar asks for; the Nintendo entries carry no dates. |
+| 16 Dec 2026 | Oblivion Remastered (live) | `shape-6` | No freshness line anywhere in the piece. |
+| 16 Dec 2026 | Oblivion Remastered (live) | `claim-1` | "Oblivion Remastered is limited by the processor on most PCs" generalises from the two machines Digital Foundry tested to the whole PC population. |
+| 16 Dec 2026 | Stutter guide (live) | `claim-2` | "The order of checks that finds the cause" and "What to try, shortest fix first" both instruct the reader and neither says whether the advice was tried on our hardware or comes from vendor documentation. |
+| 16 Dec 2026 | All three (live) | 4.2 | Post pages render with a zero-height header, an empty H1 and the title as an H3. |
+| 16 Dec 2026 | Homepage (live) | 4.3 | Stock Blogger "Posts" list: no images, excerpts cut mid-sentence, an image caption inline in the excerpt. |
+
+## 6. What the Editor must change
+
+The standards editor does not rewrite and does not publish. These go back to the editor,
+in this order, because they are live now:
+
+1. **Oblivion Remastered performance fix**: replace the hero with an image of the subject.
+   The obvious candidate is Digital Foundry's own frame-time comparison, credited and
+   linked to the review, or Oblivion Remastered key art from Bethesda's press page. Delete
+   the caption's causal claim ("limited by the processor on most PCs") or move it into the
+   body with the sentence it came from. Add the freshness line. Scope "most PCs" to the two
+   machines that were tested.
+2. **Stutter guide**: replace the hero with a screenshot of the Steam or NVIDIA overlay's
+   frame graph, taken by us and dated in the caption, or an official Steam overlay image
+   from Valve's documentation. Delete "A graphics card is one half of the picture." Add the
+   sentence that says the advice comes from vendor documentation and was not tested on our
+   own hardware, or test it and name the rig.
+3. **Metroid Ravenous page**: add the key art from the Nintendo store listing or press
+   page, credited and linked, so the page has an image and an `og:image`. Turn the Sources
+   paragraph into the Sources H2 with dates.
+4. **All three**: the page-level defects in 4.2 to 4.5 are the blog template and the blog
+   settings, not the copy. The header, the H1, the byline, the About page and the homepage
+   list need the app owner, and until they are fixed every new piece ships with them.
+
+## 7. Open questions
+
+- **Who is the author?** Nothing on the site names one. A byline needs a name and an About
+  page behind it, and that is the owner's decision, not the desk's.
+- **The template contradicts the bar.** `editor-standards.md`'s template opens the body
+  with `# <title>`, which its own rule 3 forbids. The checker blocks it (`shape-2`). One of
+  the two has to change.
+- **Guides and news are held to different floors** (900 against 800 words). The Metroid
+  page carries the Guide label and 847 words by the checker's count of the published body,
+  which passes as news and fails as a guide.
