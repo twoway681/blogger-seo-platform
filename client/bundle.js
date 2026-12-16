@@ -24751,8 +24751,11 @@ ${prefix}
     }
   }
   function postSources() {
+    const raw = state.post && state.post.sources;
+    if (Array.isArray(raw)) return raw;
+    if (!raw) return [];
     try {
-      const v = JSON.parse(state.post && state.post.sources || "[]");
+      const v = JSON.parse(raw);
       return Array.isArray(v) ? v : [];
     } catch {
       return [];

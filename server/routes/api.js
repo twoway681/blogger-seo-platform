@@ -873,9 +873,16 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   const { mode = 'publish', scheduledAt, sources, claimReview = null } = req.body || {};
   if (mode === 'schedule' && !scheduledAt) return res.status(400).json({ error: 'scheduledAt required for schedule mode' });
   if (mode === 'schedule' && !(new Date(scheduledAt) > new Date())) return res.status(400).json({ error: 'scheduledAt must be in the future' });
+  // An empty array from the client means "I have none loaded", not "clear them":
+  // the editor's copy can be stale or unparsed, and letting it through made the
+  // claim gate run on links alone while the draft record still held the passages.
+  // The record's own sources are the fallback, and PUT /posts/:id is how sources
+  // are actually cleared.
+  const sentSources = sources !== undefined ? parseSources(sources) : undefined;
+  const sourceOverride = sentSources && sentSources.length ? sentSources : undefined;
   try {
     res.json(await performPublish(req.user, post, mode, scheduledAt, {
-      sources: sources !== undefined ? parseSources(sources) : undefined, claimReview,
+      sources: sourceOverride, claimReview,
     }));
   } catch (err) {
     publishError(res, err);

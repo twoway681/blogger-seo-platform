@@ -1141,9 +1141,16 @@ async function lint() {
 // The pre-publish check the publish pipeline enforces, shown live in the editor so
 // a derived figure or an unsupported causal claim is caught while writing, not
 // after the post is public.
+// The API hands sources back as a parsed array; older records carried a JSON
+// string. JSON.parse on an array throws (it stringifies to "[object Object]"),
+// which made this always return [] - the modal opened on "No sources yet" and
+// the counter stayed at Sources (0) however many times the editor saved.
 function postSources() {
+  const raw = state.post && state.post.sources;
+  if (Array.isArray(raw)) return raw;
+  if (!raw) return [];
   try {
-    const v = JSON.parse((state.post && state.post.sources) || '[]');
+    const v = JSON.parse(raw);
     return Array.isArray(v) ? v : [];
   } catch { return []; }
 }
