@@ -61,7 +61,19 @@ counting the desk. Merging is not the analyst's call: it is in the report to mai
 2. **The test payload that went live** at 21:11 IST on 16 December ("Test lane audit
    payload", SEO 57, since removed, URL now 302). It is not in the sitemap or the feed, but it
    was published to the production blog by something on this desk. Worth knowing who.
-3. **`/api/searchconsole/<blogId>/performance` returns no items.** It builds its rows from
+3. **Blogger strips the beacon's marker comment.** `<!--blogsmith:measure-->` is gone from
+   every live post page (checked on all 12 at 22:49 IST) while the script itself is there on
+   10 of them. `hasSnippet()` looks for that comment to stop a second beacon being added, so
+   a body that comes back through the Blogger editor and is republished will get a second
+   beacon and double-count. Worth fixing before the week-one report.
+4. **Two posts count views but carry no beacon.** The Skydive and California posts have no
+   `api/measure` in their live source, yet the rollup holds 1 and 2 views for them. Either
+   the beacon was removed by a later edit or those events came in some other way; until it
+   is explained, the per-post split is approximate.
+5. **A 70.1% Vulnerability Patcher carries Google's verdict "Redirect error"** with a crawl
+   on 14 December, while a direct request for the URL returns 200. Someone who can look at
+   the post in Blogger should see whether it redirects (slug change, custom redirect).
+6. **`/api/searchconsole/<blogId>/performance` returns no items.** It builds its rows from
    the drafts table on whichever instance answers, and this instance's drafts store is empty,
    so the app's own Search Console view has nothing to show. The Search Console UI is the
    only working route for per-post impressions until the drafts/ledger rows are durable.
