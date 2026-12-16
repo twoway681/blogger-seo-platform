@@ -129,3 +129,47 @@ body .centered-top-container a.bs-wordmark:active {
 #footer, .footer, .widget.Attribution, #Attribution1, .widget.ReportAbuse, #ReportAbuse1,
 a[href*='blogger.com/report'], .report-abuse { display: none !important; }
 </style>
+
+<style id='bs-type'>
+/* bs-type: the same type as the AI Pulse blog, field for field, with explicit
+   declarations at a depth that beats the theme's own body rule.
+   AI Pulse, measured on the live pages: home summary Georgia 400 16px / 25.6px
+   #3d4451; post body Georgia 400 17.44px / 30px #14161a; headlines Georgia 700
+   22.4px / 28.672px #14161a. */
+body .centered-bottom .blog-posts .snippet-item,
+body .centered-bottom .blog-posts .snippet-item *,
+body .centered-bottom .widget.FeaturedPost .snippet-item,
+body .centered-bottom .widget.FeaturedPost .snippet-item * {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif !important;
+  font-size: 16px !important; font-weight: 400 !important; font-style: normal !important;
+  line-height: 25.6px !important; letter-spacing: normal !important;
+  color: #3d4451 !important; text-transform: none !important;
+}
+body .centered-bottom .post-body,
+body .centered-bottom .post-body p,
+body .centered-bottom .post-body li,
+body .centered-bottom .post-body blockquote,
+body .item-view .post-body p {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif !important;
+  font-size: 17.44px !important; font-weight: 400 !important; font-style: normal !important;
+  line-height: 29.9968px !important; letter-spacing: normal !important;
+  color: #14161a !important; text-transform: none !important;
+}
+body .centered-bottom .blog-posts h3.post-title,
+body .centered-bottom .blog-posts h3.post-title a,
+body .centered-bottom .blog-posts .post-title,
+body .centered-bottom .widget.FeaturedPost h3.post-title,
+body .centered-bottom .widget.FeaturedPost h3.post-title a,
+body .centered-bottom .post h1.post-title,
+body .centered-bottom .post h1.post-title a {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif !important;
+  font-size: 22.4px !important; font-weight: 700 !important; font-style: normal !important;
+  line-height: 28.672px !important; letter-spacing: normal !important;
+  color: #14161a !important; text-transform: none !important; text-decoration: none !important;
+}
+/* the theme's read-more fade and its trailing ellipsis, left behind when READ MORE
+   was hidden */
+body .centered-bottom .snippet-fade,
+body .centered-bottom .widget.FeaturedPost .snippet-fade,
+body .centered-bottom .post-snippet .snippet-fade { display: none !important; }
+</style>
