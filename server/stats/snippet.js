@@ -18,8 +18,16 @@ function measureSnippet({ endpoint } = {}) {
   return `${MARKER}<script>!function(){try{var c=document.querySelector('link[rel=canonical]'),u=(c&&c.href)||location.href,h='',k=/[?&]desk=1(&|$)/.test(location.search)?'&d=1':'';try{h=document.referrer?new URL(document.referrer).hostname:''}catch(e){}var q=${target}+'?v=1&h='+encodeURIComponent(location.hostname)+'&p='+encodeURIComponent(new URL(u).pathname)+'&r='+encodeURIComponent(h)+k;if(navigator.sendBeacon){navigator.sendBeacon(q)}else{(new Image).src=q}}catch(e){}}();</script>`;
 }
 
+// Blogger strips HTML comments from a published body while keeping the script, so the
+// marker comment alone cannot be the test: a body republished through Blogger's editor
+// came back carrying the beacon but no comment, and hasSnippet() then appended a second
+// one and the page counted twice. The snippet's own endpoint URL survives Blogger, so
+// either signal means the body is already instrumented.
+const ENDPOINT_RE = /\/api\/measure/;
+
 function hasSnippet(html) {
-  return String(html || '').includes(MARKER);
+  const s = String(html || '');
+  return s.includes(MARKER) || ENDPOINT_RE.test(s);
 }
 
-module.exports = { MARKER, measureSnippet, hasSnippet };
+module.exports = { MARKER, ENDPOINT_RE, measureSnippet, hasSnippet };
