@@ -1,0 +1,118 @@
+/* Setve Guides (setveguides.blogspot.com) - the blocks applied to the Indie theme on
+   16 December 2026. Each one is additive and removable on its own; the theme's own
+   markup was not edited. Order matters: masthead, list, flat, wordmark, layout. */
+
+<style id='bs-masthead'>
+.page { overflow-x: clip; }
+.centered-top-container,
+.centered-top-container.sticky,
+.centered-top-container.sticky.stuck {
+  background: transparent !important; border-bottom: 0 !important;
+  position: relative !important; isolation: isolate;
+}
+.centered-top-container::before {
+  content: ""; position: absolute; z-index: -1;
+  top: -100px; bottom: 0; left: -2000px; right: -2000px; background: #000;
+}
+.centered-top { position: relative !important; }
+.centered-top-container .blog-name {
+  margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: 0 !important;
+  overflow: visible !important; background: transparent !important;
+}
+.centered-top-container .blog-name nav,
+.centered-top-container .blog-name .tabs,
+.centered-top-container .blog-name .subscribe-section-container,
+.centered-top-container .blog-name p { display: none !important; }
+body .centered-top-container .blog-name h1,
+body .centered-top-container .blog-name h1 a {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif !important;
+  font-size: 28px !important; font-weight: 700 !important; font-style: normal !important;
+  line-height: 1 !important; letter-spacing: -.02em !important;
+  text-transform: none !important; color: #fff !important; text-decoration: none !important;
+  white-space: nowrap !important; margin: 0 !important; padding: 0 !important;
+  position: absolute !important; left: 50% !important; top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+}
+body .centered-top-container .blog-name h1::first-line { font-size: 28px !important; }
+.centered-top button, .centered-top .flat-icon-button, .centered-top svg,
+.centered-top .search-expand, .centered-top input[type=search] { color: #fff !important; fill: #fff !important; }
+.blog-posts .post-outer-container + .post-outer-container,
+.blog-posts article + article {
+  border-top: 1px solid #808080 !important;
+  padding-top: 2.75rem !important; margin-top: 2.75rem !important;
+}
+</style>
+
+<style id='bs-list'>
+/* bs-list: the same plain list the AI Pulse home page uses - no card panels, no
+   READ MORE, one visible rule between items. Indie renders feed items as cards. */
+.blog-posts .post-outer-container,
+.blog-posts .post-outer,
+.blog-posts .post,
+.blog-posts .post-body {
+  background: transparent !important; box-shadow: none !important;
+  border: 0 !important; border-radius: 0 !important;
+}
+.blog-posts .post-outer-container { padding: 0 !important; margin: 0 !important; }
+.blog-posts .post-outer-container + .post-outer-container,
+.blog-posts article + article {
+  border-top: 1px solid #808080 !important;
+  padding-top: 2.75rem !important; margin-top: 2.75rem !important;
+}
+.blog-posts .read-more, .blog-posts .jump-link, .blog-posts a.comment-link { display: none !important; }
+</style>
+
+<style id='bs-flat'>
+/* bs-flat: the featured item is a card panel with its own READ MORE. The AI Pulse
+   home page is plain text on the page background, so flatten this one to match. */
+.widget.FeaturedPost .post,
+.widget.FeaturedPost .post-body,
+.widget.FeaturedPost .post-outer,
+.widget.FeaturedPost .post-outer-container {
+  background: transparent !important; box-shadow: none !important;
+  border: 0 !important; border-radius: 0 !important;
+}
+.widget.FeaturedPost .read-more,
+.widget.FeaturedPost .jump-link,
+.widget.FeaturedPost a.comment-link { display: none !important; }
+.widget.FeaturedPost { padding: 0 !important; }
+</style>
+
+<style id='bs-wordmark'>
+/* bs-wordmark: the masthead reads setveguides - one word, lowercase, the same form
+   as blogsmith. The theme renders the blog title as plain text with no anchor, and
+   Blogger refuses a widget-level override of the title includable, so the text is
+   carried on the header element itself: the h1 keeps the blog name for search, a
+   zero-size box at the header's centre, and the wordmark is painted from it. */
+body .centered-top-container .blog-name h1 {
+  position: absolute !important; left: 50% !important; top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 0 !important; height: 0 !important; overflow: visible !important;
+  visibility: hidden !important; margin: 0 !important; padding: 0 !important;
+}
+body .centered-top-container .blog-name h1::after {
+  content: "setveguides";
+  position: absolute !important; left: 0 !important; top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  visibility: visible !important;
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif !important;
+  font-size: 28px !important; font-weight: 700 !important; font-style: normal !important;
+  line-height: 1 !important; letter-spacing: -.02em !important;
+  color: #fff !important; text-transform: none !important; white-space: nowrap !important;
+  display: block !important;
+}
+</style>
+
+<style id='bs-layout'>
+/* bs-layout: no header photo band, no sidebar column, no archive/labels furniture,
+   one centred reading column, and none of the Blogger attribution furniture. */
+.bg-photo, .bg-photo-overlay, .bg-photo-container { display: none !important; }
+.page_body { margin: 0 !important; padding: 0 !important; }
+.page_body .centered { max-width: 760px !important; margin: 0 auto !important; padding: 0 16px !important; display: block !important; }
+.centered-bottom { display: block !important; }
+.sidebar, .sidebar-container, .vertical-ad-container, #ads, .centered-bottom .sidebar,
+#Archive1, #Label1, .widget.Archive, .widget.Label { display: none !important; }
+.centered-bottom .main { width: 100% !important; max-width: 100% !important; float: none !important; }
+#footer, .footer, .widget.Attribution, #Attribution1, .widget.ReportAbuse, #ReportAbuse1,
+a[href*='blogger.com/report'], .report-abuse { display: none !important; }
+</style>
