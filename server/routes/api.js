@@ -43,6 +43,7 @@ const sc = require('../searchconsole/provider');
 const bing = require('../bing/provider');
 const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock } = require('../links/suggest');
 const hubs = require('../links/hubs');
+const laneLinks = require('../links/lane-links');
 const { findOrphans } = require('../links/orphans');
 const money = require('../monetize/kit');
 const { buildShareKit } = require('../distribution/sharekit');
@@ -619,6 +620,23 @@ async function runPublish(user, post, mode, scheduledAt) {
     title: post.title, html: post.html, metaDescription: post.metaDescription,
     focusKeyword: post.focusKeyword, siteUrl: blogUrlFor(user.id, post.blogId),
   });
+
+  // The lane's two halves have to link to each other or neither compounds: a news
+  // post owes the guide that explains its subject a link, and a guide owes the news
+  // posts that illustrate it one. Recorded on every publish, pass or warn, so the
+  // gap is visible in the publish record instead of living in someone's memory.
+  const laneLink = laneLinks.audit({
+    title: post.title,
+    labels: post.labels,
+    html: post.html,
+  });
+  analysis.checks.push({
+    id: 'lane-internal-link',
+    label: 'News-to-guide link',
+    status: laneLink.status === 'pass' ? 'pass' : 'warn',
+    detail: laneLink.detail,
+  });
+  analysis.laneLink = { status: laneLink.status, kind: laneLink.kind, guide: laneLink.guide ? laneLink.guide.url : null, detail: laneLink.detail };
 
   const { payload, canonicalUrl, measured: readerInstrumented } = composePostPayload({
     blogId: post.blogId,

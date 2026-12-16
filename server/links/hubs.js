@@ -48,6 +48,45 @@ const LANES = [
       },
     ],
   },
+  {
+    key: 'gaming',
+    label: 'Gaming',
+    pageTitle: 'Gaming hub',
+    laneName: 'gaming lane',
+    intro: '{blog} covers games as products and as software: what shipped, what it runs on, what it costs, '
+      + 'and the rules studios and platforms work inside. This page collects every gaming story on the blog, '
+      + 'grouped by theme with a one-line summary of each, and it is rebuilt automatically whenever a new gaming story publishes.',
+    sections: [
+      {
+        key: 'releases',
+        name: 'Releases, delays and updates',
+        labels: ['releases'],
+        terms: ['release', 'launch', 'delay', 'delayed', 'patch', 'update', 'season', 'dlc', 'expansion',
+          'early access', 'remaster', 'remake', 'sequel', 'beta', 'roadmap', 'shutdown', 'shut down'],
+      },
+      {
+        key: 'platforms',
+        name: 'Platforms, stores and money',
+        labels: ['platforms', 'business'],
+        terms: ['steam', 'epic', 'playstation', 'xbox', 'nintendo', 'switch', 'store', 'storefront', 'price',
+          'subscription', 'game pass', 'revenue', 'layoff', 'studio', 'acquisition', 'refund', 'microtransaction'],
+      },
+      {
+        key: 'hardware',
+        name: 'Hardware and performance',
+        labels: ['hardware'],
+        terms: ['gpu', 'cpu', 'console', 'handheld', 'steam deck', 'fps', 'frame', 'driver', 'chip', 'ram',
+          'ssd', 'performance', 'benchmark', 'upscal'],
+      },
+      {
+        key: 'policy',
+        name: 'Policy, ratings and safety',
+        labels: ['policy'],
+        terms: ['rating', 'esrb', 'pegi', 'ban', 'regulation', 'lawsuit', 'union', 'safety', 'moderation',
+          'copyright', 'dmca', 'age gate', 'loot box'],
+      },
+    ],
+  },
 ];
 
 const HUB_MARKER = '<!-- blogsmith:hub -->';
