@@ -1,6 +1,8 @@
-/* Setve Guides (setveguides.blogspot.com) - the blocks applied to the Indie theme on
-   16 December 2026. Each one is additive and removable on its own; the theme's own
-   markup was not edited. Order matters: masthead, list, flat, wordmark, layout. */
+/* Setve Guides (setveguides.blogspot.com) - the style blocks applied to the stock Indie
+   theme on 16 December 2026. Additive only: the theme's own markup gained one anchor
+   (a.bs-wordmark) inside the blog-name block. Order matters: masthead, list, flat,
+   wordmark, layout. Way back: re-apply Indie from the theme gallery, then paste these
+   blocks in this order and re-add the anchor. */
 
 <style id='bs-masthead'>
 .page { overflow-x: clip; }
@@ -75,31 +77,42 @@ body .centered-top-container .blog-name h1::first-line { font-size: 28px !import
 .widget.FeaturedPost .read-more,
 .widget.FeaturedPost .jump-link,
 .widget.FeaturedPost a.comment-link { display: none !important; }
-.widget.FeaturedPost { padding: 0 !important; }
+.widget.FeaturedPost { padding: 0 !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+/* one rule on the boundary between the featured item and the feed below it */
+body:not(.item-view) .blog-posts {
+  border-top: 1px solid #808080 !important;
+  margin-top: 2.75rem !important; padding-top: 2.75rem !important;
+}
+/* the AI Pulse list carries no thumbnails */
+.blog-posts .snippet-thumbnail, .blog-posts .post-thumbnail, .blog-posts .snippet-item .snippet-thumbnail {
+  display: none !important;
+}
 </style>
 
 <style id='bs-wordmark'>
 /* bs-wordmark: the masthead reads setveguides - one word, lowercase, the same form
-   as blogsmith. The theme renders the blog title as plain text with no anchor, and
-   Blogger refuses a widget-level override of the title includable, so the text is
-   carried on the header element itself: the h1 keeps the blog name for search, a
-   zero-size box at the header's centre, and the wordmark is painted from it. */
+   as blogsmith - and it is a link home. The theme renders the blog title as plain
+   text, and Blogger refuses a widget-level override of the title includable, so the
+   anchor lives in the template's blog-name block and the h1 keeps the blog name for
+   search, visually hidden. */
 body .centered-top-container .blog-name h1 {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  overflow: hidden !important; clip-path: inset(50%) !important;
+  margin: 0 !important; padding: 0 !important; visibility: hidden !important;
+}
+body .centered-top-container .blog-name { position: static !important; }
+body .centered-top-container a.bs-wordmark,
+body .centered-top-container a.bs-wordmark:link,
+body .centered-top-container a.bs-wordmark:visited,
+body .centered-top-container a.bs-wordmark:hover,
+body .centered-top-container a.bs-wordmark:active {
   position: absolute !important; left: 50% !important; top: 50% !important;
   transform: translate(-50%, -50%) !important;
-  width: 0 !important; height: 0 !important; overflow: visible !important;
-  visibility: hidden !important; margin: 0 !important; padding: 0 !important;
-}
-body .centered-top-container .blog-name h1::after {
-  content: "setveguides";
-  position: absolute !important; left: 0 !important; top: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  visibility: visible !important;
   font-family: Georgia, "Iowan Old Style", "Times New Roman", serif !important;
   font-size: 28px !important; font-weight: 700 !important; font-style: normal !important;
-  line-height: 1 !important; letter-spacing: -.02em !important;
-  color: #fff !important; text-transform: none !important; white-space: nowrap !important;
-  display: block !important;
+  font-variant: normal !important; line-height: 1 !important; letter-spacing: -.02em !important;
+  color: #fff !important; text-decoration: none !important; text-transform: none !important;
+  white-space: nowrap !important; display: block !important; margin: 0 !important; padding: 0 !important;
 }
 </style>
 
