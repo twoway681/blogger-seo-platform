@@ -1,0 +1,22 @@
+{
+  "_comment": "Guides that a lane's news posts link to. A guide gets a row the moment it publishes, with its live URL; subjects are the terms that decide which news posts owe it a link.",
+  "guides": [
+    {
+      "key": "stutter-60fps",
+      "lane": "gaming",
+      "title": "Why does my game stutter when the fps counter says 60?",
+      "url": "https://setveguides.blogspot.com/2026/12/why-does-my-game-stutter-when-fps.html",
+      "publishedAt": "2026-12-16T22:01:00+05:30",
+      "subjects": [
+        "stutter",
+        "frame time",
+        "frame rate",
+        "fps",
+        "shader compilation",
+        "shader",
+        "performance",
+        "micro stutter"
+      ]
+    }
+  ]
+}
