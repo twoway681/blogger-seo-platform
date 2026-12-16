@@ -32,3 +32,28 @@ day's row in `change-log.md`.
 6. **Release the browser lease as soon as a theme change is verified** - before the report,
    not after. Another desk has been blocked on the signed-in browser while a lease sat
    through a reporting step.
+
+## Blog pass on setveguides (and the same on AI Pulse where it applies)
+
+Decisions from the user, 16 December, so this is finished in one pass:
+
+- **Header on post pages.** Fixed: bs-layout collapsed the blog-name block, so the bar had
+  no height on item views. A 62px floor on the header row is in the theme (`bs-headerfix`),
+  verified on a live post at 360.
+- **Byline.** The publication name - "Setve Guides" on that blog, "AI Pulse" on the other.
+  Never the Blogger profile name, never an invented person: a named byline that is not a
+  real person is a lie about who wrote the piece. If the theme will not render a
+  publication name in the author slot, hide the byline rather than print a dash.
+- **H1.** Change the post-title includable so the post title is the h1 and the empty h1 is
+  gone. CSS cannot promote a heading, so this is theme markup.
+- **Pages.** Write and publish About, Contact and Privacy on both blogs. About: who
+  publishes, what the blog covers, and how pieces are made - every figure quoted from a
+  named source, a claim gate that blocks anything unsourced, and each piece saying whether
+  something was tested here or comes from documentation. Contact: u5xgy0@mail.instinct.com
+  plus one line on what to send. Privacy: short and honest - Blogger's and Google's
+  measurement, no accounts, nothing sold, how to ask for removal. No template legal
+  promises we cannot keep.
+- **Pages nav.** Home appears once, each blog's hub is in the nav.
+- **Excerpt pulling the image caption.** Two halves: suppress the caption in the theme's
+  snippet, and the desks put the image after the first paragraph, not before it. The post
+  is what is wrong, not only the snippet.
