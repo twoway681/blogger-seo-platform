@@ -67,3 +67,18 @@ Decisions from the user, 16 December, so this is finished in one pass:
    posts are permanently unmeasurable without a hand patch (a one-off backfill is approved).
    The fix is in the publish path, not in a desk's memory: no publish ships without the
    beacon. Same class as the image-source check - the app enforces it.
+
+8. **Host post images ourselves.** We can store images but nothing does: `server/images/storage.js`
+   writes to Blob with a content-hashed key and `POST /api/images` uses it for editor uploads,
+   while the publish path only optimises the hotlink because Blogger's API has no upload
+   endpoint. All twelve AI Pulse heroes therefore point at newsroom CDNs, so a newsroom
+   reorganising its library leaves a broken hero and a caption citing a page that no longer
+   serves the image. The missing piece is one function: fetch the remote URL, run it through
+   the existing compression, `storage.put`, use our URL. Same job as the image-source check -
+   do them together rather than twice.
+
+9. **Reconcilable edits (update-in-place).** Twelve posts carry revisions newer than their
+   publish records and the ledger has no row for them. When update-in-place lands, an edit
+   that did not go through the app must be reconcilable: either detected and recorded as an
+   unattributed revision, or surfaced plainly as "this page changed outside the app". A
+   ledger that silently disagrees with the live page is worse than no ledger.
