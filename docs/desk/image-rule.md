@@ -7,6 +7,11 @@ live and the reader caught it. What follows is the rule, and the check that asks
 
 ## The rule
 
+0. **The first block of a piece is a paragraph, not an image.** The image goes after the
+   opening paragraph. Two reasons: the homepage excerpt takes the post's opening block, so an
+   image-first piece publishes a caption fragment as its summary, which reads as a broken
+   blog; and a reader arriving from search should get the sentence that says what the story
+   is before the picture.
 1. **A post or an evergreen page with no image of its subject does not pass the desk.**
    Not "should have" - does not pass.
 2. **Use the publisher's own media, in this order:**
@@ -29,6 +34,7 @@ live and the reader caught it. What follows is the rule, and the check that asks
 
 Before a piece is called ready, answer these three, in writing, in the handover row:
 
+- Is the first block a paragraph, with the image after it?
 - What is in the image, and is that the subject of the piece?
 - Whose image is it, and which page did it come from?
 - Does the caption name the source, and does the alt text describe the picture?

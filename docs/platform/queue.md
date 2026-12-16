@@ -54,9 +54,12 @@ Decisions from the user, 16 December, so this is finished in one pass:
   measurement, no accounts, nothing sold, how to ask for removal. No template legal
   promises we cannot keep.
 - **Pages nav.** Home appears once, each blog's hub is in the nav.
-- **Excerpt pulling the image caption.** Two halves: suppress the caption in the theme's
-  snippet, and the desks put the image after the first paragraph, not before it. The post
-  is what is wrong, not only the snippet.
+- **Excerpt pulling the image caption.** Corrected 16 December: the post is not what is
+  wrong. Two of the three posts open with a lede paragraph and the excerpt still picks the
+  image, so the theme's snippet is choosing the post's first image instead of its first
+  paragraph. The fix is in the theme's snippet - suppress the caption there and make it use
+  the opening text - and that is the whole fix. The text-first rule still stands as house
+  style (image after the opening paragraph), but it is not the cause.
 
 7. **The reader beacon must ship with every publish.** Three posts went live on Setve Guides
    tonight with no measurement snippet in the body, while `/api/measure` answers correctly -
