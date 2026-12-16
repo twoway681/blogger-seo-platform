@@ -35,15 +35,29 @@ node scripts/desk/capture.cjs --instrument-from 2026-12-17      # the blocking c
 - **Blogger's own counter: 37 views all time, 37 today, 0 yesterday.** Per-post counters add
   to 8 (3 / 2 / 3). Recorded, never compared.
 
-## The one thing the next person must do
+## The backfill: approved, running from the platform side
 
-**Get the beacon onto the three live posts, or accept reader-days as a hole for 16 December.**
-`node scripts/instrument-posts.mjs --apply` patches every live post through the Blogger API
-and skips any that already carry the beacon; it is a write to the live blog and needs the
-owner's go-ahead, which has been reported up. The deployed app answers 204 on
-`https://blogsmith-app.vercel.app/api/measure` (an unknown `/api` path answers 200 with the
-app shell), so the counter's route exists; what did not happen is the publish path putting
-the snippet in the body.
+**The beacon on the three live posts.** `node scripts/instrument-posts.mjs --apply --blog
+https://setveguides.blogspot.com` patches every live post through the Blogger API and skips
+any that already carry the beacon. The owner approved it on 16 December; it is a write to the
+live blog, so it is not run from this desk - the platform agent runs it with the app's own
+refresh token, which already carries the blogger scope. When it has run, re-run the capture:
+the three posts should flip to `present` and reader-days stops being `not instrumented`.
+
+**Why the beacon was missing, and what to check before assuming a code bug.** The publish
+path adds the snippet only when `config.measure.enabled` is true (`server/seo/compose.js:108`
+passes `measureEndpoint` only then), while the `/api/measure` route is mounted
+unconditionally (`server/index.js:52`). So a 204 from `/api/measure` proves the route exists
+and proves nothing about measurement being on. The likeliest cause is `MEASURE=off` on the
+deployment, or a build older than the snippet. Check the deployment's `MEASURE` value first:
+if it is off, every post since launch is uninstrumented and the fix is a config change, not
+code.
+
+**Running the script needs `node_modules`.** A fresh clone has none, so the script dies on
+`require('dotenv')` before it reaches its own error message and prints a stack trace instead
+of "no Google token". Run `npm install dotenv --no-save` (or a full `npm install`) first. If
+the script is ever changed, make that failure loud: a script that fails without saying why
+costs the next person a run.
 
 From 17 December the capture exits 1 if a new post has no beacon, so this cannot go quiet
 again.

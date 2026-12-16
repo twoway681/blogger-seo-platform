@@ -131,11 +131,12 @@ The change that follows from (1) is in the change log, `docs/desk/plan-setve.md`
 
 ## 6. Owed, and by whom
 
-- **The reader beacon on the three live posts.** `node scripts/instrument-posts.mjs --apply`
-  patches every live post through the Blogger API and skips any that already carry the
-  beacon. It is a write to the live blog, so it needs the owner's go-ahead; the analyst
-  cannot run it and has reported it. Until it runs, reader-days for 16 December is a hole
-  that no later capture can fill.
+- **The reader beacon on the three live posts.** `node scripts/instrument-posts.mjs --apply
+  --blog https://setveguides.blogspot.com` patches every live post through the Blogger API
+  and skips any that already carry the beacon. The owner approved it on 16 December and the
+  platform agent runs it, because the credential is the app's refresh token and not something
+  this desk holds. Until it has run, reader-days for 16 December is a hole no later capture
+  can fill; after it, the next capture should show `present` for all three.
 - **A first Search Console performance read.** Not before Google finalises a day for this
   property; the next evening capture re-reads it and the row changes from `no data yet` to a
   number or a `measured zero`.
