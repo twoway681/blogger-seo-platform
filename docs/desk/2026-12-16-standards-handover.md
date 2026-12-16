@@ -39,6 +39,19 @@ Two rules went in late on 16 December on the main agent's ruling, and both block
 - `claim-2` - a section that instructs the reader (an ordered list, or a "What to try"
   heading) without one line saying whether we tried it or it comes from documentation.
 
+## Image use: the owner's call
+
+Publisher art is the default, credited and linked. The credit is not legal protection, it is
+what makes the use read as normal editorial practice rather than a rip. Two hard limits:
+never crop out a publisher's mark or watermark, and never pass someone else's screenshot off
+as our own capture (the checker blocks the second, `img-8`, and flags any mention of a crop,
+`img-9`). If anyone asks for an image to come down, it comes down the same day and our own
+card replaces it.
+
+A permission-and-asset-terms gate was drafted on the night of 16 December and the owner
+overruled it directly. Do not reintroduce it. The register records the decision in section
+2.1 so the next person does not spend another evening on it.
+
 ## What is blocked, and who fixes it
 
 `docs/desk/standards.md` §6. Three live pieces fail the new image rule and are the editor's

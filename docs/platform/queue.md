@@ -82,3 +82,7 @@ Decisions from the user, 16 December, so this is finished in one pass:
    that did not go through the app must be reconcilable: either detected and recorded as an
    unattributed revision, or surfaced plainly as "this page changed outside the app". A
    ledger that silently disagrees with the live page is worse than no ledger.
+   One more rule from the same register, for the publish path when it generates captions:
+   a caption that claims a screenshot as ours while the file is hosted on someone else's
+   CDN is a blocking finding in the desk's checker, and the app should refuse that
+   combination too if it ever writes the caption itself.

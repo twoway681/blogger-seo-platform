@@ -47,6 +47,22 @@ the subject, the piece does not pass.**
 The rule is blocking, not a note. It is checked before the piece is read, and a piece that
 fails it goes back to the writer without further comment.
 
+### 2.1 What we may use, and what the credit is for
+
+The owner's decision, 16 December 2026, recorded here so nobody re-litigates it or quietly
+reintroduces a permission gate:
+
+- **Publisher art is the default**, credited and linked to the source. The credit is not
+  legal protection. It is what makes the use read as normal editorial practice rather than
+  a rip, and it is also the thing a reader checks.
+- **Two hard limits.** Never crop out a publisher's mark or watermark. Never pass someone
+  else's screenshot off as our own capture.
+- **If anyone asks for an image to come down, it comes down the same day** and our own card
+  replaces it. That is the whole policy.
+
+So the sourcing order below is about finding a real image of the subject and crediting it
+properly. It is not a licensing exercise, and no piece waits on asset terms research.
+
 What counts as "of the subject":
 
 - **A game piece**: the game. Key art, an official screenshot, a store page image, a
@@ -78,8 +94,9 @@ Where to source it, in this order:
 5. Our own screenshot, taken from a copy we are entitled to run, with the date it was
    taken in the credit.
 
-Licence and credit: name the rights holder and the licence in the caption, and link to the
-page the image came from. "Image: Nintendo, press kit, via the Nintendo store listing
+Credit: name the rights holder in the caption, say what the image is, and link to the page
+it came from. A Wikimedia file also names the photographer and the licence, with the file
+page linked. Our own capture says so and carries the date it was taken. "Image: Nintendo, press kit, via the Nintendo store listing
 (link)" is enough. A Wikimedia file is acceptable only when it is genuinely of the subject
 (the studio's logo, the actual card, the actual console), and then the caption carries the
 photographer, the licence and the file page link.
@@ -108,6 +125,8 @@ HD 5570 from Oblivion Remastered.
 | `img-5` | the picture does not show what `image_subject` says |
 | `img-6` | no `image_subject` line in the draft note (flag: nobody wrote down what the picture shows) |
 | `img-7` | `subject` and `image_subject` share no word: the picture is not of this piece |
+| `img-8` | the caption claims our own capture ("our screenshot", "we captured") but the file is hosted somewhere other than our own blog or CDN |
+| `img-9` | flag: the caption or alt mentions a crop, so check no publisher mark or watermark was cut |
 | `shape-1` | title not 30 to 60 characters |
 | `shape-2` | an H1 in the body (H2s only) |
 | `shape-3` | fewer than two H2s |
@@ -158,41 +177,45 @@ byline renders as a bare "- December 16, 2026", no author exists anywhere on the
 carries a picture of a frame-time graph. A page about a Nintendo game carries Nintendo art.
 Two different pieces do not carry the same class of stock photo.
 
-**4.6 Every share of the piece has a picture.** `og:image` present and showing the subject,
+**4.6 The credit is honest about who took it.** A publisher screenshot is credited to the
+publisher, never captioned as ours. Our own capture says so and carries the date. Nothing is
+cropped in a way that removes a publisher's mark or watermark.
+
+**4.7 Every share of the piece has a picture.** `og:image` present and showing the subject,
 not the blog default. The Metroid page has no `og:image` at all, so every share of it is a
 bare link.
 
-**4.7 Quotes look like quotes.** Store-page text is set as a quote or paraphrased in our
+**4.8 Quotes look like quotes.** Store-page text is set as a quote or paraphrased in our
 own sentence, not as blue link text mid-sentence. The Metroid page renders 28 straight
 quotes, most of them link text, which reads as a link dump.
 
-**4.8 The numbers carry their conditions.** A frame rate carries the resolution, the
+**4.9 The numbers carry their conditions.** A frame rate carries the resolution, the
 settings and the hardware; a price carries the region and the currency; a date carries the
 timezone if it has a time. "23 to 35 percent faster" in a lede is fine only because the
 body states the rig; a lede figure with no rig anywhere is a block.
 
-**4.9 Instructions say where they come from. Blocking (`claim-2`).** A guide that says "cap
+**4.10 Instructions say where they come from. Blocking (`claim-2`).** A guide that says "cap
 the frame rate just under what the game averages" says whether we tried it or whether it is
 the vendor's documentation. "We tested" requires the hardware named in the same piece. The
 rule bites on any section with an ordered list or a "What to try" heading: one line in that
 section, either the rig and the fact that we ran it, or "not tested here; this follows
 Valve's and NVIDIA's documentation".
 
-**4.10 A generalisation is a figure. Blocking (`claim-1`).** "Most PCs", "most players",
+**4.11 A generalisation is a figure. Blocking (`claim-1`).** "Most PCs", "most players",
 "all setups" is a number nobody printed, and it is the same fault as a computed ratio.
 Scope it to what was tested ("on the two machines Digital Foundry used") or cite the
 source that measured the population. The ruling came from the main agent on 16 December
 2026: a piece that instructs without saying whether we tried it is a claim, and a
 population generalised from two machines is a claim.
 
-**4.11 One story, one place.** The hub lists each story once. On 16 December it listed all
+**4.12 One story, one place.** The hub lists each story once. On 16 December it listed all
 three stories twice, under "Latest" and again under "All stories by date", on a blog with
 three stories.
 
-**4.12 The nav is not broken.** The Pages menu listed "Home" three times. Check the nav
+**4.13 The nav is not broken.** The Pages menu listed "Home" three times. Check the nav
 renders once, with the pages that exist.
 
-**4.13 Sources carry dates.** Outlet, headline and date, per source, not just the link.
+**4.14 Sources carry dates.** Outlet, headline and date, per source, not just the link.
 
 ## 5. The block log
 

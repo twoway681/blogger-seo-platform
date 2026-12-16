@@ -36,6 +36,9 @@ const POPULATION_RE = /\b(most (?:pcs|players|games|people|users|systems|machine
 // comes from: we tested it, or it is the vendor's documentation.
 const INSTRUCTION_HEAD_RE = /\b(what to try|how to (?:fix|set|tune)|the fix|steps|walkthrough|set ?up|tune|settings)\b/i;
 const PROVENANCE_RE = /\b(we (?:tested|ran|measured|tried|have not tested|did not test|haven't tested)|our (?:test|testing|rig|machine|hardware|setup)|not (?:been )?tested|according to|documentation|docs\b|support page|knowledge base|manual|readme|release notes|(?:vendor|manufacturer|publisher|studio)'?s? (?:guidance|documentation|page|instructions)|per (?:valve|nvidia|amd|microsoft|sony|nintendo|the documentation))\b/i;
+const OURS_RE = /\b(our (?:screenshot|capture|photo|image|own screenshot)|we (?:captured|took|shot)|screenshot: ours)\b/i;
+const OURS_HOST_RE = /(?:^|\.)(?:googleusercontent\.com|blogspot\.com|vercel-storage\.com|blob\.vercel-storage\.com)$/i;
+const CROP_RE = /\b(crop|cropped|cropping)\b/i;
 const CAPTION_CLAIM_RE = /\b(because|which means|is limited by|is the limit|means that|causes|proves|the reason)\b/i;
 
 function parseFrontmatter(text) {
@@ -117,6 +120,16 @@ function captions(html) {
   return out;
 }
 
+function shortParas(html) {
+  const out = [];
+  for (const m of String(html).matchAll(/<(p|figcaption)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    if (/<img\b/i.test(m[2])) continue;
+    const t = textOf(m[2]);
+    if (t && t.split(/\s+/).length <= 55) out.push(t);
+  }
+  return out;
+}
+
 function words(s) { return (String(s).match(/\S+/g) || []).length; }
 
 // Split a body into H2 sections: heading text plus the html and text under it.
@@ -183,10 +196,29 @@ function checkDraft(draftPath) {
     }
   }
   const caps = captions(html);
-  const credited = caps.find((c) => CREDIT_RE.test(c) && /<a\b|https?:\/\//i.test(html) && LICENCE_RE.test(c));
+  const nearImage = shortParas(html);
+  const credited = nearImage.find((c) => (CREDIT_RE.test(c) && LICENCE_RE.test(c) && /<a\b|https?:\/\//i.test(html))
+    || (OURS_RE.test(c) && /\b20\d\d\b/.test(c)));
   if (content.length && !credited) {
     add('img-3', BLOCK, 'the image caption carries no credit with a licence and a link',
       caps.length ? `caption reads: "${caps[0].slice(0, 140)}"` : 'no caption paragraph found next to the image');
+  }
+  // The two hard limits: our own capture is ours, and no crop takes a publisher's mark out.
+  for (const c of nearImage) {
+    if (OURS_RE.test(c)) {
+      const notOurs = content.filter((i) => {
+        try { return !OURS_HOST_RE.test(new URL(i.src).hostname); } catch (e) { return true; }
+      });
+      if (notOurs.length) {
+        add('img-8', BLOCK, 'the caption calls this our capture but the file is not ours',
+          `caption: "${c.slice(0, 120)}" | file: ${notOurs[0].src.slice(0, 90)}`);
+      }
+    }
+  }
+  for (const c of nearImage) {
+    if (CROP_RE.test(c) || content.some((i) => CROP_RE.test(i.alt))) {
+      add('img-9', FLAG, 'a crop is mentioned: check no publisher mark or watermark was cut out', `"${c.slice(0, 120)}"`);
+    }
   }
   for (const c of caps) {
     if (CAPTION_CLAIM_RE.test(c)) {
