@@ -412,6 +412,7 @@ function renderMarkdown(model) {
   L.push('- Blogger counts pageviews of all kinds; Search Console counts Google Search impressions and clicks after its own filtering; GA4 counts JavaScript sessions. They will never match, and this report never adds them together.');
   L.push('- Search Console performance data lags two to three days and a newly created property can take up to a week to report at all, so a seven-day-old blog is at the edge of having any search data.');
   L.push('- Blogger\'s pageview counter is not documented as filtering robots or the author\'s own visits, so treat it as an upper bound.');
+  L.push('- No post carries its own search description. Blogger does not store the description the editor sends, and it does not generate one from the content: the 16 December post, published after the blog description was set, carries no `<meta name="description">` at all, and its `og:description` renders the blog description in full. So the description on every post in this report is the blog description, and that is the string a share card shows.');
   L.push('- Sample size is one week, one blog, no control group. A first week cannot separate Blogsmith\'s effect from the blog simply being new.');
   L.push('- Sources used in this build:');
   for (const s of model.meta.sources) {
