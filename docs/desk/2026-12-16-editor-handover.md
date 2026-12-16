@@ -23,55 +23,35 @@ do not quote a local analyzer number as the publish score.
 time or shader compilation gets a pass from the lane link check instead of "no gaming guide
 is registered yet".
 
-## What is drafted and blocked
+## What published second
 
-A second post is written, sourced and saved as a draft, and **not published on purpose**:
+| Post | URL | Lane labels | Published |
+|---|---|---|---|
+| News: "The Oblivion Remastered performance fix is a community mod" | https://setveguides.blogspot.com/2026/12/the-oblivion-remastered-performance-fix.html | Gaming, Hardware | 16 Dec 2026, 22:13 IST |
 
-- Title: "The Oblivion Remastered performance fix is a community mod"
-- Sources: Digital Foundry (15 Dec 2026), the mod's Nexus Mods page, its GitHub releases.
-- It already carries the in-body link to the live guide.
+It went out with the claim gate clear: sources entered in the editor (Digital Foundry and
+the mod's Nexus page carried text), 13 figures matched against their passages, zero
+blocks, zero flags. Its own publish check records `News-to-guide link: pass - Links to the
+guide "Why does my game stutter when the fps counter says 60?"`, which is also the proof
+that the deployed app reads `data/lane-guides.json` with one guide in it.
 
-It is blocked by the claim gate on one figure (Digital Foundry's own "+35%"), and the gate
-cannot see the passage that proves the figure is quoted because **the editor's Sources
-modal does not persist pasted passage text**. Four sources were entered and saved; the
-panel stayed at "Sources (0)" and the publish check ran with links only. The defect is
-with the app owner.
+The guide now carries the return link. It was added in the Blogger editor (Compose view,
+caret at the end of the "usually work landing inside one frame" paragraph, the sentence
+pasted, then the phrase linked through the editor's own link dialog) and verified on the
+live page: the news URL is in the body, and the BreadcrumbList JSON-LD and the hub line
+both survived the edit. Nothing else in the post changed.
 
-Do not publish this draft with a "publish anyway" reason. The desk rule is that the gate
-passes before a post goes out, and an override recorded on a broken input teaches the
-desk that the gate is negotiable. Wait for the fix, then publish it normally: with the
-source text in place the same post passes with zero blocks and zero flags (verified by
-running the repo's own `checkClaims` against the exact Digital Foundry passage).
+The stray Blogger draft that the app's "Save draft" button created has been discarded, so
+the blog holds two published posts and no drafts.
 
-## Driving the editor (what actually works)
+## The Sources modal, and why it cost a session
 
-- **New post** on the dashboard creates a draft immediately. An abandoned "New post" leaves
-  an empty `(untitled)` draft behind, and an empty draft is one careless click away from a
-  blank post on a live blog. Delete them (the row's Delete button; the native confirm is
-  dismissed by default, so override `window.confirm` first).
-- The post body is a TipTap/ProseMirror editor. A plain text fill into it lands as literal
-  markup, so the HTML has to be inserted as HTML: focus the ProseMirror element, select all,
-  delete, and insert the body with `document.execCommand('insertHTML', false, html)`.
-  Inserting a paste event with only `text/html` on the clipboard also works and leaves no
-  empty blocks; minify the body first (`><` between tags) or ProseMirror creates an empty
-  heading for every whitespace gap.
-- Insert into a **fresh** draft. If the document's first block is already a heading, the
-  pasted first paragraph inherits that heading.
-- The editor has no table node. A table in the body arrives as text mush; use a list.
-- `<figure>` and `<figcaption>` are not in the schema: the image survives, the caption
-  becomes a paragraph. That is fine for the credit line, which has to sit after the lede.
-- Clicking **Publish now** raises a native confirm dialog and the browser dismisses native
-  dialogs by default, so the publish silently does nothing. Override `window.confirm` to
-  return true in the page before clicking, or the click is a no-op.
-- The editor **autosaves** the local draft about a second after you stop typing, so the
-  body and fields survive closing the tab. **Save draft** is not a save: it publishes the
-  post to Blogger as a draft (`isDraft`), which puts a real draft post in the account and a
-  `status: draft` row in the ledger. Do not press it to keep your work.
-- The Sources modal saves through the draft record (`PUT /api/posts/:id`), so the draft has
-  to exist before the gate can read the passages.
-- Labels: `Gaming` puts a post in the gaming lane, `Guide` marks the evergreen half, and
-  `Hardware` lands it in the hub's "Hardware and performance" section. Both posts above use
-  Gaming + Hardware; the guide adds Guide.
+The editor read the saved sources with `JSON.parse` on a value the API already returns as
+an array, which threw, so the counter and the modal always showed nothing; at publish the
+client then sent an empty array, which the publish route read as "clear the sources", so
+the gate ran with links only. The app owner fixed both halves on 16 December. If the panel
+ever shows `Sources (0)` again after you have saved sources, do not publish: that is this
+bug back, and the fix is in the app, never in a "publish anyway" note.
 
 ## The ledger row for the guide is missing
 
@@ -85,17 +65,12 @@ the row exists, the weekly report cannot count this post as a live publish.
 
 ## Still owed
 
-1. Clear the stray Blogger draft that the news post left behind (title "The Oblivion
-   Remastered performance fix is a community mod", status `draft` in the ledger) before or
-   when the real one publishes, so the account does not hold two copies.
-2. When the news post publishes, add the guide link to it (it is already in the draft body,
-   so this happens by itself) and add the news link to the guide. The guide currently ends
-   that section with a plain sentence instead of a link, because the news post did not exist
-   when it went out. One edit in the Blogger editor, HTML view, keeps everything else intact.
-3. The guide's own lane check recorded a warning for the same reason; the edit above clears
-   it on the next publish, and the warning stays on the original ledger row as history.
-4. Bing is not connected on this blog (no `BING_API_KEY`), so a publish only gets the Search
-   Console sitemap hint. Left alone deliberately.
+1. The ledger rows (below). Both posts are live and scored on their draft records, and
+   neither has a `publishes` row.
+2. Bing is not connected on this blog (no `BING_API_KEY`), so a publish only gets the
+   Search Console sitemap hint. Left alone deliberately - no key, no integration, and it is
+   not the editor's problem to invent a route.
+3. The morning trend scan (`docs/desk/trend-scan.md`) is now the first step of the day.
 
 ## Method notes
 
