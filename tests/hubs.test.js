@@ -136,7 +136,11 @@ test('the hub page links every post, names its sections, and carries an ItemList
   for (const post of lanePosts) assert.ok(html.includes(`href="${post.url}"`), `missing ${post.url}`);
   assert.ok(!html.includes('nipah'), 'a Health story is never on the AI hub');
   assert.ok(html.includes('<h2>Safety, security and policy</h2>'));
-  assert.ok(html.includes('<h2>All stories by date</h2>'));
+  assert.ok(!html.includes('All stories by date'), 'no second chronological list: every story appears once');
+  for (const post of lanePosts) {
+    const occurrences = html.split(`href="${post.url}"`).length - 1;
+    assert.equal(occurrences, 1, `${post.url} is listed ${occurrences} times on the hub`);
+  }
   assert.ok(html.includes('Updated Dec 14, 2026'));
   assert.ok(html.includes('/p/all-posts.html'), 'links the full archive');
   const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);

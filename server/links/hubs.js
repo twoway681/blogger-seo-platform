@@ -319,18 +319,10 @@ function buildHubHtml({ lane, posts, blogUrl = '', blogName = '', updatedAt = ne
       parts.push(`<h2>${escapeHtml(group.name)}</h2>`);
       parts.push(`<ul style="padding-left:18px;margin:0 0 22px">${group.posts.map(summaryItem).join('')}</ul>`);
     }
-    // Chronological view of the whole lane: every post, always, whatever the grouping did.
-    parts.push('<h2>All stories by date</h2>');
-    parts.push(`<p style="color:#4b5563;font-size:15px;margin:0 0 10px">Newest first, ${count} ${count === 1 ? 'story' : 'stories'}.</p>`);
-    let currentMonth = null;
-    for (const post of list) {
-      const month = monthLabel(post.published);
-      if (month !== currentMonth) {
-        parts.push(`<h3>${escapeHtml(month)}</h3>`);
-        currentMonth = month;
-      }
-      parts.push(`<ul style="padding-left:18px;margin:0 0 14px">${compactItem(post)}</ul>`);
-    }
+    // The sections above already list every post exactly once: groupPosts puts the newest
+    // few under "Latest", the rest under the section each one matches, and anything that
+    // matches nothing under "More in the lane". A second chronological list printed the
+    // whole lane again, so every story appeared twice on the hub.
   }
   const updated = formatDate(updatedAt);
   const archive = blogUrl ? ` <a href="${escapeHtml(`${String(blogUrl).replace(/\/$/, '')}/p/all-posts.html`)}">Every post on the blog</a>.` : '';
