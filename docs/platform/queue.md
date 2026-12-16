@@ -57,3 +57,10 @@ Decisions from the user, 16 December, so this is finished in one pass:
 - **Excerpt pulling the image caption.** Two halves: suppress the caption in the theme's
   snippet, and the desks put the image after the first paragraph, not before it. The post
   is what is wrong, not only the snippet.
+
+7. **The reader beacon must ship with every publish.** Three posts went live on Setve Guides
+   tonight with no measurement snippet in the body, while `/api/measure` answers correctly -
+   so the route exists and the publisher simply is not inserting it. Reader-days for those
+   posts are permanently unmeasurable without a hand patch (a one-off backfill is approved).
+   The fix is in the publish path, not in a desk's memory: no publish ships without the
+   beacon. Same class as the image-source check - the app enforces it.
