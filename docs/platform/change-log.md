@@ -402,3 +402,20 @@ count starts at 2026-12-17T15:30Z; anything before it is instrumentation testing
 
 **Verified.** Suite 376/376, including a case that splits two blogs on the same day and counts a
 browser twice as one reader on one blog and not at all as a bot on the other.
+
+## 2026-12-17 - correction: the early reader events were ours, not lost
+
+The row above says the beacon only started pointing at this app at 19:00 today. That is wrong.
+The store holds events from 15 December: 47 views over three days, and the beacon snippet has
+pointed at this app since the Contempo theme snapshots of 16 December.
+
+What is true is worse for the number and better for the plumbing. Every one of the 47 views came
+from a US address, which is where the cloud browser runs, and the volumes sit exactly where our
+own publish checks and page loads sit. A desk hit is only counted when a page is opened with
+`?desk=1` (server/stats/collector.js), and nothing has ever done that, so every load the desk has
+made of its own posts has been counted as a reader. `deskHits: 0` is not evidence of a clean
+count; it is evidence the flag was never used.
+
+So the counter is measuring us. Going forward the desk opens a post it is checking with
+`?desk=1`, and a reader count is only quoted from a day where the desk's own visits are visible
+in `deskHits` rather than missing from it.
