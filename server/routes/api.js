@@ -771,6 +771,17 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     // This draft is already on the blog. Publishing it again has to mean updating that
     // post: inserting would put a second copy of the piece live, which is exactly how one
     // morning produced two. The URL stays, and the result says which path ran.
+    // The publish date stays too: a write that omits it makes Blogger stamp the post with
+    // the time of the write, and a live page that re-dates on every touch tells Google it is
+    // new every time. Read what the post carries and send it back.
+    if (provider.isGoogle() && !payload.published) {
+      try {
+        const live = await provider.getPost(user, post.blogId, post.bloggerPostId, saveTokens(user.id));
+        if (live && live.published) payload.published = new Date(live.published).toISOString();
+      } catch (err) {
+        console.warn(`[publish] could not read the live publish date before re-publishing: ${err.message}`);
+      }
+    }
     result = await provider.updatePost(user, post.blogId, post.bloggerPostId, payload, saveTokens(user.id));
     result = { ...(result || {}), id: post.bloggerPostId, url: post.publishedUrl, updatedInPlace: true };
   } else {
@@ -1271,6 +1282,20 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     title, html: bodyForBlogger, metaDescription,
     focusKeyword: post.focusKeyword, siteUrl: blogUrlFor(req.user.id, post.blogId),
   });
+  // The publish date the post actually carries on the blog. Blogger resets `published` to
+  // the moment of the write when the field is absent, so every update reads the live value
+  // first and sends it back: the date on the page is the one it was published with, not the
+  // one this update happens to run at.
+  let livePublishedAt = post.publishedAt || null;
+  if (provider.isGoogle()) {
+    try {
+      const live = await provider.getPost(req.user, post.blogId, post.bloggerPostId, saveTokens(req.user.id));
+      if (live && live.published) livePublishedAt = live.published;
+    } catch (err) {
+      console.warn(`[update] could not read the live publish date, falling back to the stored one: ${err.message}`);
+    }
+  }
+
   const { payload, measured: readerInstrumented } = composePostPayload({
     blogId: post.blogId,
     blogUrl: blogUrlFor(req.user.id, post.blogId),
@@ -1280,7 +1305,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     labels,
     authorName: req.user.name,
     canonicalUrl: post.publishedUrl,
-    publishedIso: publishedAt || post.publishedAt || undefined,
+    publishedIso: publishedAt || livePublishedAt || undefined,
     measureEndpoint: config.measure.enabled ? config.measure.endpoint : null,
   });
   if (publishedAtChanged) payload.published = new Date(publishedAt).toISOString();
@@ -1306,8 +1331,30 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   }
 
   let verification = null;
+  let publishedAtCheck = null;
   if (!dryRun) {
     await provider.updatePost(req.user, post.blogId, post.bloggerPostId, payload, saveTokens(req.user.id));
+    // The assertion, the same shape as the body check: read the post back and prove the
+    // publish date is still the one it had. A date that moved is put back, and the response
+    // says so rather than leaving the page looking freshly published.
+    if (provider.isGoogle() && livePublishedAt) {
+      try {
+        const after = await provider.getPost(req.user, post.blogId, post.bloggerPostId, saveTokens(req.user.id));
+        const nowPublished = after && after.published ? after.published : null;
+        const moved = Boolean(nowPublished) && Date.parse(nowPublished) !== Date.parse(livePublishedAt);
+        publishedAtCheck = { before: livePublishedAt, after: nowPublished, moved, restored: false };
+        if (moved && !publishedAtChanged) {
+          await provider.updatePost(req.user, post.blogId, post.bloggerPostId, { published: new Date(livePublishedAt).toISOString() }, saveTokens(req.user.id));
+          const again = await provider.getPost(req.user, post.blogId, post.bloggerPostId, saveTokens(req.user.id));
+          publishedAtCheck.restored = Boolean(again && again.published && Date.parse(again.published) === Date.parse(livePublishedAt));
+          publishedAtCheck.after = (again && again.published) || nowPublished;
+          console.warn(`[update] the publish date moved on the write and was put back: ${livePublishedAt} -> ${nowPublished}`);
+        }
+      } catch (err) {
+        console.warn(`[update] could not confirm the publish date after the update: ${err.message}`);
+        publishedAtCheck = { before: livePublishedAt, after: null, moved: null, error: err.message };
+      }
+    }
     verification = await verifyRendered(post.publishedUrl, { title, focusKeyword: post.focusKeyword });
     if (!verification.ok) {
       const failed = (verification.checks || []).filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`).join('; ');
@@ -1371,6 +1418,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     urlChanged: false,
     revision,
     verification,
+    publishedAtCheck,
     seo: analysis,
     claims,
     gateWarnings: failures,

@@ -63,4 +63,11 @@ async function updatePost(user, blogId, postId, payload, saveTokens) {
   return google.withFreshToken(user, saveTokens, (t) => google.updatePost(t, blogId, postId, payload));
 }
 
-module.exports = { isGoogle, authUrl, exchangeCode, userinfo, listBlogs, listPosts, insertPost, publishPost, listPages, insertPage, updatePage, updatePost };
+// The live resource, read back from Blogger. Used to hold a published date still: the write
+// has to send the date that is actually on the post, not the one we think is there.
+async function getPost(user, blogId, postId, saveTokens) {
+  if (!isGoogle()) return null;
+  return google.withFreshToken(user, saveTokens, (t) => google.getPost(t, blogId, postId));
+}
+
+module.exports = { isGoogle, authUrl, exchangeCode, userinfo, listBlogs, listPosts, insertPost, publishPost, listPages, insertPage, updatePage, updatePost, getPost };

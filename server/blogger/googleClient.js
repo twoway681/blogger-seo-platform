@@ -107,6 +107,7 @@ const api = {
   publishPost: (token, blogId, postId, publishDate) =>
     blogger(token, 'POST', `/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(postId)}/publish${publishDate ? `?publishDate=${encodeURIComponent(publishDate)}` : ''}`),
   updatePost: (token, blogId, postId, payload) => blogger(token, 'PATCH', `/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(postId)}`, payload),
+  getPost: (token, blogId, postId) => blogger(token, 'GET', `/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(postId)}`),
   deletePost: (token, blogId, postId) => blogger(token, 'DELETE', `/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(postId)}`),
   listPosts: (token, blogId) => blogger(token, 'GET', `/blogs/${encodeURIComponent(blogId)}/posts?maxResults=150`),
   // Blogger pages API: static pages (About, Privacy, Disclosure). pages.list

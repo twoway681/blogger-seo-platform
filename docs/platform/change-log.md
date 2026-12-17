@@ -419,3 +419,25 @@ count; it is evidence the flag was never used.
 So the counter is measuring us. Going forward the desk opens a post it is checking with
 `?desk=1`, and a reader count is only quoted from a day where the desk's own visits are visible
 in `deskHits` rather than missing from it.
+
+## 2026-12-17 - an update can no longer re-date a live page
+
+**The fault.** The Metroid page went live on 16 December at 22:33:58 IST and carried a publish
+date of 17 December 11:52. The 11:52 change was a price update, and it went out as a write that
+did not name a publish date. Blogger stamps `published` with the moment of the write when the
+field is absent, so the page was re-dated by an edit. The ledger row for it says `mode: publish`,
+which is how a content update came to look like a third publish that morning.
+
+**The fix.** `composePostPayload` now sends `published` when it is given one, and both write paths
+that touch an existing post - the in-place update and a re-publish of a live draft - read the
+date the post actually carries from Blogger first and send it back. After the write the update
+route reads the post again and compares: if the date moved and nobody asked it to, the route puts
+the original back and reports `publishedAtCheck` with `moved` and `restored` in the response. The
+date is now asserted the same way the body is.
+
+**Why it matters.** An evergreen page that re-dates on every edit looks like new content to
+Google on every edit, which is the opposite of what updating in place is for, and it makes the
+day's publish count wrong.
+
+**Verified.** Suite 378/378, including a case that a payload for an existing post carries its own
+publish date back and that a scheduled post keeps its scheduled time.

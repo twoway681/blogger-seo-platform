@@ -54,3 +54,23 @@ test('images are normalized to lazy + responsive', () => {
   assert.ok(/decoding="async"/.test(img));
   assert.ok(/max-width:100%/.test(img));
 });
+
+// --- the publish date on a live page ---------------------------------------
+
+test('a payload for an existing post carries its publish date back to Blogger', () => {
+  const { composePostPayload } = require('../server/seo/compose');
+  const when = '2026-12-16T17:03:58.000Z';
+  const out = composePostPayload({
+    blogId: '1', blogUrl: 'https://example.blogspot.com', title: 'A title', html: '<p>Body.</p>',
+    authorName: 'Desk', publishedIso: when,
+  });
+  assert.equal(out.payload.published, when, 'the original date is sent, so the write cannot re-date the page');
+});
+
+test('a payload with no publish date sends none, and a scheduled one wins', () => {
+  const { composePostPayload } = require('../server/seo/compose');
+  const base = { blogId: '1', blogUrl: 'https://example.blogspot.com', title: 'A title', html: '<p>Body.</p>', authorName: 'Desk' };
+  assert.equal(composePostPayload(base).payload.published, undefined, 'a new post is dated by Blogger at insert');
+  const sched = composePostPayload({ ...base, publishedIso: '2026-12-16T17:03:58.000Z', scheduledAtIso: '2026-12-20T04:30:00.000Z' });
+  assert.equal(sched.payload.published, '2026-12-20T04:30:00.000Z', 'a scheduled post keeps its scheduled time');
+});

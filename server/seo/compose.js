@@ -117,6 +117,10 @@ function composePostPayload({ blogId, blogUrl, title, html, metaDescription, lab
   if (Array.isArray(labels) && labels.length) payload.labels = labels.map((l) => String(l).trim()).filter(Boolean);
   if (isDraft) payload.isDraft = true;
   if (scheduledAtIso) payload.published = scheduledAtIso; // Blogger schedules future-dated posts.
+  // A post that already carries a publish date keeps it. Blogger resets `published` to the
+  // moment of the write when the field is absent, so an update that leaves it out re-dates a
+  // live page and tells Google the piece is new. Sending the original back is what holds it.
+  else if (publishedIso) payload.published = new Date(publishedIso).toISOString();
 
   return { payload, finalHtml, canonicalUrl: canonical, schema: crumbs, measured: measured || hasSnippet(finalHtml) };
 }
