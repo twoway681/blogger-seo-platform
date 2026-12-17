@@ -294,3 +294,22 @@ test('auditSurface: rolls every part up into one set of counts', () => {
   assert.ok(result.findings.some((f) => f.id === 'atom-entry-count'));
   assert.ok(result.findings.some((f) => f.id === 'icons-google-eligible'));
 });
+
+test('an empty robots.txt fetch is unverified, not a failure', () => {
+  // The audit reported "robots.txt is empty, so nothing is declared" as an error this
+  // morning against a robots.txt that is correct and carries the Allow line and both
+  // sitemap lines. An empty body means the fetch did not deliver, not that the file is
+  // empty - and an unparsed file also made every rule below pass for the wrong reason.
+  const { auditRobots } = require('../server/crawl/surface');
+  const r = auditRobots('', { requiredSitemaps: ['https://blog.example/sitemap.xml'] });
+  const ids = r.findings.map((f) => f.id);
+  assert.ok(ids.includes('robots-present'));
+  const present = r.findings.find((f) => f.id === 'robots-present');
+  assert.equal(present.level, 'unverified', 'an empty body must not be reported as a failure');
+  for (const id of ['robots-allows-site', 'robots-allows-feed', 'robots-allows-pagination']) {
+    const f = r.findings.find((x) => x.id === id);
+    assert.ok(f, `${id} is missing from the unverified report`);
+    assert.equal(f.level, 'unverified', `${id} reported ${f.level} with no robots.txt to read`);
+  }
+  assert.equal(r.unverified, true);
+});

@@ -23,6 +23,8 @@
 const ERROR = 'error';
 const WARN = 'warn';
 const OK = 'ok';
+// Recorded when the check could not be made: neither a pass nor a failure.
+const UNVERIFIED = 'unverified';
 
 // The URL shape Blogger uses for "older posts". Every Blogger theme links to it.
 const PAGINATION_PATH = '/search?updated-max=';
@@ -139,8 +141,22 @@ function auditRobots(text, opts) {
   const ruleCount = parsed.groups.reduce((n, g) => n + g.rules.length, 0);
 
   if (!String(text == null ? '' : text).trim()) {
-    findings.push(finding('robots-present', ERROR, 'robots.txt is empty, so nothing is declared, including the sitemap', 'GET /robots.txt returned no content'));
-    return { findings, parsed };
+    // An empty body is not proof that robots.txt is empty: the fetch may have been
+    // blocked, redirected or truncated. Reporting it as a failure made a correct
+    // robots.txt look broken this morning, and it also let the rules below pass for the
+    // wrong reason, because an unparsed file allows everything. Unverified is the honest
+    // reading, the same way a google.com/sorry response is treated.
+    findings.push(finding('robots-present', UNVERIFIED,
+      'robots.txt could not be read, so this audit proves nothing about it - the file may be correct',
+      'GET /robots.txt returned no content'));
+    for (const id of ['robots-parses', 'robots-allows-site', 'robots-allows-feed', 'robots-allows-pagination']) {
+      findings.push(finding(id, UNVERIFIED, `${id} was not checked: robots.txt could not be read`, 'no body to parse'));
+    }
+    for (const sitemap of options.requiredSitemaps || []) {
+      findings.push(finding(`robots-sitemap-${sitemap.split('/').pop()}`, UNVERIFIED,
+        `${sitemap} could not be checked: robots.txt could not be read`, 'no body to parse'));
+    }
+    return { findings, parsed, unverified: true };
   }
   findings.push(finding('robots-parses', OK, `${parsed.groups.length} user-agent group(s), ${ruleCount} rule(s), ${parsed.sitemaps.length} sitemap line(s)`));
 
