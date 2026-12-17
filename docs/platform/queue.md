@@ -111,3 +111,15 @@ Decisions from the user, 16 December, so this is finished in one pass:
 
 Order from the desk owner, 17 December: the search descriptions first, then 10 and 11, then 12,
 then 13.
+
+14. **Beacon coverage on setveguides is 2 of 5.** Measured 17 December: Metroid and Path of Exile 2
+    carry `/api/measure`; the stutter guide, the Oblivion post and Squadron 42 do not. Squadron 42
+    published 09:09 that day without one and Path of Exile 2 at 19:21 with one, through the same
+    app - so something differed between the two publishes rather than MEASURE being off. Backfill
+    the three, and find the difference rather than re-inserting by hand and moving on.
+
+15. **The label-archive fix applies to both blogs.** Checked at 22:41 on 17 December:
+    `setveguides.blogspot.com/robots.txt` does serve setve's own file - it lists
+    `setveguides.blogspot.com/sitemap.xml` and `sitemap-pages.xml`, not AI Pulse's - with the same
+    `Disallow: /search` above `Allow: /`. So both blogs block `/search/label/<name>` and both need
+    the `Allow: /search/label/` line. An earlier note that setve had no robots.txt at all is wrong.
