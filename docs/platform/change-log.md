@@ -480,3 +480,26 @@ one could not get the file back to the machine that would need it.
 
 **Verified.** Suite 379/379, including that a snapshot with a wrong token, or with no blog and no
 token, is refused.
+
+## 2026-12-17 - a text box that was not the field, and four pages that showed it
+
+**What went wrong.** Setting a post's search description through the Blogger editor put the
+sentence into the post body instead, twice, on the Metroid page and on the FTC page. The editor
+shows two text boxes once the settings panel is open, the body's is about 1000px wide and the
+description's is about 216px, and a fill aimed at "the visible textarea" took the wide one. The
+screenshots and the reported "it saved" were both wrong: what looked like a saved description was
+`og:description` falling back to the body's first paragraph, which by then was the sentence.
+
+**The repair.** Both bodies were restored from their stored content and re-verified (six publish
+checks, publish date unchanged). An audit of all nineteen live posts followed: text before the
+first script block, a repeated opening paragraph, and any of the five description sentences inside
+a body. It found the two pages above plus two 12 December AI Pulse pages carrying a stray ~290
+character lede before the body - not from tonight, and removed the same way.
+
+**The change.** `docs/desk/search-descriptions.md` now carries the order that works: open the
+settings panel, confirm the panel shows "Search description" before typing, fill the narrow box,
+then prove it in the served HTML. The Setve theme also gained the description meta tag it never
+had, conditional on `data:blog.metaDescription`, so the field has something to render into.
+
+**The lesson worth keeping.** A field is not set until the served page shows it. The editor's own
+state is not evidence, and neither is a screenshot of a text box with text in it.
