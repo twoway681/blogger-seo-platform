@@ -441,3 +441,21 @@ day's publish count wrong.
 
 **Verified.** Suite 378/378, including a case that a payload for an existing post carries its own
 publish date back and that a scheduled post keeps its scheduled time.
+
+## 2026-12-17 - a revision is recorded as a revision, and every write says what it did to the date
+
+**Change.** The in-place update route now writes the publish-date facts into the revision record:
+what date the write sent to Blogger, what the page carried before, what it carried after, whether
+it moved, and whether this route put it back. The 11:52 row for the Metroid page
+(`pub_mxr69aixa6909cdc98`) is corrected in the durable ledger from `mode: publish` to
+`mode: revision`, with a note naming the fact that changed (Nintendo's $59.99 US price), and its
+`publishedAt` restored to the 16 December publish time. The 16 December row
+(`pub_mxqdr6c05aee104338`) is the only publish for that page.
+
+**Why.** The row was wrong, not the rule that counts publishes from rows: a price update recorded
+as a publish made the games desk look like it published three pieces today when it published two.
+A date that moves is now visible in the export the report is built from instead of being inferable
+only from a timestamp.
+
+**Kept.** The row was corrected, not deleted. The original wrong value is kept on it as
+`publishedAtWasRestamped`, so the correction is auditable.

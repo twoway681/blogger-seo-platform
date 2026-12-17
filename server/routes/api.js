@@ -1369,6 +1369,15 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     bodyChanged,
     labelsChanged,
     publishedAtChanged,
+    // What the write told Blogger about the publish date, and what the read-back found.
+    // A date that moved, or one this route put back, is in the export the report reads.
+    publishDate: {
+      sent: payload.published || null,
+      before: publishedAtCheck ? publishedAtCheck.before : livePublishedAt || null,
+      after: publishedAtCheck ? publishedAtCheck.after : null,
+      moved: publishedAtCheck ? publishedAtCheck.moved : null,
+      restored: publishedAtCheck ? Boolean(publishedAtCheck.restored) : null,
+    },
     bodyHash: sha256(payload.content),
     seoScore: typeof analysis.score === 'number' ? analysis.score : null,
     claims: { blocking: Boolean(claims.blocking), blockingCount: claims.blockingCount || 0 },
