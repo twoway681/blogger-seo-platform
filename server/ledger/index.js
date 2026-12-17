@@ -375,7 +375,10 @@ async function recordSynced({ userId, blogId, items = [], existing = [] } = {}) 
 // `row` is the merged row from the read path. A row another instance published exists
 // only in the durable mirror here, so a presence check run on this instance has to be
 // written back there or the check would be lost on the next cold start.
-function setPresence(userId, id, presence, { at = null, row = null } = {}) {
+// Awaiting the durable write matters here: a presence check that is reported as done
+// before its object is written is a check the next cold start never sees, and the sync
+// response would claim a reconciliation that the store does not hold.
+async function setPresence(userId, id, presence, { at = null, row = null } = {}) {
   const now = at || new Date().toISOString();
   const next = presence === 'present' ? 'present' : 'withdrawn';
   const local = db.prepare('SELECT id, withdrawn_at FROM publishes WHERE id = ? AND user_id = ?').get(String(id), userId);
@@ -384,16 +387,25 @@ function setPresence(userId, id, presence, { at = null, row = null } = {}) {
     db.prepare('UPDATE publishes SET presence = ?, presence_checked_at = ?, withdrawn_at = ? WHERE id = ?')
       .run(next, now, withdrawnAt, String(id));
     const updated = getPublish(userId, id);
-    if (updated && blobStore.enabled()) {
-      withTimeout(blobStore.put(updated), 5000).catch((err) => console.warn('[ledger] durable mirror failed:', err.message));
-    }
+    if (updated && blobStore.enabled()) await mirrorPresence(updated);
     return updated;
   }
   if (!row || !blobStore.enabled()) return null;
   const withdrawnAt = next === 'withdrawn' ? (row.withdrawnAt || now) : null;
   const updated = { ...row, presence: next, presenceCheckedAt: now, withdrawnAt };
-  withTimeout(blobStore.put(updated), 5000).catch((err) => console.warn('[ledger] durable mirror failed:', err.message));
+  await mirrorPresence(updated);
   return updated;
+}
+
+async function mirrorPresence(row) {
+  try {
+    await withTimeout(blobStore.put(row), 5000);
+    row.durable = 'blob';
+  } catch (err) {
+    row.durable = `error: ${err.message}`.slice(0, 300);
+    console.warn('[ledger] durable mirror failed:', err.message);
+  }
+  return row;
 }
 
 // Reconcile one blog's rows against the posts Blogger just listed.
@@ -402,7 +414,7 @@ function setPresence(userId, id, presence, { at = null, row = null } = {}) {
 // and then absence proves nothing: a post on page two is not a deleted post, so the
 // rows are reported unknown instead of withdrawn. Only rows the ledger says went out
 // are reconciled; a failed row never had a post to find.
-function reconcileBlog({ userId, blogId, items = [], complete = true, at = null, rows = null } = {}) {
+async function reconcileBlog({ userId, blogId, items = [], complete = true, at = null, rows = null } = {}) {
   const seenIds = new Set();
   const seenUrls = new Set();
   for (const item of items) {
@@ -415,7 +427,7 @@ function reconcileBlog({ userId, blogId, items = [], complete = true, at = null,
   // reconciliation that only walked the local table would never see it.
   const candidates = rows || db.prepare(`SELECT id, blogger_post_id, url, presence FROM publishes
     WHERE user_id = ? AND blog_id = ? AND status = 'published' AND test_payload = 0`).all(userId, String(blogId));
-  const out = { checked: 0, present: [], withdrawn: [], unknown: [] };
+  const out = { checked: 0, present: [], withdrawn: [], unknown: [], durableErrors: [] };
   for (const row of candidates) {
     if (!row) continue;
     if (String(row.blogId || row.blog_id) !== String(blogId)) continue;
@@ -427,12 +439,14 @@ function reconcileBlog({ userId, blogId, items = [], complete = true, at = null,
     const found = (bloggerPostId && seenIds.has(String(bloggerPostId)))
       || (rowUrl && seenUrls.has(String(rowUrl)));
     if (found) {
-      setPresence(userId, row.id, 'present', { at, row });
+      const saved = await setPresence(userId, row.id, 'present', { at, row });
+      if (saved && String(saved.durable || '').startsWith('error:')) out.durableErrors.push({ id: row.id, error: saved.durable });
       if (row.presence !== 'present') out.present.push(row.id);
       continue;
     }
     if (!complete) { out.unknown.push(row.id); continue; }
-    setPresence(userId, row.id, 'withdrawn', { at, row });
+    const saved = await setPresence(userId, row.id, 'withdrawn', { at, row });
+    if (saved && String(saved.durable || '').startsWith('error:')) out.durableErrors.push({ id: row.id, error: saved.durable });
     if (row.presence !== 'withdrawn') out.withdrawn.push(row.id);
   }
   return out;

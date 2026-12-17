@@ -1049,7 +1049,7 @@ router.post('/publish-log/sync', requireAuth, async (req, res) => {
       // incomplete: report it and reconcile nothing on this blog rather than
       // withdrawing a post that is simply on page two.
       const complete = providerAttests && !(list && list.nextPageToken) && items.length < POSTS_PAGE_SIZE;
-      const result = ledger.reconcileBlog({
+      const result = await ledger.reconcileBlog({
         userId: req.user.id,
         blogId: blog.id,
         items,
@@ -1072,6 +1072,9 @@ router.post('/publish-log/sync', requireAuth, async (req, res) => {
       withdrawn: reconciled.reduce((n, r) => n + r.withdrawn.length, 0),
       present: reconciled.reduce((n, r) => n + r.present.length, 0),
       unknown: reconciled.reduce((n, r) => n + r.unknown.length, 0),
+      // A presence check that could not be written to the durable copy is not done:
+      // the next instance would read the old answer.
+      durableErrors: reconciled.reduce((n, r) => n + r.durableErrors.length, 0),
       truncated,
       reconciled,
       errors,

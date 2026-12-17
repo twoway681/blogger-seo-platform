@@ -496,6 +496,7 @@ test('a row that lives only in the durable mirror is reconciled too', async () =
     const row = merged.rows.find((r) => r.id === 'pub_durable_only');
     assert.equal(row.presence, 'withdrawn');
     assert.equal(row.live, false);
+    assert.equal(sync.durableErrors, 0, 'and the write was awaited, so the answer is on the durable copy already');
   } finally {
     restore();
     delete process.env.BLOB_READ_WRITE_TOKEN;
