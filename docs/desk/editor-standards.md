@@ -199,3 +199,15 @@ kill_if:
 
 - Outlet, "Headline", date. <the sentence that carries the figure, if the post uses one>
 ```
+
+## 12. Never manufacture a reader
+
+The reader counter is the blog's only audience number. Two things keep it honest and both are
+rules, not preferences:
+
+- **Check a live post with `?desk=1`** (section 6b). Without the flag the load is a view and a
+  reader-day.
+- **Never post to `/api/measure` to test it.** On 17 December the store held 47 views and 6
+  readers and every one of them was the desk: the beacon had only started pointing at the app
+  at 19:00 that day, so the events were instrumentation calls, not page loads. Reader-days is
+  one of the four Saturday numbers and it has to mean a person.
