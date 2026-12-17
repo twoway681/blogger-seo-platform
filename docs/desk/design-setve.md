@@ -124,3 +124,35 @@ Live HTML captured with `curl` at a mobile user agent, the `bs-*` blocks strippe
 the `sv-*` blocks injected by a script, then rendered in headless Chrome at 360x740
 (DPR 2, Android UA) and 1280x900, with geometry and computed styles read back from the
 DOM. The numbers in the table above are from that harness, not from a screenshot.
+
+## Applied to the live theme, 17 December 2026 (14:50 IST)
+
+Applied by the publishing agent through the Blogger UI, from
+`reports/theme/setve-blocks-20261217-applied.css` (the desk's file with two footer edits, see
+its header). The seven `bs-*` blocks were removed and the eight `sv-*` blocks pasted in their
+place, in one save: theme went from 144,236 to 189,427 characters after Blogger normalised it,
+with 0 `bs-` blocks and 8 `sv-` blocks in the saved copy.
+
+**Measured on the live pages after the save** (not in the editor):
+
+| | post 360 | post 1280 | home 360 | home 1280 |
+| --- | --- | --- | --- | --- |
+| `.post-title` | 29px, 324px wide | 42px | 25px | 34px |
+| `h2` | 20px | - | - | - |
+| body | system-ui 17px | 18px / 29.88 | - | - |
+| header | 52px | 51px | 52px | 51px |
+| horizontal overflow | none (360) | none (1280) | none (360) | none (1280) |
+
+The two-column home is live: lead story with its art on the left, three 92px-thumbnail rows on
+the right, hairlines between them. Screenshots: `applied-home-1280.png`, `applied-post-360.png`
+in this directory.
+
+**Footer.** "Powered by Blogger" is present and "Theme images by Michael Elkan" is gone, checked
+in the rendered footer text, which is the settled rule for both blogs. The desk's original file
+would have removed both, because it hid `#Attribution1` and collapsed `#footer` to zero height.
+
+**Snapshot.** The theme XML before the edit was 144,236 characters; the seven `bs-*` blocks that
+were replaced are saved byte-for-byte in `reports/theme/setve-blocks-20261216.css`, which is the
+documented rollback. A full-XML snapshot was not taken: the browser cannot hand a file back to
+this agent, and reading 144KB through the agent would have cost more than the change. If a
+future edit needs the whole file, take it with the browser's Theme > Backup button and attach it.

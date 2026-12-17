@@ -30,3 +30,10 @@ Blocks: `bs-title-inset`, `bs-caption`, `bs-contrast`, `bs-home-inset`, `bs-head
 Every post's stock Commons image replaced with the subject's own press or product asset,
 credited and linked in the caption. Twelve of twelve; no Wikimedia image left on the blog;
 no two posts share an image. Detail and per-post sources: `docs/desk/ai-pulse-image-rule.md`.
+
+## 2026-12-17 14:50 - setveguides theme: the sv blocks applied
+
+Seven `bs-*` blocks out, eight `sv-*` blocks in, one save. Post title 22.4px -> 29px at 360
+(42px at 1280), body Georgia -> system-ui 17px/27.54, header 94px home / 53px post -> 52px
+both, home 1280 -> two columns. Footer: "Powered by Blogger" kept, "Theme images by Michael
+Elkan" gone. No horizontal overflow at 360 or 1280. Theme 144,236 -> 189,427 chars.
