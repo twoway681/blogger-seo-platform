@@ -11,6 +11,8 @@
 // LEDGER_BLOB_READ_WRITE_TOKEN to use a different store from the one drafts use).
 // Without a token the ledger stays local and says so in the row's `durable` field.
 
+const config = require('../config');
+
 const PREFIX = 'publish-ledger/';
 
 let injected = null; // test hook: () => { put, list, get }
@@ -60,8 +62,19 @@ function accessFor(url) {
   return [implied, implied === 'private' ? 'public' : 'private'];
 }
 
+// A throwaway data directory means a test or a scratch instance, and such an instance must
+// never write to the durable store: 155 rows from test runs landed in the store the metrics
+// report reads, and a report that counts them is worse than no report at all. An injected
+// client (the tests that do exercise mirroring) is always honoured.
+function isThrowawayDataDir() {
+  const dir = String((config.paths && config.paths.data) || '');
+  return /^\/tmp\//.test(dir) || /^\/var\/folders\//.test(dir) || /\/(bsp|sess)-/.test(dir);
+}
+
 function enabled() {
-  return Boolean(injected || token());
+  if (injected) return true;
+  if (isThrowawayDataDir()) return false;
+  return Boolean(token());
 }
 
 function client() {

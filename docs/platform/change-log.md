@@ -193,3 +193,23 @@ rule is not re-asked for its image source unless the body changes.
 its digest, one ledger row with a revision count, missing note refused, cosmetic re-stamp refused,
 factual re-stamp accepted, an unpublished draft refused, an unsourced figure blocked, a dry run
 writing nothing.
+
+## 2026-12-17 - the ledger a report reads cannot be written by a test
+
+**Change.** The durable ledger mirror refuses to write when the instance's data directory is a
+throwaway one (`/tmp/...`), and it says so on the row (`durable: local_only`). A test that
+injects its own client still mirrors, so the mirroring behaviour keeps its test.
+
+**Why.** The metrics report was reading 155 rows and calling none of them live. Every one was a
+row a test run had written into the same Blob store the report reads: the tests had the store's
+token in the environment, published through the fake provider, and mirrored. A report that
+counts them is worse than no report, because it looks like data.
+
+**What was cleaned.** 155 fake-provider rows deleted from the store; 6 of them were named after
+test blogs, the other 149 carried ordinary-looking titles, which is what made them dangerous.
+The 21 real rows were untouched. The deleted rows are listed, with ids and titles, in
+`reports/ledger-junk-deleted-2026-12-17.json`. After the clean the report reads 20 rows, 17 live,
+average SEO 88.6.
+
+**Verified.** Suite 367/367 with the guard in place; the store holds 21 objects and no fake-provider
+row; the report on the live app reads the real rows and no others.
