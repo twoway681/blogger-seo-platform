@@ -22,7 +22,10 @@ const WRITABLE = ['blogId', 'bloggerPostId', 'title', 'html', 'metaDescription',
   // Claim check: the sources the writer cited, and the last check's findings.
   'sources', 'claimsJson',
   // In-place updates: the publish date a re-stamp set, and the revision log.
-  'publishedAt', 'revisions'];
+  'publishedAt', 'revisions',
+  // Where the hero image came from, and who to credit. The publish gate refuses an image
+  // with no recorded source, so the record has to be able to carry one.
+  'imageSource'];
 
 const nowIso = () => new Date().toISOString();
 
@@ -63,6 +66,16 @@ function normalize(record) {
   if (!Array.isArray(rec.sources)) rec.sources = [];
   rec.claimsJson = rec.claimsJson == null ? null : String(rec.claimsJson);
   rec.publishedAt = toIso(rec.publishedAt);
+  if (typeof rec.imageSource === 'string') {
+    try { rec.imageSource = rec.imageSource ? JSON.parse(rec.imageSource) : null; } catch { rec.imageSource = null; }
+  }
+  if (rec.imageSource && typeof rec.imageSource === 'object') {
+    rec.imageSource = {
+      url: rec.imageSource.url ? String(rec.imageSource.url) : '',
+      credit: rec.imageSource.credit ? String(rec.imageSource.credit) : '',
+      licence: rec.imageSource.licence ? String(rec.imageSource.licence) : '',
+    };
+  } else rec.imageSource = null;
   if (Array.isArray(rec.revisions)) rec.revisions = rec.revisions;
   else {
     try { rec.revisions = rec.revisions ? JSON.parse(rec.revisions) : []; } catch { rec.revisions = []; }
@@ -93,6 +106,7 @@ function toApi(record) {
     sources: r.sources,
     claimsJson: r.claimsJson,
     publishedAt: r.publishedAt || null,
+    imageSource: r.imageSource,
     revisions: r.revisions,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,

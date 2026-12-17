@@ -638,7 +638,8 @@ function assertPublishGate(gate, { blocks = false } = {}) {
   if (!gate || gate.ok) return [];
   const failures = gate.failures || [];
   if (!blocks) return failures;
-  const err = new Error(`This post is held by the publish gate: ${failures.map((f) => f.message).join(' ')}`);
+  const named = failures.map((f) => `${f.rule}: ${f.message}`).join(' ');
+  const err = new Error(`This post is held by the publish gate: ${named || 'a rule failed without naming itself, which is a bug in the gate - check the deploy.'}`);
   err.code = 'publish_gate_blocked';
   err.status = 409;
   err.check = gate;
@@ -738,7 +739,7 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     title: post.title,
     html: post.html,
     content: payload.content,
-    imageSource: opts.imageSource || null,
+    imageSource: opts.imageSource || post.imageSource || null,
     stockReason: opts.stockReason || (opts.allowStockImage ? 'the caller declared the image choice deliberate' : ''),
     measurementOn: config.measure.enabled,
   });
@@ -1282,7 +1283,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     title,
     html: bodyForBlogger,
     content: payload.content,
-    imageSource: input.imageSource || null,
+    imageSource: input.imageSource || post.imageSource || null,
     stockReason: input.stockReason || '',
     measurementOn: config.measure.enabled,
   });

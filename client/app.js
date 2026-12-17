@@ -848,6 +848,9 @@ async function openEditor(id) {
             <textarea id="f-meta" rows="2" placeholder="120-160 characters shown in Google results">${esc(post.metaDescription)}</textarea>
             <label for="f-labels">Labels</label>
             <input id="f-labels" placeholder="Comma separated, e.g. Photography, Guides" value="${esc(JSON.parse(post.labels || '[]').join(', '))}" />
+            <label for="f-img-credit">Image credit and source</label>
+            <input id="f-img-credit" placeholder="Who made the picture, and the page it came from" value="${esc((post.imageSource && post.imageSource.credit) || '')}" />
+            <p class="hint">A post cannot publish without this: the gate refuses an image whose source is not recorded.</p>
           </div>
         </div>
         <div class="publish-bar" id="publish-bar">
@@ -943,7 +946,7 @@ async function openEditor(id) {
     },
   });
 
-  ['f-title', 'f-keyword', 'f-meta', 'f-labels'].forEach((fid) => {
+  ['f-title', 'f-keyword', 'f-meta', 'f-labels', 'f-img-credit'].forEach((fid) => {
     document.getElementById(fid).addEventListener('input', () => { markDirty(); scheduleAnalyze(); });
   });
 
@@ -1128,6 +1131,7 @@ function currentFields() {
     focusKeyword: document.getElementById('f-keyword')?.value || '',
     blogId: state.post?.blogId,
     labels: (document.getElementById('f-labels')?.value || '').split(',').map((s) => s.trim()).filter(Boolean),
+    imageSource: editorImageSource(),
   };
 }
 function scheduleAnalyze() {
@@ -1253,6 +1257,21 @@ function sourcesModal() {
       claims();
     } catch (e) { toast(`Could not save sources: ${e.message}`); }
   };
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  document.body.appendChild(modal);
+}
+
+// A publish gate refusal: every failed rule, named, with the way through beside it.
+function gateBlocked(check) {
+  const failures = (check && check.failures) || [];
+  const rows = failures.map((f) => `<li><strong>${esc(f.rule)}</strong> ${esc(f.message)}</li>`).join('')
+    || '<li>The gate refused this post without naming a rule. That is a fault in the gate, not in the piece.</li>';
+  const modal = el(`<div class="modal-backdrop"><div class="modal">
+    <h3>Not published: ${failures.length || 'no'} rule${failures.length === 1 ? '' : 's'} failed</h3>
+    <ul class="gate-list">${rows}</ul>
+    <p class="hint">Each line is a rule the piece has to meet before it can go live. Fix the piece and press Publish again.</p>
+    <div class="row"><button class="btn-primary" id="gate-close">Back to the editor</button></div></div></div>`);
+  modal.querySelector('#gate-close').onclick = () => modal.remove();
   modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
   document.body.appendChild(modal);
 }
@@ -1648,6 +1667,14 @@ async function publish(mode, when, claimReview) {
   }
 }
 
+// The hero image the body carries, with the credit the editor typed beside it. The gate
+// refuses an image whose source is not recorded, so this is what makes a publish possible.
+function editorImageSource() {
+  const credit = String((document.getElementById('f-img-credit') || {}).value || '').trim();
+  const m = String(state.editor ? state.editor.getHTML() : '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i);
+  return { url: m ? m[1] : '', credit, licence: '' };
+}
+
 async function publishOnce(mode, when, claimReview) {
   // A failed autosave must not block publishing: the editor state is what gets sent.
   try { await save(); } catch (err) { /* keep going */ }
@@ -1655,7 +1682,7 @@ async function publishOnce(mode, when, claimReview) {
   // "publish anyway" reason, which is its own confirmation.
   if (!claimReview && !confirm(confirmText(mode))) return;
   const sources = postSources();
-  const payload = { mode, scheduledAt: when, sources, blogId: state.post.blogId };
+  const payload = { mode, scheduledAt: when, sources, blogId: state.post.blogId, imageSource: editorImageSource() };
   if (claimReview) payload.claimReview = claimReview;
   try {
     let res;
@@ -1669,7 +1696,12 @@ async function publishOnce(mode, when, claimReview) {
         res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { ...payload, confirmOverwriteLive: true } });
         return res;
       }
-      if (err.status === 409) return claimBlocked(err.data && err.data.check, mode, when);
+      // A refusal names its rule. Only a claims block gets the claim panel; a gate block
+      // gets its own list, and anything else gets the server's sentence verbatim.
+      if (err.status === 409 && err.data && err.data.error === 'publish_gate_blocked') return gateBlocked(err.data.check);
+      if (err.status === 409 && err.data && err.data.error === 'wrong_blog') return toast(err.data.message);
+      if (err.status === 409 && err.data && err.data.error === 'claims_blocked') return claimBlocked(err.data && err.data.check, mode, when);
+      if (err.status === 409) return toast((err.data && err.data.message) || 'Publishing was refused.');
       if (mode === 'schedule') throw err;
       // The saved draft can live on a different serverless instance than this
       // request. Publish what the editor is actually showing instead of failing.
