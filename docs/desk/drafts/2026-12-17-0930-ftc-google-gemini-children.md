@@ -1,7 +1,7 @@
 ---
 slot: 2026-12-17T09:30+05:30
-title: Gemini on by Default: FTC Makes Google Pay $1 Billion
-title_note: published as "FTC Makes Google Pay $1 Billion Over Gemini Defaults" and retitled at 10:11 IST on 17 December, live, URL unchanged - see the SEO handover
+title: Gemini on by Default: FTC's $1 Billion Google Settlement
+title_note: published as "FTC Makes Google Pay $1 Billion Over Gemini Defaults", retitled at 10:11 IST to "Gemini on by Default: FTC Makes Google Pay $1 Billion", then corrected at 10:23 IST to "Gemini on by Default: FTC's $1 Billion Google Settlement" because the order is stipulated and awaits the judge - URL unchanged throughout; see the SEO handover
 focus_keyword: Gemini on by default
 labels: AI
 sources: 3 fetched 17 Dec 2026, passages pasted in 2026-12-17-0930-ftc-google-gemini-children.sources.json

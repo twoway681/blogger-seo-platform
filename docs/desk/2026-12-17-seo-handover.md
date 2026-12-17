@@ -151,3 +151,23 @@ anchors on those two posts name the old headlines.
 **Still true, and now larger:** the ledger rows for every post edited today hold the headline
 from publish time, because update-in-place does not exist. That is now eleven posts, not
 four. When item 2 lands, these should arrive as revisions with the change named.
+
+## Correction: the FTC headline claimed a payment that has not happened - 10:23 IST
+
+**Title, before:** "Gemini on by Default: FTC Makes Google Pay $1 Billion" (the second title
+this post carried; the first was "FTC Makes Google Pay $1 Billion Over Gemini Defaults").
+**Title, after:** "Gemini on by Default: FTC's $1 Billion Google Settlement" (56 characters).
+
+**Why:** the order is stipulated and awaits the district judge's signature, and the piece says
+so in its lede. Nobody has paid. The headline asserted a completed action the body was
+careful not to claim, and the title is the part that gets quoted.
+
+**What changed:** the title, and the BreadcrumbList name generated from it at publish. The
+URL is unchanged: `/2026/12/ftc-makes-google-pay-1-billion-over.html`.
+
+**What caught it:** the editor, not the checker. The desk's new `head-2` flag now fires on
+exactly this shape - a completed-action verb in the title over a body carrying a hedge - and
+it goes quiet on the corrected title, which is the check the flag was built for. It is the
+machine half of the rule the editor wrote into `editor-standards.md` §7; §7 is wider, because
+it also asks whether the headline repeats a source's sourcing as fact, which is a judgement
+and not a keyword.

@@ -72,7 +72,28 @@ without the flag is counted as an audience that does not exist; on 16 December o
 checking one post made the whole week's reader number unreadable
 (`docs/desk/scoreboard-ai.md`).
 
-## 7. Attribution hygiene
+## 7. The headline is checked against the body, not only the source
+
+Added 17 December 2026, after two headlines in one morning overstated their own bodies: an
+Oracle title that asserted who funds the build on another outlet's sourcing, and an FTC title
+that said Google pays a billion when the order is stipulated and awaits a judge's signature.
+Both bodies were correct. Both headlines would have been quoted as fact.
+
+Before a piece publishes, read the headline against the body's own status words:
+
+- If the body says **alleged**, **proposed**, **stipulated**, **agreed to** or **will require**,
+  the headline cannot say **paid**, **must**, **now** or **has**.
+- If the body attributes a claim to a named outlet's sourcing, the headline cannot state the
+  claim as fact. It can state the report: "Semafor Says Nvidia Funds the Build" is honest;
+  "Nvidia Funds the Build" is not.
+- If the body says a thing has not happened yet, the headline cannot imply it has. A reader who
+  stops at the headline has been told the wrong thing even if every paragraph below is right.
+
+The test is mechanical: underline the status words in the body, then check the headline does
+not contradict one of them. A headline that fails is rewritten, not softened with a question
+mark.
+
+## 8. Attribution hygiene
 
 - Vendor-run numbers are labelled vendor-run, once, in the sentence that carries them.
 - No cause without a source that states the cause. "Amid an investigation" is not
@@ -83,7 +104,49 @@ checking one post made the whole week's reader number unreadable
 - A single-source claim about motive, or about something a company has not confirmed, is
   reported as that source's report and nothing more.
 
-## 8. The draft note at the top
+## 9. After it publishes: the live URL check
+
+Added 17 December 2026, from the analyst's first capture: 6 of 12 posts indexed, and one live
+post (A 70.1% Vulnerability Patcher) carrying Google's verdict "Redirect error" with a crawl
+on 14 December while a direct request for the URL returned 200. Nobody noticed for three
+days because the publish path reports what Blogger returned, not what the live URL does.
+
+Within the hour of each publish, and before the next slot:
+
+1. Request the live URL and record the status code. A 200 is the baseline; a 302 on a post
+   URL is a defect, not a redirect to be followed.
+2. Read the page's own canonical link and check it points at the clean post URL, not at
+   `?m=1` and not at the home page.
+3. Record Google's URL Inspection verdict for the new URL the same day, verbatim, with the
+   time it was read. "URL is unknown to Google" on the day of publish is normal;
+   "Redirect error" never is.
+4. Put the three lines in the day's review file. A verdict that contradicts the live page is
+   reported to main the same day rather than noted for the weekend.
+
+This does not replace the analyst's daily capture. It catches the class of problem that a
+daily capture finds a day late: a URL Google cannot crawl while the page itself looks fine.
+
+## 10. Where a piece actually is
+
+Added 17 December 2026 on main's instruction, after the games desk lost a morning to a
+duplicate: a piece was reported as "written and staged", it was staged in the app and never
+committed, the reporter could not see it and wrote the same story again from the same
+sources. Two versions of one piece, and the one that would have caught it was invisible.
+
+So a piece's state always names its location, and only one of these three is a complete
+answer:
+
+| State | What it means | What the desk can do with it |
+| --- | --- | --- |
+| `repo: docs/desk/drafts/<file>` | Committed, with the draft note and the sources | Anyone can read it, check it, or send it back |
+| `app: draft <id>` | Staged in the app only | Nobody outside the app can see it; say so in those words |
+| `plan: docs/desk/plan-ai.md §<n>` | Sourced in the plan, no draft written | It is a brief, not a piece |
+
+`staged` alone is not a state. If the piece is only in the app, the log says "staged in the
+app, not in the repo" so the rest of the desk knows not to write it again, and the version
+in the app is the real one.
+
+## 11. The draft note at the top
 
 Every draft file opens with the facts the publish step needs, so nothing is decided twice:
 
@@ -104,9 +167,6 @@ kill_if: (what would make this not run)
 
 ## Template
 
-The body opens with the lede. The title goes in the publish field, never as an H1 in the
-body (rule 3, and the checker blocks it as `shape-2`).
-
 ```markdown
 ---
 slot: 2026-12-17T09:30+05:30
@@ -120,6 +180,8 @@ image:
 word_count:
 kill_if:
 ---
+
+# <title>
 
 <lede: the 25-90 word answer>
 
