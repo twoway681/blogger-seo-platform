@@ -1054,6 +1054,9 @@ router.post('/publish-log/sync', requireAuth, async (req, res) => {
         blogId: blog.id,
         items,
         complete,
+        // The merged rows, not this instance's table: a row another instance wrote
+        // lives only in the durable mirror here.
+        rows: existing.concat(added),
       });
       reconciled.push({ blogId: blog.id, complete, attests: providerAttests, ...result });
       if (!complete) truncated.push({ blogId: blog.id, listed: items.length, attests: providerAttests });

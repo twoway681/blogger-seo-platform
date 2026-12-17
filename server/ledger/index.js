@@ -372,18 +372,27 @@ async function recordSynced({ userId, blogId, items = [], existing = [] } = {}) 
 // allowed to change: everything else on the row is what the publish saw at the time.
 // A withdrawn row keeps its first withdrawal date, and a post that comes back keeps
 // the row it already has rather than a second one.
-function setPresence(userId, id, presence, { at = null } = {}) {
+// `row` is the merged row from the read path. A row another instance published exists
+// only in the durable mirror here, so a presence check run on this instance has to be
+// written back there or the check would be lost on the next cold start.
+function setPresence(userId, id, presence, { at = null, row = null } = {}) {
   const now = at || new Date().toISOString();
-  const row = db.prepare('SELECT id, withdrawn_at FROM publishes WHERE id = ? AND user_id = ?').get(String(id), userId);
-  if (!row) return null;
   const next = presence === 'present' ? 'present' : 'withdrawn';
-  const withdrawnAt = next === 'withdrawn' ? (row.withdrawn_at || now) : null;
-  db.prepare('UPDATE publishes SET presence = ?, presence_checked_at = ?, withdrawn_at = ? WHERE id = ?')
-    .run(next, now, withdrawnAt, String(id));
-  const updated = getPublish(userId, id);
-  if (updated && blobStore.enabled()) {
-    withTimeout(blobStore.put(updated), 5000).catch((err) => console.warn('[ledger] durable mirror failed:', err.message));
+  const local = db.prepare('SELECT id, withdrawn_at FROM publishes WHERE id = ? AND user_id = ?').get(String(id), userId);
+  if (local) {
+    const withdrawnAt = next === 'withdrawn' ? (local.withdrawn_at || now) : null;
+    db.prepare('UPDATE publishes SET presence = ?, presence_checked_at = ?, withdrawn_at = ? WHERE id = ?')
+      .run(next, now, withdrawnAt, String(id));
+    const updated = getPublish(userId, id);
+    if (updated && blobStore.enabled()) {
+      withTimeout(blobStore.put(updated), 5000).catch((err) => console.warn('[ledger] durable mirror failed:', err.message));
+    }
+    return updated;
   }
+  if (!row || !blobStore.enabled()) return null;
+  const withdrawnAt = next === 'withdrawn' ? (row.withdrawnAt || now) : null;
+  const updated = { ...row, presence: next, presenceCheckedAt: now, withdrawnAt };
+  withTimeout(blobStore.put(updated), 5000).catch((err) => console.warn('[ledger] durable mirror failed:', err.message));
   return updated;
 }
 
@@ -393,7 +402,7 @@ function setPresence(userId, id, presence, { at = null } = {}) {
 // and then absence proves nothing: a post on page two is not a deleted post, so the
 // rows are reported unknown instead of withdrawn. Only rows the ledger says went out
 // are reconciled; a failed row never had a post to find.
-function reconcileBlog({ userId, blogId, items = [], complete = true, at = null } = {}) {
+function reconcileBlog({ userId, blogId, items = [], complete = true, at = null, rows = null } = {}) {
   const seenIds = new Set();
   const seenUrls = new Set();
   for (const item of items) {
@@ -401,20 +410,29 @@ function reconcileBlog({ userId, blogId, items = [], complete = true, at = null 
     if (item.id) seenIds.add(String(item.id));
     if (item.url) seenUrls.add(String(item.url));
   }
-  const rows = db.prepare(`SELECT id, blogger_post_id, url, presence FROM publishes
+  // Reconcile against the merged rows when the caller has them: on a serverless host a
+  // row published by another instance is not in this instance's SQLite, and a
+  // reconciliation that only walked the local table would never see it.
+  const candidates = rows || db.prepare(`SELECT id, blogger_post_id, url, presence FROM publishes
     WHERE user_id = ? AND blog_id = ? AND status = 'published' AND test_payload = 0`).all(userId, String(blogId));
   const out = { checked: 0, present: [], withdrawn: [], unknown: [] };
-  for (const row of rows) {
+  for (const row of candidates) {
+    if (!row) continue;
+    if (String(row.blogId || row.blog_id) !== String(blogId)) continue;
+    if (row.status !== 'published') continue;
+    if (row.testPayload || row.test_payload) continue;
+    const bloggerPostId = row.bloggerPostId || row.blogger_post_id;
+    const rowUrl = row.url;
     out.checked += 1;
-    const found = (row.blogger_post_id && seenIds.has(String(row.blogger_post_id)))
-      || (row.url && seenUrls.has(String(row.url)));
+    const found = (bloggerPostId && seenIds.has(String(bloggerPostId)))
+      || (rowUrl && seenUrls.has(String(rowUrl)));
     if (found) {
-      setPresence(userId, row.id, 'present', { at });
+      setPresence(userId, row.id, 'present', { at, row });
       if (row.presence !== 'present') out.present.push(row.id);
       continue;
     }
     if (!complete) { out.unknown.push(row.id); continue; }
-    setPresence(userId, row.id, 'withdrawn', { at });
+    setPresence(userId, row.id, 'withdrawn', { at, row });
     if (row.presence !== 'withdrawn') out.withdrawn.push(row.id);
   }
   return out;
@@ -461,7 +479,12 @@ async function listPublishes(filters = {}) {
     remoteError = err.message;
   }
   const seen = new Set(local.map((r) => r.id));
-  const merged = local.concat(remote.filter((r) => r && r.id && !seen.has(r.id) && matches(r, filters)));
+  // A durable-only row comes back as stored JSON, so the derived fields are recomputed
+  // here: a stored `live` would be whatever was true when the row was written, and the
+  // whole point of presence is that the answer can change after the fact.
+  const merged = local.concat(remote
+    .filter((r) => r && r.id && !seen.has(r.id) && matches(r, filters))
+    .map((r) => decorate({ ...r, testPayload: Boolean(r.testPayload) })));
   merged.sort((a, b) => String(b.publishedAt || b.createdAt || '').localeCompare(String(a.publishedAt || a.createdAt || '')));
   const out = merged.slice(0, limit);
   if (remoteError) Object.defineProperty(out, 'remoteError', { value: remoteError, enumerable: false });

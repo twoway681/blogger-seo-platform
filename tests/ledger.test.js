@@ -461,6 +461,48 @@ test('a truncated listing withdraws nothing: a post on page two is not a deleted
   assert.equal(row.live, true);
 });
 
+test('a row that lives only in the durable mirror is reconciled too', async () => {
+  // On a serverless host the instance that runs the sync is usually not the one that
+  // served the publish. If reconciliation only walked the local table, a deleted post
+  // would stay live forever on every instance that never published it.
+  const objects = new Map();
+  const path = 'publish-ledger/2026-12-16/pub_durable_only.json';
+  blobStore.__setClient(() => ({
+    put: async (pathname, body) => { objects.set(pathname, body); return { pathname, url: `https://blob.example/${pathname}` }; },
+    list: async () => ({ blobs: [...objects.keys()].map((p) => ({ pathname: p, url: `https://blob.example/${p}` })), hasMore: false }),
+    get: async (url) => ({ statusCode: 200, stream: new Response(objects.get(url.replace('https://blob.example/', ''))).body }),
+  }));
+  process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_test';
+  const userId = db.prepare('SELECT id FROM users LIMIT 1').get().id;
+  objects.set(path, JSON.stringify({
+    id: 'pub_durable_only', userId, blogId: 'blog-durable-1', bloggerPostId: 'gone-1',
+    url: 'https://durable.example/gone', title: 'Published by another instance',
+    status: 'published', mode: 'publish', provider: 'google', dryRun: false,
+    publishedAt: '2026-12-16T05:00:00.000Z', createdAt: '2026-12-16T05:00:00.000Z',
+    presence: 'present', presenceCheckedAt: '2026-12-16T05:00:00.000Z', testPayload: false,
+  }));
+  const restore = stubBlogger({
+    blogs: [{ id: 'blog-durable-1', name: 'Durable', url: 'https://durable.example' }],
+    posts: () => ({ items: [] }),
+  });
+  let sync;
+  try {
+    sync = await json(await call('POST', '/api/publish-log/sync', { body: {} }));
+    assert.equal(sync.withdrawn, 1, 'the durable-only row was withdrawn');
+    const written = JSON.parse(objects.get(path));
+    assert.equal(written.presence, 'withdrawn', 'and the durable copy is the one that changed');
+    assert.ok(written.withdrawnAt, 'with the date it was found gone');
+    const merged = await json(await call('GET', '/api/publish-log?source=auto'));
+    const row = merged.rows.find((r) => r.id === 'pub_durable_only');
+    assert.equal(row.presence, 'withdrawn');
+    assert.equal(row.live, false);
+  } finally {
+    restore();
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    blobStore.__reset();
+  }
+});
+
 test('the sync asks Blogger which blogs exist instead of trusting this instance', async () => {
   const restore = stubBlogger({
     blogs: [{ id: 'blog-not-in-sqlite', name: 'Second blog', url: 'https://second.example' }],
