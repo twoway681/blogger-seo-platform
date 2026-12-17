@@ -1,19 +1,19 @@
 ---
 slot: held - ready 17 Dec 2026, 08:55 IST; the editor's held queue assigns the slot
-title: Oracle AI Capex: Nvidia and Its Customers Fund the Build
+title: Oracle AI Capex: Semafor Says Nvidia Funds the Build
 focus_keyword: Oracle AI capex
 labels: AI
 sources: 5 fetched 17 Dec 2026, passages pasted in oracle-customer-funded-capex.sources.json
 claim_gate: passes locally; every figure is quoted from a pasted passage
 internal_link: https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html - where the compute an agent actually runs on sits, and who owns it; stand-in, no explainer page is live
 image: Oracle's funding bridge chart from the Q2 FY2027 earnings release, 974x500, hotlinked from oracle.com
-word_count: 1455 in the body; the checker counts the whole file
+word_count: 1458 in the body; the checker counts the whole file
 kill_if: Oracle or Nvidia confirms different terms for the $15.7 billion facility, or Oracle draws on it and discloses a cost that contradicts the 10-Q, before the slot
 subject: Oracle's fiscal Q2 2027 results and who finances its AI data-centre build
 image_subject: Oracle's funding bridge chart, showing vendor financing, customer-provided hardware and prepayments against the remaining self-funded investment
 ---
 
-**Oracle spent $31 billion on data centres in the quarter to 30 November 2026 and reported negative free cash flow of $24.4 billion. The figure under the headline is how the rest of the build gets paid for: about $110 billion of upfront cash outlay deferred through customer prepayments, hardware its customers buy themselves, and vendor financing that Semafor reported comes from Nvidia. The buyers of AI capacity, and the chipmaker behind it, are now financing the build.**
+**Oracle spent $31 billion on data centres in the quarter to 30 November 2026 and reported negative free cash flow of $24.4 billion. The figure under the headline is how the rest of the build gets paid for: about $110 billion of upfront cash outlay deferred through customer prepayments, hardware its customers buy themselves, and vendor financing that Semafor reported comes from Nvidia. On Semafor's reporting, the buyers of AI capacity and the chipmaker behind it are both financing the build.**
 
 ![The funding bridge chart from the Oracle Q2 FY2027 earnings release: bars for the remaining self-funded investment, vendor financing of about 25 billion dollars, customer-provided hardware of about 45 billion, prepayments of about 40 billion, other cash flows of about 90 billion, and a final capital raise of 20 billion dollars.](https://www.oracle.com/a/pr/img/q2fy27-1.gif)
 

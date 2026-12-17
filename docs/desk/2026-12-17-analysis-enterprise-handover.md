@@ -15,8 +15,10 @@ bug in the standards runner that blocked a correct image.
 
 ## 2. The piece, and what it does that the announcement does not
 
-Title: **Oracle AI Capex: Nvidia and Its Customers Fund the Build**. Focus keyword: `Oracle
-AI capex`. Held, not scheduled.
+Title: **Oracle AI Capex: Semafor Says Nvidia Funds the Build**. Focus keyword: `Oracle
+AI capex`. Held, not scheduled. The title carries the attribution because the Nvidia link is
+Semafor's reporting, not a confirmed fact: an earlier title ("Nvidia and Its Customers Fund
+the Build") stated it flat and was blocked for it.
 
 Oracle's quarter was covered by the trades as "strong results, fully funded". The thing
 under it is who funds it:
