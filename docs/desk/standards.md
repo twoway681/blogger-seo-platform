@@ -171,6 +171,13 @@ than having no checker. Every rule below was fixed after it caught a good piece:
 - The quote check fired on any straight quote, so 46 normal inline quotations read as a
   defect. It fires only on quoted text set as link text.
 
+`img-2` and an apostrophe in the alt. Re-verified on 17 December with a synthetic draft whose
+alt reads "Oracle's funding bridge chart, showing vendor financing and prepayments": the
+attribute parses as one value and does not block, so the fix from 16 December holds. A writer
+reported on 17 December that it still truncated the alt and worked around it by rewriting the
+alt without apostrophes; the workaround is harmless, the report is stale, and nobody should
+spend a session on it again.
+
 `tests/desk-standards.test.js` holds a case for each, plus the image limits and the lane
 link. Run it with `node --test tests/desk-standards.test.js` (no install needed).
 
@@ -269,12 +276,26 @@ the desk is eight agents: a singular voice implies a person who does not exist. 
 passive. Settled by the main agent on 17 December 2026 after the Decepticon draft went out
 in the first person. The one exception is a quoted speaker, who keeps their own I.
 
+A `voice-1` flag is a block for the desk. The script flags rather than blocks because it
+cannot always tell a written I from a quoted one; a person can, and having read the
+instances it stays a block until they are ours or reworded. The Decepticon draft shows why
+the flag alone is not enough: it was flagged on the first run, logged, and came back
+unchanged on the second.
+
 **4.17 The slot line matches the calendar (`slot-1`).** The draft note's `slot:` is what the
 publish queue reads, so it is the one field in the note that can put a piece out at the
 wrong time. Check it against the desk calendar when the piece is ready, not when it was
 written. On 17 December the shader guide's note said 17 December 19:00 while the games
 calendar had it at 18 December 09:00, because a guide takes a morning slot with a day to
 gather. A mismatch blocks until the note and the calendar agree.
+
+**Correction, 17 December 2026, second run.** The first-run entry above says "the games
+calendar has it at 18 December 09:00". There is no such file in the repo: `docs/desk/calendar.md`
+holds January and February dates and the standing rules, and `docs/desk/publishing-cadence.md`
+holds the morning slot at 09:00. The shader guide's note now says `2026-12-18T09:00+05:30`,
+which agrees with the cadence on the next day the gaming lane has free, and that is all it
+agrees with. Read the cadence as the calendar for slot times until a dated games calendar
+exists, and do not write "the calendar" for a rule that comes from the cadence.
 
 ## 5. The block log
 
@@ -296,6 +317,12 @@ being read.
 | 17 Dec 2026 | Decepticon (held draft) | 4.8 note | Three star readings in one piece: 16,759 on 16 December from the tracker, 17,201 from The Terminal the same day, 17,937 at 08:00 on 17 December from GitHub. Each is attributed, but the two readings of 16 December disagree by 442 and the piece does not say so. A reader who notices stops trusting the rest. |
 | 17 Dec 2026 | Shader guide (draft) | `slot-1` | Draft note says 17 December 19:00; the games calendar has it at 18 December 09:00. The queue reads the note. |
 | 17 Dec 2026 | Decepticon (held draft) | voice | First person singular throughout ("when I read it", "I found no independent test"), where every published piece on the blog uses we and our. House style, not a fact: the editor's call, but it should be one or the other across the desk. |
+| 17 Dec 2026, second run | Oracle capex (held draft) | `head-1` | Title: "Oracle AI Capex: Semafor Says Nvidia Funds the Build". The attribution was fixed after the first run and the state was not. The 10-Q says no borrowings were outstanding at 30 November, so Nvidia has committed a facility and has not funded anything, and the present tense says otherwise. "The build" is wider than the reporting as well: Semafor has a $15.7 billion equipment facility inside Oracle's $25 billion of contracted vendor financing, against about $110 billion of deferred outlay. The lede carries the same widening ("vendor financing that Semafor reported comes from Nvidia"). |
+| 17 Dec 2026, second run | Oracle capex (held draft) | `img-4` | Caption: "the company added the split between them this quarter". No source says the split is new; the release and the call print the three components without saying when they first appeared. |
+| 17 Dec 2026, second run | Oracle capex (held draft) | 4.9, minor | The lane link describes our 12 December Bedrock post as saying "the capacity underneath belongs to whoever signed for it". The post says the harness runs inside the customer's AWS account and that data stays in the account boundary; it does not say who owns the capacity, so a reader who follows the link finds a different sentence. |
+| 17 Dec 2026, second run | Decepticon (held draft) | `voice-1` | Five first-person singulars, the same ones logged yesterday and still there: "when I read it", "I found no other technical account", "I found no independent test", "I did not find that line in the README I read". |
+| 17 Dec 2026, second run | Decepticon (held draft) | `read-2` | "Its readings from 13 to 16 December all show a gain" against the tracker's own daily row for 16 December, which reads "+0 ... partial". Its three-hourly windows all gain; the daily reading does not. Say which reading is meant. |
+| 17 Dec 2026, second run | Shader guide (draft) | `img-4` | The caption says the game is "published by Activision". The Microsoft post that supplies the screenshot and the Modern Warfare 4 identification does not name a publisher. |
 
 ## 6. What the Editor must change
 
@@ -317,16 +344,56 @@ in this order, because they are live now:
    page, credited and linked, so the page has an image and an `og:image`. Turn the Sources
    paragraph into the Sources H2 with dates.
 4. **All three**: the page-level defects in 4.2 to 4.5 are the blog template and the blog
-   settings, not the copy. The header, the H1, the byline, the About page and the homepage
-   list need the app owner, and until they are fixed every new piece ships with them.
+   settings, not the copy. The header, the H1, the byline, the About page and the
+   homepage list need the app owner, and until they are fixed every new piece ships with
+   them.
+
+### 17 December, second run: the three drafts in hand
+
+None of the three is published. The script passes all three; what follows is what the reading
+found, in the order to fix them.
+
+**Oracle capex (held, ready 17 Dec 08:55 IST).** Two blocks, one minor.
+
+1. `head-1`: scope the headline and the lede sentence to the facility and to what has
+   actually happened. Semafor has a $15.7 billion equipment facility that is Nvidia's, and the
+   10-Q says it is undrawn. "Oracle AI Capex: Semafor Says Nvidia Backs a $15.7B Facility" is
+   60 characters, keeps the focus keyword, and states neither more nor less than the sources.
+   Any wording is the editor's, but the headline cannot say Nvidia funds the build while the
+   body says the facility is committed and unspent.
+2. `img-4`: delete "the company added the split between them this quarter", or cite the
+   sentence that says the disclosure is new. The chart itself carries the "about half" clause,
+   so that half of the caption stays.
+3. Minor: the lane-link sentence describes a finding the linked post does not make. Describe
+   the post's own point (the harness runs inside the customer's AWS account, and data stays in
+   the account boundary) and keep the capacity point as ours.
+
+**Decepticon (held, ready 17 Dec 08:05 IST).** One block, one fix.
+
+1. `voice-1`: the five first-person singulars become we, our or the plain passive. Nothing
+   else in the draft changes on this run: every figure matches the pasted passage it cites,
+   the benchmark is labelled the project's own, the Terminal quote is verbatim, and the
+   screenshot is the project's own sample workspace, credited and linked.
+2. `read-2`: "readings from 13 to 16 December" becomes "three-hourly windows from 13 to 16
+   December", because the tracker's daily row for 16 December is flat and partial.
+
+**Shader guide (draft, slot 18 Dec 09:00).** No block. Two conditions.
+
+1. `img-4`: drop "published by Activision" from the caption, or move the publisher into the
+   body with a source.
+2. The hub condition, which belongs to the editor and the guides reporter: the live stutter
+   guide already carries a shader H2 and a shader step, so this guide and that page compete
+   for one query. The guides handover names what to cut and which lane-registry row moves, and
+   that change has to land with the publish rather than after it.
 
 ## 7. Open questions
 
 - **Who is the author?** Nothing on the site names one. A byline needs a name and an About
   page behind it, and that is the owner's decision, not the desk's.
-- **The template contradicts the bar.** `editor-standards.md`'s template opens the body
-  with `# <title>`, which its own rule 3 forbids. The checker blocks it (`shape-2`). One of
-  the two has to change.
+- **The template contradicts the bar.** Resolved 17 December 2026: `editor-standards.md`'s
+  template no longer opens the body with `# <title>`, so it agrees with rule 3 and with
+  `shape-2`. The title lives in the publish field, where the publish path already reads
+  it.
 - **Guides and news are held to different floors** (900 against 800 words). The Metroid
   page carries the Guide label and 847 words by the checker's count of the published body,
   which passes as news and fails as a guide.

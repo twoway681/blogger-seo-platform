@@ -104,6 +104,9 @@ kill_if: (what would make this not run)
 
 ## Template
 
+The body opens with the lede. The title goes in the publish field, never as an H1 in the
+body (rule 3, and the checker blocks it as `shape-2`).
+
 ```markdown
 ---
 slot: 2026-12-17T09:30+05:30
@@ -117,8 +120,6 @@ image:
 word_count:
 kill_if:
 ---
-
-# <title>
 
 <lede: the 25-90 word answer>
 
