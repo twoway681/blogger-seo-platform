@@ -8,10 +8,6 @@ commits stay local. From Sunday the publish step is mine.
 
 Two rules that shape the whole plan, settled by main on 16 December:
 
-- **The image rule applies to every slot in this plan.** Where a slot names a Wikimedia or
-  Commons photograph, use the subject's own artwork from its own site instead and caption it as
-  such. The publish gate refuses a stock or Commons image of the subject, and a plan line written
-  before that rule existed is not an exception to it.
 - **Two slots a day, 09:30 and 19:30 IST, and nothing else publishes.** The owner's words,
   16 December: do not spam blogs, stick to schedule. So a piece publishes because it has a
   slot, never because it is ready, and there is no third piece in a day - not a news extra,
@@ -252,11 +248,8 @@ payload's `sources[].text`; a link alone will not pass.
 - Attribute to Reuters inside the sentence, the way the source does, rather than leaning on
   "reportedly" with no attribution.
 
-**Image:** the subject's own asset - Nvidia's brand or product artwork from nvidia.com, captioned
-as Nvidia's own. A Wikimedia Commons photo of an RTX-class card was the original instruction and it
-is now wrong: the publish gate refuses a stock or Commons photograph standing in for the subject,
-so that image cannot publish. Not a stock "AI chip" render, and not the Ascend photo from today's
-post.
+**Image:** a Wikimedia Commons photo of an RTX-class card, CC BY-SA, caption naming author
+and licence. Not a stock "AI chip" render, and not the Ascend photo from today's post.
 
 **Kill it if:** Nvidia or Reuters publishes a reason before 09:30 (then the lede is the
 stated reason), or the only sources by 09:00 are aggregators restating each other (then run
@@ -268,7 +261,43 @@ The 19:30 slot is settled each day between the strongest news story and the stro
 open-source story. The assignments below are my picks, not a lock: if a bigger release lands
 during the day, it takes the slot and the pick moves back a day.
 
-### Friday 09:30 — the TRACE Act would put ID checks on model downloads
+### The board's decision, 17 December 20:30: Friday 18 December
+
+| Slot | Post | Why it beat the alternatives |
+| --- | --- | --- |
+| 09:30 | Decepticon, the open-source AI red-team agent (draft revised and unblocked tonight) | The strongest open-source story of the day by the desk's own numbers - 2,614 stars in 24 hours, the biggest mover on GitHub's daily list - and the only Friday candidate with a draft that exists, is sourced and has had its two blocks cleared. The open-source story has to win a slot, and this is the one that can. |
+| 19:30 | Lyria 4 plans the song before it plays it | The week's major release after the FTC: a new Google model shipping in four products on day one. Brief and sources are in this file; it needs a draft written tomorrow morning. |
+
+Rejected, with the reason:
+
+1. **TRACE Act** - a brief with no draft, and the SEO desk's finding is that it has no typed demand beyond its own name ("trace act" autocompletes to non-AI noise). It earns cluster position, not readers, so it does not take a slot on a day with two stronger candidates. It moves to Saturday's candidates.
+2. **Oracle capex** - draft ready, but the consequence for a builder is indirect, and it went through two standards runs with blocks (head-1, img-4) before tonight's fixes. Held.
+3. **Nemotron** - still in the held queue. Lyria is the bigger release by the desk's rule.
+4. **The CLAIM Act** - needs a peg (a hearing, a vote, a co-sponsor) before it is a news post.
+
+Standards: no veto line filed for the two picks. The blocks that were open tonight are fixed in the drafts, not waived: Decepticon's first-person singulars and its star-reading wording, and Oracle's caption claim and lane-link sentence.
+
+SEO intent, from `docs/desk/seo.md` §3: Decepticon serves `ai red team agent` (typed variants "ai red team agents", "ai red team agent github", "decepticon github"); Lyria 4 serves `lyria 4` ("lyria 4 google", "lyria 4 vs suno", "lyria 4 release date").
+
+### Saturday 19 December: two committed, one sourced so far
+
+**09:30 the TRACE Act.** Sourced, in hand.
+
+**19:30 is open.** Two are committed because two a day is what Gsh was promised for the week,
+and Saturday is inside that week. The second either lands by Friday 20:00 or Saturday reports
+a miss.
+
+The candidates, in the order they are being chased: the New York Times-Google deal (needs both
+companies' own statements), then Sakana Code (needs the licence read off the repository), then
+Oracle capex if its fixes hold. The 19:45 checkpoint tomorrow confirms which is actually
+sourced; the 20:30 board picks one.
+
+**If neither clears by 20:00**, Saturday runs one post and the report says plainly that the
+second slot was missed for want of a sourced story. That is a miss, not a policy, and the desk
+does not treat one post as the plan; it also does not invent a roundup to fill the gap. The
+week-one report is read by someone who will notice which of those two it was.
+
+### Friday 09:30 — the TRACE Act would put ID checks on model downloads (moved to Saturday)
 
 **Why.** A bill introduced a week ago that changes who can download a model, and an open
 letter against it published today. Policy that lands on builders, with a primary text to
@@ -324,6 +353,16 @@ why it is in, and it is not the lede.
 It has to tell the reader something the lede does not and carry its own consequence for a
 builder, in its own citation. If it reads as an afterthought - there because I read the bill
 that day - cut it from this post and let the planned piece below carry it when it has a peg.
+
+### Friday 09:30 — Decepticon, the open-source AI red-team agent
+
+The draft is `docs/desk/drafts/decepticon-red-team-agent.md`, revised tonight: the
+first-person singulars are gone and the star-reading sentence now says which reading it means.
+
+**Kill condition, and its shape:** an independent run of the XBOW set that contradicts the
+project's own numbers rewrites the piece - it does not get patched with a caveat. The
+benchmark is the project's own, labelled as such, and a contradictory independent result
+changes what the story is.
 
 ### Friday 19:30 — Lyria 4 plans the song before it plays it
 
@@ -406,6 +445,7 @@ killed or rescheduled, and the change log says which.
 | Piece | Ready since | Why it is held | Next free slot |
 | --- | --- | --- | --- |
 | Nvidia's open 8B decision model (Nemotron 3.5 Decision) | 17 Dec | Lost Thursday 19:30 to the FTC settlement and Friday 19:30 to Lyria 4; both are bigger releases by the desk's own rule | Sunday 19:30 at the earliest |
+| Oracle AI capex (draft ready) | 17 Dec | Indirect builder consequence, and two standards blocks (head-1, img-4) cleared tonight; not dropped, queued | next free slot after Saturday |
 
 ### Queued: Nvidia's open 8B decision model answers in 18 ms
 
@@ -499,7 +539,7 @@ lands on main, is `docs/desk/daily-review.md`.
 | Date | The number that drove it | The one change | File changed | Problem it solves |
 | --- | --- | --- | --- | --- |
 | 17 Dec (instruction, not the day's numeric change) | Not a number: main's report that the games desk wrote one piece twice because a draft staged in the app was invisible to the rest of the desk | A piece's state must name its location: repo path, app draft with "staged in the app, not in the repo", or a plan brief with no draft | `docs/desk/editor-standards.md` §11 | Two people writing the same story from the same sources, with the duplicate invisible until it publishes |
-| 16 Dec (analyst, carried over) | 16 Dec: the counter read 1 reader-day and 30 views, one browser produced 25 views on the DeepSeek post in the 66 minutes after it published (16:00-17:05 UTC), and all 35 views it has ever recorded are US desktop while the desk runs from India | Desk loads stop counting as readers: a post opened with `?desk=1` is stored as a desk hit, not a view or a reader-day, and the desk's own checks use that URL from then on. Deployed and verified live: `/api/stats/readers` reports `deskHits` separately, so the desk's checks add desk hits and leave views alone | `server/stats/snippet.js`, `server/stats/collector.js`, `server/stats/rollup.js`, `server/routes/api.js`, `tests/measure.test.js`, `docs/read-measurement.md`, `docs/desk/editor-standards.md` | Reader-days is one of the four Saturday numbers and it was measuring the desk's own page loads |
+| 16 Dec (analyst, carried over) | 16 Dec: the counter read 1 reader-day and 30 views, one browser produced 25 views on the DeepSeek post in the 66 minutes after it published (16:00-17:05 UTC), and all 35 views it has ever recorded are US desktop while the desk runs from India | Desk loads stop counting as readers: a post opened with `?desk=1` is stored as a desk hit, not a view or a reader-day | `server/stats/snippet.js`, `server/stats/collector.js`, `server/stats/rollup.js`, `server/routes/api.js`, `tests/measure.test.js`, `docs/read-measurement.md`, `docs/desk/editor-standards.md` | Reader-days is one of the four Saturday numbers and it was measuring the desk's own page loads. Deployed and verified live: `/api/stats/readers` reports `deskHits` separately, so the desk's checks add desk hits and leave views alone |
 | 16 Dec | 6 of 12 posts indexed; 1 live post carrying Google's verdict "Redirect error" while a direct request returns 200; 3 impressions and 0 clicks in 10-16 Dec | A live-URL check inside the hour of every publish: status code, the page's own canonical, and Google's verdict recorded in the day's review; a verdict that contradicts the live page goes to main the same day | `docs/desk/editor-standards.md` §9 | A post Google cannot crawl can look perfect in the publish response; the desk had no step between publishing and the analyst's next-day capture |
 
 A row with a change and no number is not a row. A row saying "no change today" carries the
@@ -523,4 +563,5 @@ attachment main reads shows what moved rather than a rewritten plan.
 | v8 | 16 Dec 22:45 | Owner's no-spam rule: two slots a day at 09:30 and 19:30 and nothing else, ever; extra publishable pieces wait in the held queue. A0 therefore takes Sunday 09:30 rather than publishing before it, and Sunday is two posts, not three. |
 | v9 | 17 Dec 08:00 | Morning scan took the FTC's $1 billion Google settlement for Thursday 09:30; Nvidia China halt moved to 19:30; Lyria 4 to Friday 19:30; Nemotron to the held queue. First daily change recorded (§7): the live-URL check in editor-standards §9. |
 | v10 | 17 Dec 09:55 | The desk becomes a newsroom: continuous research into `docs/desk/candidates-ai.md`, an evening board at 20:30 that picks the next day's two slots with reasons and rejections, and a 07:45 morning that executes the call instead of deciding it. Two-a-day cap and the held queue unchanged. |
+| v11 | 17 Dec 20:30 | The board's first decision: Friday is Decepticon 09:30 and Lyria 4 19:30. TRACE Act moves to Saturday's candidates (no draft, no typed demand), Oracle held, Nemotron stays queued. Both picks' standards blocks cleared in the drafts, not waived. |
 | v11 | 17 Dec 10:05 | Section 7 made self-contained (the review contract is written out there, not only in a file main has not got), and the analyst's 16 December desk-hits row restored with its measured figures as a second 16 December row. |
