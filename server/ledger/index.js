@@ -58,6 +58,10 @@ const FIELDS = [
   ['presence_checked_at', 'presenceCheckedAt'],
   ['withdrawn_at', 'withdrawnAt'],
   ['test_payload', 'testPayload'],
+  ['verified', 'verified'],
+  ['verified_at', 'verifiedAt'],
+  ['verify_json', 'verifyJson'],
+  ['render_screenshot', 'renderScreenshot'],
   ['created_at', 'createdAt'],
 ];
 
@@ -82,6 +86,10 @@ function fromDb(record) {
   out.indexingRequested = Boolean(record.indexing_requested);
   out.publishedAtEstimated = Boolean(record.published_at_estimated);
   out.testPayload = Boolean(record.test_payload);
+  out.verified = Boolean(record.verified);
+  if (record.verify_json) {
+    try { out.verification = JSON.parse(record.verify_json); } catch (err) { out.verification = null; }
+  }
   if (record.seo_json) {
     try { out.seo = JSON.parse(record.seo_json); } catch (err) { out.seo = null; }
   }
@@ -111,7 +119,7 @@ function decorate(row) {
 // Columns SQLite declares NOT NULL with a default. A row built without one of these
 // must get 0 rather than null, or the insert fails on the constraint - which is how a
 // backfill row would have stopped the whole backfill without saying so.
-const NOT_NULL_FLAGS = new Set(['dry_run', 'indexing_requested', 'published_at_estimated', 'test_payload']);
+const NOT_NULL_FLAGS = new Set(['dry_run', 'indexing_requested', 'published_at_estimated', 'test_payload', 'verified']);
 
 function insert(row) {
   const cols = FIELDS.map(([col]) => col);
@@ -254,6 +262,12 @@ async function recordPublish(entry) {
     presenceCheckedAt: result && result.id && entry.status === 'published'
       ? (entry.publishedAt || new Date().toISOString()) : null,
     testPayload: isTestPayload(post, entry) ? 1 : 0,
+    // What the live page looked like when the publish finished. `verified` is 0 for a page
+    // that could not be read, which is not the same as a page that failed.
+    verified: entry.verification && entry.verification.ok ? 1 : 0,
+    verifiedAt: entry.verification ? entry.verification.fetchedAt || null : null,
+    verifyJson: entry.verification ? JSON.stringify(entry.verification) : null,
+    renderScreenshot: entry.renderScreenshot || null,
     createdAt: entry.startedAt || new Date().toISOString(),
   });
   decorate(row);
@@ -654,6 +668,10 @@ function toReport(rows = [], { since = null, until = null, generatedAt = null } 
       live: Boolean(r.live),
       // What the last check found on the blog, and when. `withdrawn` means the post
       // was published and has since been deleted or reverted; the row stays.
+      verified: Boolean(r.verified),
+      verifiedAt: r.verifiedAt || null,
+      verification: r.verification || null,
+      renderScreenshot: r.renderScreenshot || null,
       presence: r.presence || null,
       presenceCheckedAt: r.presenceCheckedAt || null,
       withdrawnAt: r.withdrawnAt || null,

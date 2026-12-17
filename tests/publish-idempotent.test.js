@@ -83,3 +83,22 @@ test('the editor disables the button while a publish is in flight', () => {
   assert.match(fn, /disabled = true/, 'the button is not disabled on submit');
   assert.match(fn, /Publishing\.\.\./, 'no visible progress');
 });
+
+// A refused publish creates no post, so this adds nothing to the fake provider's id
+// sequence - which is why the integration case lives here rather than in its own file.
+test('a stock hero image is reported by the gate, and blocks once the publish reaches a blog', async () => {
+  const created = await (await call('POST', '/api/posts', { body: { blogId: 'blog-idem', title: 'Stock hero' } })).json();
+  const html = '<p>The order requires a search option without chatbot modes.</p>'
+    + '<figure><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/X.jpg/960px-X.jpg" alt="A classroom"></figure>'
+    + '<p>Sources: <a href="https://source.example/vendor">Vendor page</a>.</p>';
+  await call('PUT', `/api/posts/${created.id}`, { body: { html, sources: [{ url: 'https://source.example/vendor', title: 'Vendor page', text: PASSAGE }] } });
+  const res = await call('POST', `/api/posts/${created.id}/publish`, { body: { mode: 'publish' } });
+  // The fake provider puts nothing in front of a reader, so the gate reports rather than blocks.
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  const rules = (body.gateWarnings || []).map((f) => f.rule);
+  assert.ok(rules.includes('image-stock'), `the stock hero is named (got ${JSON.stringify(rules)})`);
+  assert.ok(rules.includes('image-source-missing'), 'and the missing source record');
+  const stock = (body.gateWarnings || []).find((f) => f.rule === 'image-stock');
+  assert.match(stock.message, /upload\.wikimedia\.org/, 'the message names the image host');
+});

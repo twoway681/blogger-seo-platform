@@ -7,18 +7,18 @@ labels: AI
 sources: 3 fetched 17 Dec 2026, passages pasted in 2026-12-17-0930-ftc-google-gemini-children.sources.json
 claim_gate: passes; every figure is quoted from a pasted passage, complaint and order kept apart
 internal_link: https://blogsmithai.blogspot.com/2026/12/california-orders-ai-emergency-shutoff.html - what a regulator can order versus what a legislature must pass
-image: Kagugu Classroom, One Laptop per Child, CC BY 2.0, via Wikimedia Commons, hotlinked from upload.wikimedia.org
+image: Google's Search experience admin panel for a school account, from Google's 16 December post on the controls, hotlinked from storage.googleapis.com - replaced the Wikimedia classroom photograph at 11:41 IST on 17 December after the user flagged it
 word_count: about 1,050 in the body
 kill_if: Google's statement contradicts a term of the order, or the order text turns out to be a secondhand summary, before the slot
 subject: The FTC's $1 billion COPPA settlement with Google over Gemini defaults for children under 13
-image_subject: Children working at laptops in a classroom, the setting the FTC's complaint is about
+image_subject: Google's Search experience setting for a school account, the control the order requires
 ---
 
 **Google will pay a record $1 billion to settle Federal Trade Commission charges that it turned Gemini on by default for children under 13 without clearly notifying parents or getting their consent. The FTC filed a complaint and a stipulated final order on 16 December in the Northern District of California, by a 2-0 vote. Nothing binds Google yet: a stipulated order carries the force of law only when the district judge approves and signs it, so everything below is what the proposed order requires.**
 
-![Students at desks working at green laptops in a classroom, with a chalkboard of maths behind them](https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Kagugu_Classroom_%284844912130%29.jpg/960px-Kagugu_Classroom_%284844912130%29.jpg)
+![Google's Search experience admin setting for a school account, showing four options: Standard, Enhanced learning (beta), Web and Blocked](https://storage.googleapis.com/gweb-uniblog-publish-prod/images/Search_Experience_Keyword_Hero.width-1200.format-webp.webp)
 
-Image: students at Kagugu Ecole Primaire in Kigali, Rwanda. Photo: One Laptop per Child, CC BY 2.0, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kagugu_Classroom_(4844912130).jpg).
+Image: Google's Search experience setting for a school account, from its [16 December post on the controls](https://blog.google/products-and-platforms/products/education/ai-products-controls/).
 
 *Checked 17 December 2026: the FTC's release and the order terms it quotes, Google's own post on the controls, and the BBC's account of the school reaction. Nothing here was tested by us; the order's terms come from the FTC's text and the controls come from Google's description of what it will build.*
 

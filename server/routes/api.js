@@ -13,6 +13,8 @@ const { generateLlmsTxt } = require('../aeo/llmstxt');
 const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
 const { withByline } = require('../seo/byline');
+const { runPublishGate } = require('../publish/gate');
+const { verifyRendered } = require('../publish/verify');
 const { ensureSocialImage } = require('../images/social');
 const { buildBreadcrumbSchema } = require('../seo/schema');
 const { checkClaims } = require('../claims/check');
@@ -78,6 +80,12 @@ function parseSources(raw) {
 function publishError(res, err) {
   if (err && err.code === 'claims_blocked') {
     return res.status(409).json({ error: 'claims_blocked', message: err.message, blocking: true, check: err.check });
+  }
+  // A hold the author can clear - a stock image, for instance - is the app's answer, not a
+  // gateway failure: 409 with its own code, so a client can show the message and offer the
+  // way through instead of retrying a publish that will fail the same way.
+  if (err && err.status === 409 && err.code) {
+    return res.status(409).json({ error: err.code, message: err.message, check: err.check || null });
   }
   return res.status(502).json({ error: 'publish_failed', message: err.message });
 }
@@ -526,9 +534,10 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
   // the row and leaves it out of every count (server/ledger isTestPayload).
   const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt, test: opts.test === true };
   try {
-    const out = await runPublish(user, post, mode, scheduledAt);
+    const out = await runPublish(user, post, mode, scheduledAt, opts);
     const recorded = await recordSafely({
       ...base,
+      verification: out.verification || null,
       status: out.status,
       dryRun: Boolean(out.dryRun),
       provider: config.effectiveProvider,
@@ -587,7 +596,19 @@ async function recordSafely(entry) {
   }
 }
 
-async function runPublish(user, post, mode, scheduledAt) {
+// The gate's verdict, applied. Split out so both branches are testable without a blog.
+function assertPublishGate(gate, { blocks = false } = {}) {
+  if (!gate || gate.ok) return [];
+  const failures = gate.failures || [];
+  if (!blocks) return failures;
+  const err = new Error(`This post is held by the publish gate: ${failures.map((f) => f.message).join(' ')}`);
+  err.code = 'publish_gate_blocked';
+  err.status = 409;
+  err.check = gate;
+  throw err;
+}
+
+async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   // Pre-publish claim check. Runs on everything that becomes public; a draft is
   // only reported on, so the writer can still save work in progress. Sources come
   // from the draft record, which lives in object storage.
@@ -673,6 +694,21 @@ async function runPublish(user, post, mode, scheduledAt) {
     scheduledAtIso: mode === 'schedule' ? new Date(scheduledAt).toISOString() : undefined,
     measureEndpoint: config.measure.enabled ? config.measure.endpoint : null,
   });
+
+  // The publish gate. Every rule the desk wrote down is checked here, against the body
+  // Blogger is about to be given, and a failure stops the publish with the rule named.
+  const gate = runPublishGate({
+    title: post.title,
+    html: post.html,
+    content: payload.content,
+    imageSource: opts.imageSource || null,
+    stockReason: opts.stockReason || (opts.allowStockImage ? 'the caller declared the image choice deliberate' : ''),
+    measurementOn: config.measure.enabled,
+  });
+  // A publish that will reach a real blog is gated: nothing reader-facing goes out with a
+  // failed rule. With the fake provider nothing reaches a reader, so the same failures come
+  // back as warnings instead of stopping the call.
+  const gateWarnings = assertPublishGate(gate, { blocks: provider.isGoogle() && config.livePublishingEnabled });
 
   // Safety gate: with the real provider, only actually call Blogger when PUBLISH_MODE=live.
   const dryRun = provider.isGoogle() && !config.livePublishingEnabled;
@@ -824,8 +860,21 @@ async function runPublish(user, post, mode, scheduledAt) {
     });
   }
 
+  // Read the live page. A publish that returns 200 from Blogger is not yet a page a reader
+  // can use, and this week the rendered page was wrong while the response looked perfect.
+  let verification = null;
+  if (postUrl && mode === 'publish' && !dryRun) {
+    verification = await verifyRendered(postUrl, { title: post.title });
+    if (!verification.ok) {
+      const failed = (verification.checks || []).filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`).join('; ');
+      console.warn(`[verify] the live page did not verify: ${failed || verification.error}`);
+    }
+  }
+
   return {
     ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub,
+    verification,
+    gateWarnings,
     social: social.report,
     hubs: hubsSynced, pagesSitemap, hubLine: { status: related.hub ? related.hub.status : 'no_lane', url: related.hub ? related.hub.url : null, added: hubLineAdded },
     bing: bingSubmission, claims,
@@ -865,7 +914,7 @@ router.post('/posts/batch/publish', requireAuth, async (req, res) => {
 router.post('/publish-now', requireAuth, async (req, res) => {
   const {
     blogId, title = '', html = '', metaDescription = '', focusKeyword = '', labels = [], mode = 'publish',
-    sources = [], claimReview = null, test = false,
+    sources = [], claimReview = null, test = false, allowStockImage = false,
   } = req.body || {};
   if (!blogId) return res.status(400).json({ error: 'blogId required' });
   if (!String(title).trim() || !String(html).trim()) return res.status(400).json({ error: 'title_and_body_required' });
@@ -882,7 +931,7 @@ router.post('/publish-now', requireAuth, async (req, res) => {
     status: 'draft',
   };
   try {
-    res.json(await performPublish(req.user, post, mode, undefined, { sources: parseSources(sources), claimReview, test: test === true }));
+    res.json(await performPublish(req.user, post, mode, undefined, { sources: parseSources(sources), claimReview, test: test === true, allowStockImage: allowStockImage === true, imageSource: req.body && req.body.imageSource, stockReason: req.body && req.body.stockReason }));
   } catch (err) {
     publishError(res, err);
   }
@@ -911,7 +960,7 @@ function recentlyPublished(post) {
 router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   const post = await getPost(req, res);
   if (!post) return;
-  const { mode = 'publish', scheduledAt, sources, claimReview = null, test = false } = req.body || {};
+  const { mode = 'publish', scheduledAt, sources, claimReview = null, test = false, allowStockImage = false } = req.body || {};
   if (mode === 'schedule' && !scheduledAt) return res.status(400).json({ error: 'scheduledAt required for schedule mode' });
   if (mode === 'schedule' && !(new Date(scheduledAt) > new Date())) return res.status(400).json({ error: 'scheduledAt must be in the future' });
   // An empty array from the client means "I have none loaded", not "clear them":
@@ -941,7 +990,8 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
     }
   }
   const work = performPublish(req.user, post, mode, scheduledAt, {
-    sources: sourceOverride, claimReview, test: test === true,
+    sources: sourceOverride, claimReview, test: test === true, allowStockImage: allowStockImage === true,
+    imageSource: (req.body && req.body.imageSource) || null, stockReason: (req.body && req.body.stockReason) || '',
   });
   inFlightPublishes.set(key, work);
   try {
@@ -1623,3 +1673,5 @@ router.post('/blogs/:blogId/hubs/sync', requireAuth, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.assertPublishGate = assertPublishGate;
+module.exports.runPublish = runPublish;

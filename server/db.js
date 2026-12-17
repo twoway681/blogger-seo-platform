@@ -159,6 +159,12 @@ CREATE TABLE IF NOT EXISTS publishes (
   presence_checked_at TEXT,               -- when presence was last established
   withdrawn_at TEXT,                      -- when a check first found the post gone
   test_payload INTEGER NOT NULL DEFAULT 0, -- 1 when the payload was a test, which never counts
+  -- The publish gate and the live page: a publish is not done until the rendered page has been
+  -- read, so the row carries what the check found and when.
+  verified INTEGER NOT NULL DEFAULT 0,
+  verified_at TEXT,
+  verify_json TEXT,
+  render_screenshot TEXT,                 -- where the 360px screenshot of the live page is kept
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS publishes_published_at ON publishes (published_at DESC);
@@ -176,6 +182,10 @@ for (const [col, decl] of [
   ['presence_checked_at', 'TEXT'],
   ['withdrawn_at', 'TEXT'],
   ['test_payload', 'INTEGER NOT NULL DEFAULT 0'],
+  ['verified', 'INTEGER NOT NULL DEFAULT 0'],
+  ['verified_at', 'TEXT'],
+  ['verify_json', 'TEXT'],
+  ['render_screenshot', 'TEXT'],
 ]) {
   try { db.exec(`ALTER TABLE publishes ADD COLUMN ${col} ${decl}`); } catch { /* column already present */ }
 }
