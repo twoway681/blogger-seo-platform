@@ -868,6 +868,26 @@ router.post('/publish-now', requireAuth, async (req, res) => {
   }
 });
 
+// A publish takes seconds. A second click, a double tap or a retry on a flaky network
+// must not create a second post: the route is idempotent for a short window, and two
+// concurrent requests for the same draft share one publish.
+const PUBLISH_WINDOW_MS = 120000;
+const inFlightPublishes = new Map(); // `${userId}:${postId}` -> Promise<result>
+
+function storedPublishResult(post) {
+  let payload = null;
+  try { payload = post.lastPayloadJson ? JSON.parse(post.lastPayloadJson) : null; } catch { payload = null; }
+  if (!payload || !payload.result) return null;
+  return payload.result;
+}
+
+function recentlyPublished(post) {
+  if (!post || post.status !== 'published' || !post.publishedUrl) return false;
+  const at = Date.parse(post.updatedAt || '');
+  if (!Number.isFinite(at)) return false;
+  return Date.now() - at < PUBLISH_WINDOW_MS;
+}
+
 router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   const post = await getPost(req, res);
   if (!post) return;
@@ -881,12 +901,36 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   // are actually cleared.
   const sentSources = sources !== undefined ? parseSources(sources) : undefined;
   const sourceOverride = sentSources && sentSources.length ? sentSources : undefined;
+
+  // Already published a moment ago: return that result rather than publishing twice.
+  if (mode === 'publish' && recentlyPublished(post)) {
+    const stored = storedPublishResult(post);
+    return res.json({
+      ok: true, mode, dryRun: false, status: post.status, idempotent: true,
+      result: stored || { url: post.publishedUrl }, canonicalUrl: post.publishedUrl,
+    });
+  }
+  // Two requests at once for the same draft share one publish.
+  const key = `${req.user.id}:${post.id}`;
+  if (inFlightPublishes.has(key)) {
+    try {
+      const shared = await inFlightPublishes.get(key);
+      return res.json({ ...shared, idempotent: true });
+    } catch (err) {
+      return publishError(res, err);
+    }
+  }
+  const work = performPublish(req.user, post, mode, scheduledAt, {
+    sources: sourceOverride, claimReview,
+  });
+  inFlightPublishes.set(key, work);
   try {
-    res.json(await performPublish(req.user, post, mode, scheduledAt, {
-      sources: sourceOverride, claimReview,
-    }));
+    const out = await work;
+    res.json(out);
   } catch (err) {
     publishError(res, err);
+  } finally {
+    inFlightPublishes.delete(key);
   }
 });
 

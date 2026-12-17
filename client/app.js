@@ -1611,6 +1611,25 @@ async function save() {
 }
 
 async function publish(mode, when, claimReview) {
+  // A publish takes seconds and the app used to give no sign it had started, so the
+  // editor clicked again and produced a second live post of the same article. One
+  // publish at a time, visibly, and the button comes back only when it is over.
+  if (state.publishing) return;
+  const buttons = ['pub-now', 'pub-draft', 'pub-schedule']
+    .map((id) => document.getElementById(id)).filter(Boolean);
+  const labels = buttons.map((b) => b.textContent);
+  state.publishing = true;
+  buttons.forEach((b) => { b.disabled = true; });
+  if (buttons[0]) buttons[0].textContent = mode === 'draft' ? 'Saving draft...' : 'Publishing...';
+  try {
+    return await publishOnce(mode, when, claimReview);
+  } finally {
+    state.publishing = false;
+    buttons.forEach((b, i) => { b.disabled = false; b.textContent = labels[i]; });
+  }
+}
+
+async function publishOnce(mode, when, claimReview) {
   // A failed autosave must not block publishing: the editor state is what gets sent.
   try { await save(); } catch (err) { /* keep going */ }
   // The confirmation is skipped only when this is the retry after an explicit
@@ -1645,7 +1664,9 @@ async function publish(mode, when, claimReview) {
         },
       });
     }
-    if (res.dryRun) {
+    if (res.idempotent && res.result && res.result.url) {
+      toast(`Already published a moment ago: ${res.result.url}`);
+    } else if (res.dryRun) {
       toast('Dry run complete - payload built, nothing sent. Use View payload to inspect it.');
     } else if (res.result && res.result.url) {
       const bingNote = res.bing && res.bing.submitted && res.bing.submitted.length ? ' - sent to Bing'

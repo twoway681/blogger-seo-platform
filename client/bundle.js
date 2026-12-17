@@ -25233,6 +25233,25 @@ Reddit: ${d.intentUrls.reddit}`, null);
     if (s) s.textContent = `Saved ${(/* @__PURE__ */ new Date()).toLocaleTimeString()}`;
   }
   async function publish(mode, when2, claimReview) {
+    if (state.publishing) return;
+    const buttons = ["pub-now", "pub-draft", "pub-schedule"].map((id) => document.getElementById(id)).filter(Boolean);
+    const labels = buttons.map((b) => b.textContent);
+    state.publishing = true;
+    buttons.forEach((b) => {
+      b.disabled = true;
+    });
+    if (buttons[0]) buttons[0].textContent = mode === "draft" ? "Saving draft..." : "Publishing...";
+    try {
+      return await publishOnce(mode, when2, claimReview);
+    } finally {
+      state.publishing = false;
+      buttons.forEach((b, i2) => {
+        b.disabled = false;
+        b.textContent = labels[i2];
+      });
+    }
+  }
+  async function publishOnce(mode, when2, claimReview) {
     try {
       await save();
     } catch (err) {
@@ -25264,7 +25283,9 @@ Reddit: ${d.intentUrls.reddit}`, null);
           }
         });
       }
-      if (res.dryRun) {
+      if (res.idempotent && res.result && res.result.url) {
+        toast(`Already published a moment ago: ${res.result.url}`);
+      } else if (res.dryRun) {
         toast("Dry run complete - payload built, nothing sent. Use View payload to inspect it.");
       } else if (res.result && res.result.url) {
         const bingNote = res.bing && res.bing.submitted && res.bing.submitted.length ? " - sent to Bing" : res.bing && res.bing.error ? ` - Bing: ${res.bing.error}` : res.bing && res.bing.skipped === "not_configured" ? "" : "";
