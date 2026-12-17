@@ -120,3 +120,34 @@ So four rows now disagree with their live page on the headline: those three, plu
 `pub_mxr28gjrfe7bd3a06b` for the FTC post. When update-in-place (platform queue item 2)
 lands, these should reconcile as a revision with the fact that changed, not as a silent
 divergence and not by editing the original row's record of what was published.
+
+## Anchor text and the two missing Related-reading blocks - 17 December, 10:19 IST
+
+Both done in one pass, so no post was edited twice for two different reasons.
+
+**The Related-reading blocks.** The Oblivion post and the stutter guide now carry one. They
+never had one to lose: the publish path writes the block from the posts that already exist
+in the lane, and those two were the first two posts on Setve Guides (published 10:27 and
+10:29 on 16 December, before Metroid at 10:30 and Squadron 42 at 19:39). Their ledger rows
+record `relatedLinks: null`, which is what a publish with nothing to link to leaves behind.
+A hand edit did not strip anything: the block is part of the body Blogger stores, and the
+FTC post still carried its block after being retitled today, which is the same test in the
+other direction. Added with the publish path's own `pickRelatedPosts` and `relatedBlock`, so
+the wording and the lane logic are the platform's, not a hand-written list.
+
+**The anchor text.** Seven posts on AI Pulse had a link whose visible text was a headline
+that has since changed. Each anchor now carries the new title exactly as it stands:
+"Forge-cyber-1: Fireworks' 70.1% Patcher at a 25th the Price", "Two AI Moves This Week: a
+Shutdown Order, Agents in AWS", "LangChain's 42% Cut: the Cheapest Model Is the One You
+Skip", "Gemini on by Default: FTC Makes Google Pay $1 Billion". Only anchors whose text
+began with the old headline were touched, so in-body links written as a sentence ("the
+community mod that lifts Oblivion's frame rate") were left alone.
+
+**Two posts are deliberately left until tonight.** DeepSeek Trains on Huawei Silicon and
+Gemini Decision 2 are both on the internal-link pass for tonight, and both still carry one
+stale anchor. They are fixed in that pass rather than edited twice today. Until then, three
+anchors on those two posts name the old headlines.
+
+**Still true, and now larger:** the ledger rows for every post edited today hold the headline
+from publish time, because update-in-place does not exist. That is now eleven posts, not
+four. When item 2 lands, these should arrive as revisions with the change named.

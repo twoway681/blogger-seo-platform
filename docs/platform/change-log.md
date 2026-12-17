@@ -89,3 +89,25 @@ counted as live (9 publish rows plus 8 copied ones); after the run, 16 are live,
 withdrawn, none are unverified, and the test payload is out of the counts. The one that
 moved is `pub_mxr0gjhicf12daedf1`, and it is still in the log with the date it was found
 gone. The test-payload row is excluded by its flag, not by deletion.
+
+## 2026-12-17 - the Related-reading block was never stripped, and two posts never had one
+
+**Changed.** Nothing in the platform. This row is here because the obvious reading of the
+symptom was wrong, and the wrong reading would have produced a fix for a fault that does not
+exist. What changed is the two posts: they now carry the block, added with the publish
+path's own picker.
+
+**Problem.** The Oblivion post and the stutter guide on Setve Guides had no "Related
+reading" block while the Metroid page and Squadron 42 did. Both were hand-edited on 16
+December, so the natural conclusion was that a hand edit strips the block.
+
+**Evidence it was not that.** The block is written into the body before the payload is
+composed, so it is part of what Blogger stores. The ledger records what was injected, and
+those two rows carry `relatedLinks: null`: the publish never added one. They were the first
+two posts on the blog, published at 10:27 and 10:29 on 16 December, and the picker needs
+earlier posts in the lane to point at. Metroid, one minute later, has one link; Squadron 42
+has two. Tested in the other direction too: the FTC post carried its block before a title
+edit today and still carried it after, through the same `provider.updatePost` path.
+
+**Verified.** All four Setve Guides posts now carry a block, checked in the stored content.
+No code changed, so the suite is unchanged at 330/330.
