@@ -87,11 +87,16 @@ Decisions from the user, 16 December, so this is finished in one pass:
    CDN is a blocking finding in the desk's checker, and the app should refuse that
    combination too if it ever writes the caption itself.
 
-10. **robots.txt blocks the label archives.** Ours disallows `/search`, which also disallows
-    every `/search/label/<topic>` archive page, so older posts on both blogs are reachable only
-    from the home page, the hub and in-post links. Narrow the rule so label archives are
-    crawlable and the search endpoint stays out. Verify against what the live `robots.txt`
-    actually serves on both blogs, not against the file we think we wrote.
+10. **robots.txt blocks the label archives, and the games blog has none at all.** Checked live
+    on 17 December:
+    - `blogsmithai.blogspot.com/robots.txt` serves ours: `User-agent: *`, `Allow: /search?updated-max=`,
+      `Disallow: /search`, `Disallow: /share-widget`, `Allow: /`, plus both sitemaps. So it is our
+      file answering, and `Disallow: /search` does block `/search/label/<name>` - the archives the
+      research flagged. The narrow fix is an `Allow: /search/label/` line above the Disallow.
+    - `setveguides.blogspot.com/robots.txt` returns Google's 404: there is no file. Harmless in
+      itself (nothing means everything allowed) but there is no sitemap declaration and the two
+      blogs do not match. Write one modelled on the AI Pulse file with its own sitemaps.
+    In both cases verify by fetching the live URL afterwards, not by trusting the save.
 
 11. **Three page-level verifications, each a view-source on a live post** (report what the page
     serves, not what the template should produce): does `og:image` point at the real post image;
