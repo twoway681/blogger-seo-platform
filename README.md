@@ -23,15 +23,16 @@ and "publishing" exercises the full pipeline and stores the exact API payload fo
 review — nothing touches a real blog and nothing costs anything.
 
 Run the test suite (SEO engine, payload composition, sanitizer, image pipeline,
-claim check, full API flow):
-
-Run the test suite (73 tests: SEO engine, payload composition, sanitizer, image
-pipeline, draft storage on both drivers, full API flow):
-
+draft storage on both drivers, claim check, full API flow, and the desk's standards
+runner):
 
 ```bash
 npm test
 ```
+
+A fresh checkout has no `node_modules`, and every test file that touches the server fails
+with `MODULE_NOT_FOUND` until you run `npm install`. `npm test` now stops with that
+sentence instead of seventeen red files.
 
 ## Connecting a real Blogger account (Google OAuth 2.0)
 

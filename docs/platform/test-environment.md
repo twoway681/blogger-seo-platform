@@ -31,6 +31,13 @@ mv .env .env.local.bak && npm test; mv .env.local.bak .env
 Or run a single file the same way. Do not "fix" the failing tests: they are correct, and
 the code they exercise is correct. The suite's contract is that it owns its environment.
 
+## The other, more common cause
+
+A checkout with no `node_modules` fails everything with `MODULE_NOT_FOUND` for express,
+sharp, dotenv or `@vercel/blob` - 17 or so failures that look like broken tests and are a
+missing `npm install`. `npm test` now runs a pretest guard that stops with one sentence
+telling you to install first, so that case no longer presents as red tests.
+
 ## Why this is written down
 
 The games desk reported pre-existing failures on a clean tree that nobody had explained,

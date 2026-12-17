@@ -15,6 +15,7 @@ editor to confirm or revert.
 | `tests/standards-check-image.test.js` | Pins both halves of that rule plus the uncaptioned case. |
 | `docs/desk/standards.md` | The `img-3` row updated, and the change recorded in section 7.4 rather than made quietly. |
 | `scripts/desk/standards-check.cjs` (second fix) | The no-argument run treated `docs/desk/drafts/README.md` as a draft and exited 1 on a clean tree. The folder's README is now skipped, so the morning run's exit code means something again. |
+| `package.json`, `README.md` | A `pretest` guard, so a checkout without `node_modules` says so in one sentence instead of failing seventeen test files with `MODULE_NOT_FOUND`. The README's duplicated test line and its stale "73 tests" count are gone. |
 
 ## 2. The guide, and what it does that the live pages do not
 
@@ -101,7 +102,29 @@ NVIDIA's own graphics guides, TechSpot's optimisation guides and GamersNexus, wi
 engine-dependence stated. That is a two-session page, not a morning one, and the claim gate
 will block it the moment a percentage arrives without the test that produced it.
 
-## 6. What I could not check
+## 6. The test suite: why it was red, and what it is now
+
+A clean checkout of this repo has no `node_modules`, and the suite was run before `npm
+install` had ever been done in this box. Seventeen test files failed with
+`MODULE_NOT_FOUND` for `express`, `sharp`, `dotenv` and `@vercel/blob`. That is a missing
+install, not a broken test and not an environment variable.
+
+After `npm install`, on `main` plus this branch: **299 pass, 0 fail, exit 0**, including the
+three new tests for the `img-3` rule. So the suite is green and the red run was the
+checkout.
+
+Two changes so the next person does not spend the same twenty minutes:
+
+- `npm test` now runs a `pretest` guard that stops with one sentence when `node_modules` is
+  absent. Without it, a missing install is indistinguishable from seventeen broken tests,
+  and a desk that sees that twice starts ignoring the red.
+- The README told readers to expect 73 tests, in a sentence that appeared twice. It now says
+  what the suite covers and that a fresh checkout needs `npm install` first.
+
+Anyone reading a red run on this desk: `npm install`, then `npm test`. If it is still red
+after that, it is real.
+
+## 7. What I could not check
 
 - **The rendered page.** Nothing is published, so standards 4.1 (read it live), 4.7
   (`og:image`) and the byline/header checks are still the known blog-template gaps from
