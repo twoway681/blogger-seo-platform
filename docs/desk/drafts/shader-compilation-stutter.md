@@ -7,13 +7,14 @@ sources: 6 fetched 17 Dec 2026, passages pasted in shader-compilation-stutter.so
 claim_gate: passes locally; every figure is quoted from the pasted passage, no derived numbers
 internal_link: https://setveguides.blogspot.com/2026/12/why-does-my-game-stutter-when-fps.html (frame time, 1% lows, the order of checks)
 image: Microsoft, Call of Duty launcher showing the Precompiled shaders installed panel, from the DirectX Developer Blog post on Advanced Shader Delivery
-word_count: 1650 (checker count, whole draft including sources)
+description: Shader compilation stutter is why a PC game hitches the first time an effect appears. What a shader is, why consoles skip it, and what players can do.
+word_count: 1644 (checker count, whole draft including sources)
 kill_if: Valve ships a new pre-caching UI, or Microsoft changes the ASD hardware requirements, before the 18 December 09:00 slot
 subject: what shader compilation stutter is and why PC games get it
 image_subject: the Call of Duty launcher showing the Precompiled shaders installed message, from Microsoft's shader delivery post
 ---
 
-**Shader compilation stutter is a hitch that happens when a game needs a shader it has not built for your graphics card yet, and the frame waits while the driver builds it.** The frame rate counter is not wrong: the average holds up and one frame took far longer than the rest. It shows up the first time an effect appears, it is a PC problem rather than a console one, and much of what a player can do about it comes from vendor documentation.
+**Shader compilation stutter is a hitch where a game meets a shader it has not built for your card yet, and that frame waits for the driver.** The frame rate counter is not wrong: the average holds up and one frame took far longer than the rest. It shows up the first time an effect appears, it is a PC problem rather than a console one, and much of what a player can do about it comes from vendor documentation.
 
 ![The Call of Duty launcher: three soldiers in dark gear under the Call of Duty logo, with a panel in the bottom left corner reading Precompiled shaders installed.](https://devblogs.microsoft.com/directx/wp-content/uploads/sites/42/2026/10/cod1.webp)
 
@@ -37,7 +38,7 @@ A console has one GPU to target, so its shaders can be compiled at the studio an
 
 A PC has to build the same programs for whichever card is installed, so the work exists on one side of the fence and not the other. That is the mechanism behind the familiar complaint that a game runs cleanly on a console and hitches on a desktop, and it is why a patch that fixes one platform can leave the other untouched.
 
-## What the compiling shaders screen is doing
+## What the compiling shaders screen does
 
 That first-launch wait is the same work, done at the least inconvenient moment. Epic describes objects created during a level load precaching their pipelines while the loading screen is up. Skipping the screen does not delete the work. It moves the work to the first moment the effect appears, which is a moment you are playing rather than waiting.
 
@@ -60,7 +61,7 @@ None of the steps below was tested on our own hardware. Each one comes from the 
 5. **Do not clear the cache to chase a stutter.** NVIDIA's article is about a damaged cache, which it says can cause crashes on launch, lower performance or visual artifacts, and the files are recreated the next time a game launches. A hitch that happens once per effect is not that fault, and deleting the cache costs you the fast first run.
 6. **Install a shader delivery title the way Microsoft documents it.** The DirectX post asks players to install the Xbox PC app before downloading the game, and to keep the graphics driver up to date.
 
-## How to tell it apart from the other stutters
+## Shader compilation stutter or something else? How to tell
 
 If the hitch is in the same place every time you go there, it is usually work arriving with the world rather than a shader. If it happens once and is gone on the second run, it was compilation, because the result is now in the driver cache. If the whole game got worse on the day you updated the driver, the cache was rebuilt and will refill. If the average itself is low, that is a frame rate problem rather than stutter.
 

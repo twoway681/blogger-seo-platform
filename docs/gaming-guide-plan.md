@@ -54,8 +54,11 @@ pages, and a primary source for the millisecond arithmetic (it is arithmetic; sh
 
 ## Guide 2: shader compilation stutter
 
-Target query: "what is shader compilation stutter". Secondary: "why does a game stutter
-the first time I play it".
+Target query: "shader compilation stutter". Secondary: "why does a game stutter the first
+time I play it", "compiling shaders meaning". The "what is" form this plan was written with
+is not a phrase anyone types: Google's suggest endpoint returns no "what is" variant for the
+stem (read 17 December 2026, `docs/desk/seo-setve.md` §2). The title and lede carry the head
+phrase, so only this line changed.
 
 Outline:
 1. What a shader is, in one paragraph, and when the GPU needs it compiled.
@@ -83,20 +86,33 @@ worse, and it is the one the news half will need most often. Guide 2 second, bec
 is the explanation every "studio fixes stutter" story leans on. Neither ships until its
 sources are fetched and the gate passes.
 
-## Guide 3: which graphics settings cost the most frames
+## Guide 3: which graphics settings affect performance
 
 Chosen 17 December 2026 by the guides reporter, after Guides 1 and 2. The competition was
 read before the outline was written, which is the order this plan asks for.
 
-Target query: "which graphics settings cost the most fps". Secondary: "which settings should
-I turn down", "what settings cost the most performance".
+Target query: "which graphics settings affect performance". Secondary: "which graphics
+settings affect performance the most", "which graphics settings are cpu intensive", "which
+graphics settings are gpu intensive". The query this plan was written with, "which graphics
+settings cost the most fps", is the wording of an article rather than of a search: the
+suggest endpoint returns the "affect performance" forms and the CPU/GPU splits, not that one
+(read 17 December 2026, `docs/desk/seo-setve.md` §2).
+
+Measured title, by `server/seo/serp.js` and not by eye: "Which Graphics Settings Affect
+Performance Most? Start Here" (59 characters, 552px of the 580px line).
 
 ### The competition, as observed on 17 December 2026
 
-The top ten is not the wall the head terms are. In order: gameplayhd.com, fpsmithapp.com,
-gamerkit.app, theframecoach.com, itechguides.com, gamerspecs.com, frame-scope.com, yuvalgg,
-msi.com, and a YouTube video. Eight of the ten are affiliate or tool pages on domains built
-for the query, and two of them are app landing pages rather than articles.
+Read for `which graphics settings affect performance` on 17 December 2026, in the order our
+search tool returned them: MSI, PC Gamer (options explained), itechguides, gameplayhd,
+hgmssp, EarlyGame, theframecouch, GamerSpecs, FPSmith, a YouTube video, How-To Geek,
+binaryfork. That is a harder set than the old wording ("which graphics settings cost the most
+fps") returned, which was eight affiliate and app-landing pages; the typed phrasing pulls in
+PC Gamer, MSI and How-To Geek as well.
+
+The structure of the gap is the same either way. PC Gamer explains what the options do, MSI
+ranks a handful on its own hardware, How-To Geek explains the menu. None of them is a table
+where every figure carries the card, the resolution and the preset it was measured at.
 
 Two of them are worth reading before writing, because they set the bar:
 
@@ -123,11 +139,13 @@ usually wrong for the reader's machine.
    useful. Name the three that lead in most tests, with the test named.
 2. A table of quoted measurements: game, GPU, resolution, preset, setting, measured delta,
    source. Six to ten rows, each from a named test, nothing averaged by us.
-3. Why the order moves: rasterisation against ray tracing, VRAM pressure at 8GB, and the
-   CPU-bound settings (draw distance, crowd density, simulation) that cost frames without
-   costing pixels.
-4. The settings that cost almost nothing and are worth leaving up.
-5. How to find your own answer in fifteen minutes with an overlay and one setting at a time,
+3. Two H2s for the splits people type as separate questions: which settings are CPU
+   intensive (draw distance, crowd density, simulation) and which are GPU intensive
+   (shadows, volumetrics, ray tracing). Each needs its own quoted measurements, not a
+   generalisation.
+4. Why the order moves: rasterisation against ray tracing, and VRAM pressure at 8GB.
+5. The settings that cost almost nothing and are worth leaving up.
+6. How to find your own answer in fifteen minutes with an overlay and one setting at a time,
    with the provenance line (`claim-2`) naming the vendor documentation for the overlay.
 
 ### Sources this needs before a word is written

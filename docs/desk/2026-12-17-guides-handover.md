@@ -76,6 +76,13 @@ and drop `"shader compilation"` and `"shader"` from the `stutter-60fps` row in t
 change. I did not edit the registry: the rule in `docs/gaming-lane.md` is that a row appears
 the moment a guide publishes, with its live URL, and I do not have one.
 
+Main's decision of 17 December, recorded here so the row is written once: `"performance"` is
+deliberately absent from the new guide's subjects, because a release-date post matched the
+frame-time guide on that word and the match was editorially meaningless. The same word is
+still on the `stutter-60fps` row today, which is why the Squadron 42 release post satisfied
+its lane link by pointing at a frame-time guide. Taking it off that row too is the other
+half of the fix, and it is the editor's call, not mine.
+
 ## 4. The `img-3` change, and why it is in this branch
 
 The runner demanded a licence word in every image caption. Publisher art cannot honestly
