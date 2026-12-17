@@ -9,6 +9,18 @@ created, nothing is posted as the user, and nothing is submitted beyond a feed o
 the contact address `u5xgy0@mail.instinct.com`. A route that needs a login stops and comes
 back to main.
 
+Two more rules, added the same morning after the CheckRSS send:
+
+- **An email that speaks for the publication is drafted in the report and sent only after main
+  has said yes.** Fixed-field forms are not covered by this and can be filled as before. The
+  reason is not that the CheckRSS wording was wrong, it is that a disclosure about how the
+  site is made belongs to the owner, and the next email might not be as harmless.
+- **Every submission says, in plain words, that the posts are written by an AI assistant for
+  the site's owner rather than by a named human byline.** Main's ruling, 17 December: a
+  directory is entitled to know, and saying it before a listing is better than correcting
+  after one. It goes in the form note, the email body, or both, wherever there is somewhere to
+  say it.
+
 - Feed (Atom): `https://setveguides.blogspot.com/feeds/posts/default`
 - Feed (RSS): `https://setveguides.blogspot.com/feeds/posts/default?alt=rss`
 - Sitemap: `https://setveguides.blogspot.com/sitemap.xml`

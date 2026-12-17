@@ -109,6 +109,11 @@ listing that has been read back shows a page and a status, not an audience.
 
 ## 5. Open, for whoever is next
 
+0. **Emails are drafted here and sent only after main says yes.** Main's correction of 17
+   December, after the CheckRSS send: the wording was kept, the process was wrong. Forms with
+   fixed fields are unaffected. The AI-authorship line stays in every submission, form or
+   email, wherever there is somewhere to say it.
+
 1. **Tomorrow's indexing requests**, gaming-hub first, once the quota resets.
 2. **CheckRSS** (`hello@checkrss.com`) was emailed at 10:57 IST on main's clearance, from the
    agent mailbox: site, feed, subject Gaming, contact address, one honest paragraph, including
