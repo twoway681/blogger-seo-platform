@@ -1023,7 +1023,7 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   // error that cannot be undone once it is live and indexed, so the caller states the blog
   // it thinks it is publishing to and a mismatch refuses.
   if (targetBlogId !== undefined && targetBlogId !== null && String(targetBlogId) !== String(post.blogId)) {
-    const names = blogNames(req.user.id, [String(targetBlogId), String(post.blogId)]);
+    const names = await blogNames(req.user, [String(targetBlogId), String(post.blogId)]);
     return res.status(409).json({
       error: 'wrong_blog',
       message: `This draft belongs to ${names[String(post.blogId)] || post.blogId}, not ${names[String(targetBlogId)] || targetBlogId}. Publishing it to the other blog would put it in front of the wrong readers.`,
@@ -1079,14 +1079,30 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
 
 // The blog's name for a message a person will read. Falls back to the id so the sentence
 // never has a hole in it.
-function blogNames(userId, ids = []) {
+async function blogNames(user, ids = []) {
   const out = {};
+  const missing = [];
   for (const id of ids) {
     if (!id) continue;
+    let name = null;
     try {
-      const row = db.prepare('SELECT name FROM blogs WHERE id = ? AND user_id = ?').get(String(id), userId);
-      out[String(id)] = (row && row.name) || null;
-    } catch (err) { out[String(id)] = null; }
+      const row = db.prepare('SELECT name FROM blogs WHERE id = ? AND user_id = ?').get(String(id), user.id);
+      name = (row && row.name) || null;
+    } catch (err) { name = null; }
+    if (name) out[String(id)] = name; else missing.push(String(id));
+  }
+  // The blogs table is per instance on a serverless host, so a cold instance has no row to
+  // read a name from. The blog's own name comes from Blogger instead, which keeps the
+  // sentence a person reads free of bare ids.
+  if (missing.length) {
+    try {
+      const list = await provider.listBlogs(user, saveTokens(user.id));
+      for (const b of (list && list.items) || []) {
+        if (missing.includes(String(b.id))) out[String(b.id)] = b.name || null;
+      }
+    } catch (err) {
+      console.warn('[wrong-blog] could not read blog names:', err.message);
+    }
   }
   return out;
 }
