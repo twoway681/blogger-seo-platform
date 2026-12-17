@@ -1,5 +1,5 @@
 ---
-slot: 2026-12-17T19:00+05:30
+slot: 2026-12-18T09:00+05:30
 title: What is shader compilation stutter, and why it hits PC
 focus_keyword: shader compilation stutter
 labels: Gaming, Guide, Hardware
@@ -8,7 +8,7 @@ claim_gate: passes locally; every figure is quoted from the pasted passage, no d
 internal_link: https://setveguides.blogspot.com/2026/12/why-does-my-game-stutter-when-fps.html (frame time, 1% lows, the order of checks)
 image: Microsoft, Call of Duty launcher showing the Precompiled shaders installed panel, from the DirectX Developer Blog post on Advanced Shader Delivery
 word_count: 1650 (checker count, whole draft including sources)
-kill_if: Valve ships a new pre-caching UI, or Microsoft changes the ASD hardware requirements, before the evening slot
+kill_if: Valve ships a new pre-caching UI, or Microsoft changes the ASD hardware requirements, before the 18 December 09:00 slot
 subject: what shader compilation stutter is and why PC games get it
 image_subject: the Call of Duty launcher showing the Precompiled shaders installed message, from Microsoft's shader delivery post
 ---
