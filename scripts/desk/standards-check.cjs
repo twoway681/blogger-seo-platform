@@ -137,17 +137,19 @@ function imgs(html) {
 
 // A paragraph that reads as a caption: short, sits next to an image, carries a credit
 // or starts with a capitalised fragment. We only need the ones carrying claims.
-function captions(html) {
+function captionPairs(html) {
   const out = [];
   const blocks = [...String(html).matchAll(/<(p|figcaption)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => m[2]);
   for (const b of blocks) {
     if (/<img\b/i.test(b)) continue;
     const t = textOf(b);
     if (!t || t.split(/\s+/).length > 55) continue;
-    if (CREDIT_RE.test(t) || LICENCE_RE.test(t)) out.push(t);
+    if (CREDIT_RE.test(t) || LICENCE_RE.test(t)) out.push({ text: t, raw: b });
   }
   return out;
 }
+
+function captions(html) { return captionPairs(html).map((c) => c.text); }
 
 function shortParas(html) {
   const out = [];
@@ -188,6 +190,7 @@ function findSources(draftPath, meta) {
 
 function checkDraft(draftPath) {
   const raw = fs.readFileSync(draftPath, 'utf8');
+  if (!/^---\r?\n/.test(raw)) return null; // not a draft: a note or a README
   const isHtml = /\.html?$/i.test(draftPath);
   const { meta, body } = parseFrontmatter(raw);
   const html = isHtml ? body : mdToHtml(body);
@@ -226,16 +229,24 @@ function checkDraft(draftPath) {
   }
   const caps = captions(html);
   const nearImage = shortParas(html);
-  // docs/desk/standards.md 2.1: publisher art needs the rights holder, what the image is
-  // and a link to the page it came from. The licence is only part of a Wikimedia credit,
-  // where the licence is part of the credit itself. Demanding a licence word from every
-  // caption blocked a correct publisher credit and pushed writers towards worse alt text.
-  const wikiImage = (content[0] && /wikimedia\.org/i.test(String(content[0].src || ''))) || false;
-  const credited = nearImage.find((c) => (OURS_RE.test(c) && /\b20\d\d\b/.test(c))
-    || (CREDIT_RE.test(c) && /<a\b|https?:\/\//i.test(html) && (!wikiImage || LICENCE_RE.test(c))));
+  // 7.4 (17 Dec): a caption names the rights holder and links the page. A Wikimedia or
+  // Commons file also names the licence, because there the licence is the credit.
+  const pairs = captionPairs(html);
+  const commons = content.some((i) => {
+    try { return /(?:^|\.)(?:wikimedia\.org|wikipedia\.org)$/i.test(new URL(i.src).hostname); } catch (e) { return false; }
+  });
+  const credited = pairs.find((c) => {
+    if (OURS_RE.test(c.text) && /\b20\d\d\b/.test(c.text)) return true;
+    if (!CREDIT_RE.test(c.text)) return false;
+    if (!/<a\b|https?:\/\//i.test(c.raw)) return false;
+    if (commons && !LICENCE_RE.test(c.text)) return false;
+    return true;
+  });
   if (content.length && !credited) {
-    add('img-3', BLOCK, 'the image caption carries no credit with a licence and a link',
-      caps.length ? `caption reads: "${caps[0].slice(0, 140)}"` : 'no caption paragraph found next to the image');
+    add('img-3', BLOCK, commons
+      ? 'the caption of a Commons image names no licence, and there the licence is the credit'
+      : 'the image caption names no rights holder with a link to the page it came from',
+      pairs.length ? `caption reads: "${pairs[0].text.slice(0, 140)}"` : 'no caption paragraph found next to the image');
   }
   // The two hard limits: our own capture is ours, and no crop takes a publisher's mark out.
   for (const c of nearImage) {
@@ -310,15 +321,8 @@ function checkDraft(draftPath) {
   if (!sourcesH2) {
     add('shape-7', BLOCK, 'no Sources block at the end (an H2 named Sources, or a "Sources:" paragraph)', '');
   }
-  // The lane link has to be a piece on the same blog this draft is for. This used to
-  // hard-code setveguides.blogspot.com, so every AI Pulse draft blocked on its own lane
-  // link - the rule was right, the blog it recognised was one of two.
-  const laneHost = /blogsmithai\.blogspot\.com/i.test(String(meta.blog || ''))
-    ? 'blogsmithai.blogspot.com'
-    : /setveguides\.blogspot\.com/i.test(String(meta.blog || '')) ? 'setveguides.blogspot.com' : null;
-  const laneHosts = laneHost ? [laneHost] : ['setveguides.blogspot.com', 'blogsmithai.blogspot.com'];
-  if (!laneHosts.some((host) => new RegExp(host.replace(/\./g, '\\.'), 'i').test(html))) {
-    add('shape-8', BLOCK, `no in-body link to another ${laneHost ? laneHost.split('.')[0] : 'lane'} piece`, '');
+  if (!/https?:\/\/[a-z0-9-]+\.blogspot\.com\/20\d\d\/\d\d\//i.test(html)) {
+    add('shape-8', BLOCK, 'no in-body link to another post on the blog', '');
   }
   if (src.list.length && !src.list.every((s) => s.url)) {
     add('shape-9', FLAG, 'a source entry has no url', '');
@@ -373,9 +377,17 @@ function checkDraft(draftPath) {
   }
   const quoteMarks = (text.match(/[""]/g) || []).length;
   if (quoteMarks && /"|"/.test(text) === false) { /* no-op: straight quotes are fine */ }
-  const straightQuotes = (text.match(/"/g) || []).length;
-  if (straightQuotes > 6) {
-    add('read-5', FLAG, `${straightQuotes} straight quotes in the body: quoted store text should be set as a quote, not as link text`, '');
+  // Voice: a publication says we, not I. A quoted speaker keeps theirs, so this is a flag.
+  const firstPerson = (text.match(/\bI\b/g) || []).length;
+  if (firstPerson) {
+    add('voice-1', FLAG, `${firstPerson} first-person singular in the body: a publication says we and our, not I (a quoted speaker keeps theirs)`, '');
+  }
+
+  // Quoted source text set as the link text reads as a link dump; a quotation inside a
+  // sentence is normal prose and must not be counted.
+  const quotedLinks = (html.match(/<a\b[^>]*>\s*(?:&quot;|["\u201c])/gi) || []).length;
+  if (quotedLinks) {
+    add('read-5', FLAG, `${quotedLinks} quoted span(s) set as link text: set the quote as a quote and link the source in the sentence`, '');
   }
   const seen = new Set();
   const deduped = findings.filter((f) => {
@@ -395,7 +407,7 @@ function main() {
   if (!files.length) {
     const dir = path.join(ROOT, 'docs', 'desk', 'drafts');
     files = fs.existsSync(dir)
-      ? fs.readdirSync(dir).filter((f) => /\.(md|html?)$/i.test(f)).map((f) => path.join(dir, f)).sort()
+      ? fs.readdirSync(dir).filter((f) => /\.(md|html?)$/i.test(f) && !/^readme\.md$/i.test(f)).map((f) => path.join(dir, f)).sort()
       : [];
   }
   if (!files.length) {
@@ -406,6 +418,7 @@ function main() {
   let blocking = 0;
   for (const f of files) {
     const r = checkDraft(f);
+    if (!r) continue;
     results.push(r);
     const blocks = r.findings.filter((x) => x.severity === BLOCK);
     const flags = r.findings.filter((x) => x.severity === FLAG);

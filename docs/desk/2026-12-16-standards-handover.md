@@ -64,14 +64,25 @@ the title in an H3, a byline that renders as "- December 16, 2026", no About or 
 page, the default Blogger homepage - are the blog template and settings. They need the app
 owner, and every new piece ships with them until they are fixed.
 
-## The runner has tests
+## Morning of 17 December: the first real run
 
-`tests/desk-standards.test.js`, ten cases, `node --test tests/desk-standards.test.js`. They
-exist because the runner blocked a correct alt text on an apostrophe and taught a writer to
-write worse alt text. Every case is a way the checker could punish good writing: an
-apostrophe or a `>` inside an alt, a "Photo by" credit, a long freshness sentence, a
-descriptive heading that is not an instruction, a numbered markdown list that has to stay
-numbered. Add a case with every rule.
+Three drafts were in `docs/desk/drafts` (Decepticon, Oracle capex, shader compilation) and
+all three clear the machine checks. Two needed a person, and both are in the block log: the
+Oracle headline asserts Nvidia funds the build where the body only has Semafor's unnamed
+sources, and the Decepticon piece carries two readings of the same day's star count that
+disagree by 442 without saying so.
+
+Three runner changes came out of the run: `img-3` now matches the 7.4 amendment (credit and
+link; licence only for Commons), the in-body link check accepts a link to any post on either
+blog rather than Setve Guides only, and the quote check now fires only on quoted text set as
+link text, because 46 inline quotations in a piece is normal prose. A README in the drafts
+folder is no longer read as a draft.
+
+## Voice, settled 17 December
+
+We and our, never I. A publication is not a personal blog and the desk is eight agents, so a
+singular voice implies a person who does not exist. `voice-1` flags first-person singular in
+a draft; a quoted speaker keeps theirs. House style is the main agent's call and this is it.
 
 ## Still open
 

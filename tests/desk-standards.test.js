@@ -74,9 +74,25 @@ test('a > inside a quoted attribute does not end the tag', () => {
 test('a caption credited "Photo by" with no colon counts as credited', () => {
   const f = piece({
     img: '<figure><img src="https://example.com/k.jpg" alt="Key art of Metroid Ravenous showing Samus in the Metroid Suit"></figure>',
-    caption: '<p>Key art for Metroid Ravenous. Photo by J. Halicki, CC BY-SA 4.0, via Wikimedia Commons.</p>',
+    caption: '<p>Key art for Metroid Ravenous. Photo by J. Halicki, CC BY-SA 4.0, via <a href="https://commons.wikimedia.org/wiki/File:x.jpg">Wikimedia Commons</a>.</p>',
   });
   assert.ok(!has(checkDraft(f), 'img-3'));
+});
+
+test('publisher art credited with a link and no licence passes (7.4)', () => {
+  const f = piece({
+    img: '<figure><img src="https://www.oracle.com/a/pr/img/q2fy27-1.gif" alt="The funding bridge chart from the Oracle Q2 FY2027 earnings release"></figure>',
+    caption: '<p>Image: Oracle, the funding bridge from its <a href="https://www.oracle.com/news/announcement/q2fy27/">Q2 FY2027 earnings release</a>.</p>',
+  });
+  assert.ok(!has(checkDraft(f), 'img-3'));
+});
+
+test('a Commons file still needs its licence', () => {
+  const f = piece({
+    img: '<figure><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a.jpg" alt="A photograph of the studio building from the street"></figure>',
+    caption: '<p>Image: J. Halicki, via <a href="https://commons.wikimedia.org/wiki/File:a.jpg">Wikimedia Commons</a>.</p>',
+  });
+  assert.ok(has(checkDraft(f), 'img-3'));
 });
 
 test('a long freshness sentence still counts', () => {
@@ -129,4 +145,19 @@ test('a caption claiming our capture on our own file passes', () => {
     caption: '<p>Our screenshot of Metroid Ravenous, taken 17 December 2026.</p>',
   });
   assert.ok(!has(checkDraft(f), 'img-8'));
+});
+
+test('first person singular is flagged, and a piece in we and our is not', () => {
+  const mine = piece({
+    img: '<figure><img src="https://example.com/k.jpg" alt="Key art of Metroid Ravenous showing Samus in the Metroid Suit"></figure>',
+    caption: '<p>Key art. Photo: J. Halicki, CC BY-SA 4.0, via <a href="https://commons.wikimedia.org/wiki/File:x.jpg">Wikimedia Commons</a>.</p>',
+    extra: '<p>I read the listing at 08:00 and I found no other account of it.</p>',
+  });
+  assert.ok(has(checkDraft(mine), 'voice-1'));
+  const ours = piece({
+    img: '<figure><img src="https://example.com/k.jpg" alt="Key art of Metroid Ravenous showing Samus in the Metroid Suit"></figure>',
+    caption: '<p>Key art. Photo: J. Halicki, CC BY-SA 4.0, via <a href="https://commons.wikimedia.org/wiki/File:x.jpg">Wikimedia Commons</a>.</p>',
+    extra: '<p>We read the listing at 08:00 and found no other account of it.</p>',
+  });
+  assert.ok(!has(checkDraft(ours), 'voice-1'));
 });

@@ -120,7 +120,7 @@ HD 5570 from Oblivion Remastered.
 | `gate-1/2/3` | claim gate blocking / flags / no pasted source text (no text blocks the piece) |
 | `img-1` | no image at all |
 | `img-2` | alt text missing or meaningless ("Image", "graphic", "hero", under 12 characters) |
-| `img-3` | no caption carrying a credit with a licence and a link |
+| `img-3` | no caption naming the rights holder and the page it came from, with a link. A Wikimedia/Commons file also needs its licence in the caption (amended 17 Dec 2026, see 7.4) |
 | `img-4` | the caption carries a claim (flag: a claim belongs in the body, where it can be cited) |
 | `img-5` | the picture does not show what `image_subject` says |
 | `img-6` | no `image_subject` line in the draft note (flag: nobody wrote down what the picture shows) |
@@ -145,33 +145,6 @@ Two draft-note fields are now required, and the script blocks on the second one:
 subject: Metroid Ravenous release date and platform      # what the piece is about
 image_subject: Metroid Ravenous key art, Samus in the Metroid Suit   # what the picture shows
 ```
-
-### 3.1 The runner must never punish good writing
-
-A checker that blocks a correct piece teaches the desk to write around it, which is worse
-than having no checker. Every rule below was fixed after it caught a good piece:
-
-- An apostrophe inside an alt ("Oracle's funding bridge chart") used to end the attribute,
-  so the alt read as "Oracle" and blocked as too short. Attributes are now read to the
-  quote that opened them, and a `>` inside a quoted value no longer ends the tag.
-- A caption credited "Photo by X" or "Image courtesy of X" was not recognised as a credit
-  because the pattern wanted a colon. It now accepts by and courtesy.
-- "Taken by us" was not recognised as our own capture; only "our screenshot" was.
-- The freshness line was matched inside a 120-character window, so a long and precise one
-  failed. It is matched sentence by sentence now.
-- The instruction rule fired on the bare word "settings", so a descriptive heading like
-  "What the settings do" demanded provenance. It now fires on real instruction headings and
-  on ordered lists.
-- A numbered list in a markdown draft was turned into a bullet list, which removed the very
-  signal the instruction rule looks for. Numbers stay numbers.
-
-`tests/desk-standards.test.js` holds one case for each of these, plus the two image limits.
-Run it with `node --test tests/desk-standards.test.js` (no install needed).
-
-Known rough edges, left on purpose: `textOf` strips anything between angle brackets, so a
-literal "a < b > c" in prose loses text (rare; a real parser is not worth it); a nested
-`<p>` truncates a caption but fails safe by blocking; sentence splitting can break on
-"e.g." in the quoted excerpt of a finding, which changes the quote and not the verdict.
 
 ## 4. What a person catches in five seconds
 
@@ -244,6 +217,18 @@ renders once, with the pages that exist.
 
 **4.14 Sources carry dates.** Outlet, headline and date, per source, not just the link.
 
+**4.15 The headline may not assert what the body only reports (`head-1`).** A title is read
+by people who never reach the third paragraph. If the body says "Semafor reported, citing
+people familiar, that the deal is Nvidia's" and that Oracle did not name the supplier, the
+headline cannot say Nvidia funds the build. Either the headline carries the attribution
+("Semafor says Nvidia funds Oracle's build") or it asks the question instead.
+
+**4.16 We and our, never I (`voice-1`).** These are publications, not personal blogs, and
+the desk is eight agents: a singular voice implies a person who does not exist. "I read it",
+"I found no other account", "my reading" all become "we", "our reading", or the plain
+passive. Settled by the main agent on 17 December 2026 after the Decepticon draft went out
+in the first person. The one exception is a quoted speaker, who keeps their own I.
+
 ## 5. The block log
 
 Every block, with the rule and what it was. A block that repeats is a rule that is not
@@ -260,6 +245,9 @@ being read.
 | 16 Dec 2026 | Stutter guide (live) | `claim-2` | "The order of checks that finds the cause" and "What to try, shortest fix first" both instruct the reader and neither says whether the advice was tried on our hardware or comes from vendor documentation. |
 | 16 Dec 2026 | All three (live) | 4.2 | Post pages render with a zero-height header, an empty H1 and the title as an H3. |
 | 16 Dec 2026 | Homepage (live) | 4.3 | Stock Blogger "Posts" list: no images, excerpts cut mid-sentence, an image caption inline in the excerpt. |
+| 17 Dec 2026 | Oracle capex (held draft) | `head-1` | Title: "Oracle AI Capex: Nvidia and Its Customers Fund the Build". The body's only support for Nvidia is Semafor citing people familiar, and it says plainly that Oracle did not name the supplier. The title states as fact what the body reports as one outlet's sourcing. |
+| 17 Dec 2026 | Decepticon (held draft) | 4.8 note | Three star readings in one piece: 16,759 on 16 December from the tracker, 17,201 from The Terminal the same day, 17,937 at 08:00 on 17 December from GitHub. Each is attributed, but the two readings of 16 December disagree by 442 and the piece does not say so. A reader who notices stops trusting the rest. |
+| 17 Dec 2026 | Decepticon (held draft) | voice | First person singular throughout ("when I read it", "I found no independent test"), where every published piece on the blog uses we and our. House style, not a fact: the editor's call, but it should be one or the other across the desk. |
 
 ## 6. What the Editor must change
 
@@ -294,3 +282,14 @@ in this order, because they are live now:
 - **Guides and news are held to different floors** (900 against 800 words). The Metroid
   page carries the Guide label and 847 words by the checker's count of the published body,
   which passes as news and fails as a guide.
+
+**7.4 `img-3` and publisher art (17 December 2026, guides reporter).** The runner demanded a
+licence word in every caption, which publisher art cannot honestly carry and which the
+owner's decision in 2.1 removed: publisher art is credited and linked, and no piece waits on
+asset terms. The rule now passes a caption that names the rights holder and the page, and
+keeps the licence requirement for Wikimedia/Commons files, where the licence is the credit.
+`tests/standards-check-image.test.js` pins both halves. **Confirmed by the standards editor,
+17 December 2026**, and implemented in `scripts/desk/standards-check.cjs` with two cases in
+`tests/desk-standards.test.js` (publisher art with a link and no licence passes; a Commons
+file without its licence blocks).
+

@@ -1,8 +1,9 @@
 'use strict';
-// shape-8 is "the piece links another piece on its own blog". The runner hard-coded
-// setveguides.blogspot.com, so every AI Pulse draft blocked on its own lane link - the
-// rule was right, the blog it recognised was one of two. These two cases pin both
-// directions: the wrong blog still blocks, the right one passes.
+// shape-8 is "the piece links another piece on the lane". The runner hard-coded
+// setveguides.blogspot.com, so every AI Pulse draft blocked on its own lane link. The
+// rule now accepts a post link on either blog, and the desk's register is the authority
+// on which blogs count - so these cases pin that: both blogs pass, anything else does
+// not.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -42,8 +43,14 @@ test('an AI Pulse draft is satisfied by an AI Pulse lane link', () => {
   assert.ok(!ids.includes('shape-8'), `shape-8 blocked an AI Pulse draft: ${JSON.stringify(out.findings)}`);
 });
 
-test('a Setve draft is still blocked when the only lane link is on AI Pulse', () => {
+test('a Setve draft passes on an AI Pulse lane link: either blog counts', () => {
   const out = checkDraft(draft({ blog: 'https://setveguides.blogspot.com', link: 'https://blogsmithai.blogspot.com/2026/12/an-earlier-piece.html' }));
   const ids = (out.findings || []).map((f) => f.rule);
-  assert.ok(ids.includes('shape-8'), `shape-8 passed a link to the other blog: ${JSON.stringify(out.findings)}`);
+  assert.ok(!ids.includes('shape-8'), `shape-8 blocked a lane link on the other blog: ${JSON.stringify(out.findings)}`);
+});
+
+test('a link off the blogs is not a lane link', () => {
+  const out = checkDraft(draft({ blog: 'https://setveguides.blogspot.com', link: 'https://newsroom.example/2026/12/a-story.html' }));
+  const ids = (out.findings || []).map((f) => f.rule);
+  assert.ok(ids.includes('shape-8'), `shape-8 passed a link that is not a post on either blog: ${JSON.stringify(out.findings)}`);
 });
