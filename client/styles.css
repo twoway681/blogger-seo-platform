@@ -369,3 +369,9 @@ body.modal-open { overflow: hidden; }
 .ledger-url { font-size: 0.75rem; overflow-wrap: anywhere; margin-top: 0.15rem; }
 .act-index { white-space: nowrap; }
 
+
+/* The blog a draft belongs to, where a person can see it: on the row, and beside the
+   publish button. A games draft filed under the news blog is the error this prevents. */
+.blog-cell { font-weight: 600; }
+.publish-blog { display: inline-block; margin-right: 8px; padding: 3px 8px; border-radius: 999px;
+  background: #f1f3f5; color: #33383f; font-size: 12px; letter-spacing: .01em; }

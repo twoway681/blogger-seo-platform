@@ -249,3 +249,35 @@ earlier than it was.
 **Verified.** Every post on both blogs was fetched after the change and its rendered date compared
 with the same instant in Asia/Kolkata: 17 of 17 match. The Metroid page, published 11:52 IST today,
 now reads 17 December 2026.
+
+## 2026-12-17 - "Publish now" stops claiming what it did not do, and a draft cannot go to the wrong blog
+
+**Two faults, one afternoon.** The games desk published an already-published draft and the app
+reported success while the live page kept the old paragraph and the old modified time. And a
+games draft was filed under the AI news blog, one press away from putting a Path of Exile piece in
+front of the wrong readers.
+
+**Why the button lied.** `runPublish` always inserted a post. This morning that produced two live
+copies, so the fix then was an idempotency window: a repeat within two minutes returned the first
+result. That window was the second fault. Once a draft had been published, a re-publish inside the
+window returned the stored result and sent nothing to Blogger, so the app updated its own record
+and the page never changed. The window now applies only to a draft that has no Blogger id yet.
+
+**What a re-publish does now.** If the draft carries a Blogger post id and a published URL, the
+publish path updates that post in place - same URL, same id - and the ledger records a revision
+on the same row rather than a second publish. The response says `updatedInPlace: true` and carries
+the SHA-256 of the body it sent.
+
+**Read back before reporting.** A publish that reaches a real blog is now unproven until the live
+page has been fetched: if the page cannot be read (a fetch failure or a non-200), the call returns
+502 `publish_unverified` with what the check found, instead of `ok: true`. A retry is safe, because
+a re-publish of that draft updates rather than inserts.
+
+**Wrong blog.** `POST /posts/:id/publish` accepts the blog the caller believes it is publishing to
+and refuses a mismatch with 409 `wrong_blog`, naming both blogs and the one the draft belongs to.
+The editor sends its draft's blog with every publish, shows the blog name on each row in bold with
+the id behind it, and prints "to <blog>" beside the Publish button.
+
+**Verified.** Suite 371/371, including four new cases: the update path on a live draft, the
+refusal on a mismatch, a matching publish going through, and the second-publish guarantee restated
+as one post rather than one call.

@@ -1,0 +1,85 @@
+'use strict';
+// Two faults the games desk hit: "Publish now" on an already-published post reported success
+// and changed nothing live, and a games draft filed under the news blog would have published
+// to the wrong audience. Both are pinned here.
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bsp-guard-'));
+process.env.PROVIDER = 'fake';
+process.env.PUBLISH_MODE = 'dry_run';
+
+const { createApp } = require('../server/index');
+
+let base; let server; let cookie;
+async function call(method, p, { body } = {}) {
+  const headers = cookie ? { Cookie: cookie } : {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`${base}${p}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' });
+  const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  if (setCookies.length) {
+    const kept = new Map((cookie ? cookie.split('; ') : []).map((c) => [c.split('=')[0], c]));
+    for (const sc of setCookies) { const kv = sc.split(';')[0]; const name = kv.split('=')[0]; if (kv.endsWith('=')) kept.delete(name); else kept.set(name, kv); }
+    cookie = [...kept.values()].join('; ');
+  }
+  return res;
+}
+test.before(async () => {
+  const app = createApp();
+  await new Promise((r) => { server = app.listen(0, r); });
+  base = `http://127.0.0.1:${server.address().port}`;
+  const start = await call('GET', '/auth/google');
+  const cb = new URL(start.headers.get('location'));
+  await call('GET', cb.pathname + cb.search);
+});
+test.after(() => server && server.close());
+
+const IMG = 'https://source.example/hero.png';
+const PASSAGE = 'The release notes state the model serves 1,250 tokens per second on a single H100.';
+const SOURCE = { url: 'https://source.example/vendor', title: 'Vendor page', text: PASSAGE };
+const body = (extra = '') => '<p>The model serves 1,250 tokens per second on a single H100.</p>'
+  + `<figure><img src="${IMG}" alt="The vendor's throughput chart"></figure>`
+  + '<h2>Throughput</h2><p>From the release notes.</p><h2>What it means</h2><p>One card.</p>'
+  + extra + '<p>Sources: <a href="https://source.example/vendor">Vendor page</a>.</p>';
+
+async function liveDraft(blogId = 'fake-blog-1') {
+  const created = await (await call('POST', '/api/posts', { body: { blogId, title: 'Already live' } })).json();
+  await call('PUT', `/api/posts/${created.id}`, { body: { html: body(), sources: [SOURCE] } });
+  const pub = await (await call('POST', `/api/posts/${created.id}/publish`, { body: { mode: 'publish', imageSource: { url: IMG, credit: 'Vendor' } } })).json();
+  assert.ok(pub.result && pub.result.url, 'fixture published');
+  return { id: created.id, url: pub.result.url, bloggerPostId: pub.result.id };
+}
+
+test('publishing a draft that is already on the blog updates it instead of inserting a second copy', async () => {
+  const { id, url, bloggerPostId } = await liveDraft();
+  const res = await call('POST', `/api/posts/${id}/publish`, {
+    body: { mode: 'publish', blogId: 'fake-blog-1', html: body('<p>A corrected paragraph.</p>'), imageSource: { url: IMG, credit: 'Vendor' } },
+  });
+  const out = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(out));
+  assert.equal(out.updatedInPlace, true, 'the publish took the update path');
+  assert.equal(out.result.url, url, 'the URL did not change');
+  assert.equal(String(out.result.id), String(bloggerPostId), 'and neither did the post id');
+  assert.match(out.bodyHash, /^[0-9a-f]{64}$/, 'the response carries the digest of what was sent');
+});
+
+test('a publish aimed at another blog is refused, and says which blog the draft belongs to', async () => {
+  const { id } = await liveDraft('fake-blog-1');
+  const res = await call('POST', `/api/posts/${id}/publish`, { body: { mode: 'publish', blogId: 'fake-blog-2' } });
+  const out = await res.json();
+  assert.equal(res.status, 409, JSON.stringify(out));
+  assert.equal(out.error, 'wrong_blog');
+  assert.equal(out.draftBlog.id, 'fake-blog-1');
+  assert.equal(out.targetBlog.id, 'fake-blog-2');
+  assert.match(out.message, /belongs to/i);
+});
+
+test('a publish naming its own blog goes through', async () => {
+  const { id } = await liveDraft('fake-blog-1');
+  const res = await call('POST', `/api/posts/${id}/publish`, { body: { mode: 'publish', blogId: 'fake-blog-1' } });
+  assert.equal(res.status, 200, JSON.stringify(await res.clone().json().catch(() => ({}))));
+});

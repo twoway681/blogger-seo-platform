@@ -56,13 +56,17 @@ async function draft() {
   return created.id;
 }
 
-test('a second publish of the same draft returns the first result', async () => {
+// The guarantee is one post, not one call: a second publish of a draft that is already on
+// the blog now UPDATES that post. It used to return the stored result and send nothing,
+// which is how "Publish now" reported success while the live page kept the old paragraph.
+test('a second publish of the same draft updates the post instead of creating another', async () => {
   const id = await draft();
   const first = await (await call('POST', `/api/posts/${id}/publish`, { body: { mode: 'publish' } })).json();
   const second = await (await call('POST', `/api/posts/${id}/publish`, { body: { mode: 'publish' } })).json();
   assert.ok(first.result && first.result.url, `first publish returned no url: ${JSON.stringify(first).slice(0, 200)}`);
-  assert.equal(second.idempotent, true, 'the second publish was not recognised as a repeat');
   assert.equal(second.result.url, first.result.url, 'the second publish returned a different url');
+  assert.equal(String(second.result.id), String(first.result.id), 'and a different post id');
+  assert.equal(second.updatedInPlace, true, 'the second publish did not take the update path');
 });
 
 test('two concurrent publishes of the same draft produce one post', async () => {

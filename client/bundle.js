@@ -23975,7 +23975,7 @@ ${prefix}
       const tr2 = el(`<tr>
       <td class="col-pick" data-label="Select"><input type="checkbox" class="rowpick" value="${esc(p.id)}" title="Select for batch publish" aria-label="Select ${esc(p.title || "untitled")} for batch publish" /></td>
       <td class="col-title" data-label="Title">${esc(p.title || "(untitled)")}</td>
-      <td data-label="Blog">${esc(blogName)}</td>
+      <td data-label="Blog" title="blog id ${esc(p.blogId)}"><strong class="blog-cell">${esc(blogName)}</strong></td>
       <td data-label="Status"><span class="status ${esc(p.status)}">${esc(p.status.replace("_", " "))}</span></td>
       <td data-label="SEO">${seo === null ? "-" : seo + "/100"}</td>
       <td data-label="Updated">${esc((p.updatedAt || "").replace("T", " ").slice(0, 16))}</td>
@@ -24440,6 +24440,7 @@ ${prefix}
         </div>
         <div class="publish-bar" id="publish-bar">
           <div class="publish-primary">
+            <span class="publish-blog" id="publish-blog" title="blog id ${esc(post.blogId)}">to ${esc((state.blogs.find((b) => String(b.id) === String(post.blogId)) || {}).name || post.blogId)}</span>
             <button class="btn-primary" id="pub-now">Publish now</button>
             <button class="btn-ghost" id="pub-draft">Save draft</button>
             <button class="btn-ghost publish-more-toggle" id="more-toggle" aria-expanded="false" aria-controls="publish-more">More</button>
@@ -25266,7 +25267,7 @@ Reddit: ${d.intentUrls.reddit}`, null);
     }
     if (!claimReview && !confirm(confirmText(mode))) return;
     const sources = postSources();
-    const payload = { mode, scheduledAt: when2, sources };
+    const payload = { mode, scheduledAt: when2, sources, blogId: state.post.blogId };
     if (claimReview) payload.claimReview = claimReview;
     try {
       let res;

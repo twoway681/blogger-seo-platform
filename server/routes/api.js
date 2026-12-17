@@ -535,6 +535,43 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
   const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt, test: opts.test === true };
   try {
     const out = await runPublish(user, post, mode, scheduledAt, opts);
+    // A re-publish of a page that was already on the blog is a revision of that page, not a
+    // second publish: the ledger keeps one row per page and counts its revisions.
+    if (out.updatedInPlace && post.bloggerPostId) {
+      let row = null; let error = null;
+      try {
+        row = await ledger.recordRevision({
+          userId: user.id,
+          post,
+          bloggerPostId: post.bloggerPostId,
+          url: out.result && out.result.url,
+          revision: {
+            at: new Date().toISOString(),
+            by: user.email || String(user.id),
+            titleChanged: false,
+            bodyChanged: true,
+            labelsChanged: false,
+            publishedAtChanged: false,
+            bodyHash: out.bodyHash || null,
+            seoScore: out.seo && typeof out.seo.score === 'number' ? out.seo.score : null,
+            claims: { blocking: Boolean(out.claims && out.claims.blocking), blockingCount: (out.claims && out.claims.blockingCount) || 0 },
+            note: 'Re-published through Publish now, which updates the existing post in place.',
+            dryRun: false,
+          },
+          seoScore: out.seo && typeof out.seo.score === 'number' ? out.seo.score : null,
+          verification: out.verification || null,
+        });
+      } catch (err) {
+        error = err.message;
+        console.warn(`[publish] the revision could not be written to the ledger: ${err.message}`);
+      }
+      return {
+        ...out,
+        publishLogId: row ? row.id : null,
+        ledger: { recorded: Boolean(row), error, revisionCount: row ? row.revisionCount : null },
+      };
+    }
+
     const recorded = await recordSafely({
       ...base,
       verification: out.verification || null,
@@ -722,6 +759,12 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     const scheduledIso = new Date(scheduledAt).toISOString();
     const draft = await provider.insertPost(user, post.blogId, { ...payload, isDraft: true }, saveTokens(user.id));
     result = await provider.publishPost(user, post.blogId, draft.id, scheduledIso, saveTokens(user.id));
+  } else if (post.bloggerPostId && post.publishedUrl) {
+    // This draft is already on the blog. Publishing it again has to mean updating that
+    // post: inserting would put a second copy of the piece live, which is exactly how one
+    // morning produced two. The URL stays, and the result says which path ran.
+    result = await provider.updatePost(user, post.blogId, post.bloggerPostId, payload, saveTokens(user.id));
+    result = { ...(result || {}), id: post.bloggerPostId, url: post.publishedUrl, updatedInPlace: true };
   } else {
     result = await provider.insertPost(user, post.blogId, payload, saveTokens(user.id));
   }
@@ -868,11 +911,26 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     if (!verification.ok) {
       const failed = (verification.checks || []).filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`).join('; ');
       console.warn(`[verify] the live page did not verify: ${failed || verification.error}`);
+      // Sent, but unreadable: that is an unproven publish, not a successful one. The
+      // caller is told to look before publishing again, and a retry is safe now that a
+      // re-publish of this draft updates the post instead of inserting a second copy.
+      const unreadable = (verification.checks || []).some((c) => c.name === 'fetch' || (c.name === 'status' && !c.ok));
+      // Only a publish that reached a real blog has something to prove. With the fake
+      // provider the URL is a fixture and nothing is live, so the check stays advisory.
+      if (unreadable && provider.isGoogle() && config.livePublishingEnabled) {
+        const err = new Error(`The post was sent to Blogger but the live page could not be read back (${verification.error || failed}), so this publish is unproven. Open ${postUrl} before publishing again.`);
+        err.code = 'publish_unverified';
+        err.status = 502;
+        err.check = verification;
+        throw err;
+      }
     }
   }
 
   return {
     ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub,
+    updatedInPlace: Boolean(result && result.updatedInPlace),
+    bodyHash: sha256(payload.content),
     verification,
     gateWarnings,
     social: social.report,
@@ -960,7 +1018,19 @@ function recentlyPublished(post) {
 router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   const post = await getPost(req, res);
   if (!post) return;
-  const { mode = 'publish', scheduledAt, sources, claimReview = null, test = false, allowStockImage = false } = req.body || {};
+  const { mode = 'publish', scheduledAt, sources, claimReview = null, test = false, allowStockImage = false, blogId: targetBlogId } = req.body || {};
+  // Which blog this is meant for. A draft filed under the wrong blog is a wrong-audience
+  // error that cannot be undone once it is live and indexed, so the caller states the blog
+  // it thinks it is publishing to and a mismatch refuses.
+  if (targetBlogId !== undefined && targetBlogId !== null && String(targetBlogId) !== String(post.blogId)) {
+    const names = blogNames(req.user.id, [String(targetBlogId), String(post.blogId)]);
+    return res.status(409).json({
+      error: 'wrong_blog',
+      message: `This draft belongs to ${names[String(post.blogId)] || post.blogId}, not ${names[String(targetBlogId)] || targetBlogId}. Publishing it to the other blog would put it in front of the wrong readers.`,
+      draftBlog: { id: post.blogId, name: names[String(post.blogId)] || null },
+      targetBlog: { id: String(targetBlogId), name: names[String(targetBlogId)] || null },
+    });
+  }
   if (mode === 'schedule' && !scheduledAt) return res.status(400).json({ error: 'scheduledAt required for schedule mode' });
   if (mode === 'schedule' && !(new Date(scheduledAt) > new Date())) return res.status(400).json({ error: 'scheduledAt must be in the future' });
   // An empty array from the client means "I have none loaded", not "clear them":
@@ -971,8 +1041,11 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   const sentSources = sources !== undefined ? parseSources(sources) : undefined;
   const sourceOverride = sentSources && sentSources.length ? sentSources : undefined;
 
-  // Already published a moment ago: return that result rather than publishing twice.
-  if (mode === 'publish' && recentlyPublished(post)) {
+  // Already published a moment ago: return that result rather than publishing twice. Only
+  // for a draft that has no Blogger id yet - once it has one, a publish updates that post,
+  // and short-circuiting here is how "Publish now" reported success while the live page kept
+  // the old paragraph.
+  if (mode === 'publish' && recentlyPublished(post) && !post.bloggerPostId) {
     const stored = storedPublishResult(post);
     return res.json({
       ok: true, mode, dryRun: false, status: post.status, idempotent: true,
@@ -1003,6 +1076,20 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
     inFlightPublishes.delete(key);
   }
 });
+
+// The blog's name for a message a person will read. Falls back to the id so the sentence
+// never has a hole in it.
+function blogNames(userId, ids = []) {
+  const out = {};
+  for (const id of ids) {
+    if (!id) continue;
+    try {
+      const row = db.prepare('SELECT name FROM blogs WHERE id = ? AND user_id = ?').get(String(id), userId);
+      out[String(id)] = (row && row.name) || null;
+    } catch (err) { out[String(id)] = null; }
+  }
+  return out;
+}
 
 // --- Update a published post in place ------------------------------------
 // The contract is docs/platform/evergreen-updates.md. An evergreen page keeps its URL and is
