@@ -228,3 +228,24 @@ beacon to anything published through the app, and the gate's beacon rule quietly
 check. It is `on` now, the endpoint resolves to the app's public address, and the update route
 reports `measure: { instrumented, endpoint }` so a dry run can prove a body carries the beacon
 before anything is published.
+
+## 2026-12-17 - both blogs now render dates in the time the posts were actually published
+
+**Change.** The blog timezone on both blogs is `(GMT+05:30) India Standard Time - Kolkata`, set in
+Blogger's Settings > Formatting. It was Pacific time on both, which is why a post published at
+11:52 IST on 17 December displayed as "December 16, 2026".
+
+**Why.** The date under a headline is the page's first claim about being current. A reader in
+India seeing yesterday's date on this morning's post is being told the piece is a day older than
+it is, and every post in the 09:30 IST slot was showing the previous day.
+
+**What moved.** Seven of seventeen posts now show the next calendar day, because they were
+published in the IST morning (around 09:30) which is the previous evening in Pacific time: the
+FTC settlement piece, Gemini Decision 2, Skydive, Forge-cyber-1 and Astra on AI Pulse; Metroid
+Ravenous and Squadron 42 on Setve Guides. Ten did not move. None moved backwards: moving a blog
+east can only advance the local date of an instant, so no post can appear to have been published
+earlier than it was.
+
+**Verified.** Every post on both blogs was fetched after the change and its rendered date compared
+with the same instant in Asia/Kolkata: 17 of 17 match. The Metroid page, published 11:52 IST today,
+now reads 17 December 2026.
