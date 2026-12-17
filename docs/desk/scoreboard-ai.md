@@ -28,9 +28,27 @@ not an audience number, so it is never one of the four.
 | Number | Value | Source | Final or provisional |
 | --- | --- | --- | --- |
 | Posts published | **2** today; **10 of 10 due** for the week | live blog feed, counted 22:12 IST | final |
-| Share of URLs indexed | **6 of 12 post URLs = 50%** (per-URL capture of 16 Dec); site-wide **6 of 17 known pages** | per-URL URL Inspection (16 Dec 22:47); Search Console Page indexing report, its own last update 14 Dec | final as of the stated capture; the site-wide report is three days stale |
+| Share of URLs indexed | **8 of 14 post URLs = 57%**, corrected 22:35 IST; the 22:12 capture had 6 of 12 from 16 Dec and the report's stale 6 of 17 known pages | per-URL URL Inspection of all 14 posts, 22:30 IST (see the correction below) | final for 22:30 IST |
 | Impressions | **3**, clicks 0, average position 58.7 - unchanged for a third day | Search Console performance; Google has reported 11-15 Dec and nothing later | provisional |
 | Reader-days | **0 clean.** The 47 views and 6 readers the counter holds are the desk's own instrumentation, not readers | `/api/stats/readers` read 22:12 IST, plus the platform's change log for 17 Dec | `not instrumented` before 21:00 IST today; `measured zero` for the clean window since |
+
+### Correction, 22:35 IST - the canonical question answered, and the index share with it
+
+The 22:12 capture could not inspect URLs and the Page indexing report was three days stale.
+Main resolved both with a full inspection of all 14 posts at 22:30 IST:
+
+- The six "Alternative page with proper canonical tag" URLs are **mobile `?m=1` variants of
+  posts that are indexed**; Google follows each canonical to the desktop URL. No post is being
+  canonicalised out of the index, and the "Redirect error" the report still shows is stale for
+  the same reason - its last update was 14 December.
+- All 14 posts: **8 indexed; 3 discovered but not indexed** (FTC, Britain's AI Plan, The
+  Cheapest Model); **3 unknown to Google** (Nvidia, Gemini Decision 2, Skydive).
+- Reader-days: the clean window from 2026-12-17T15:30Z held **0 views and 0 readers** through
+  22:27 IST.
+
+The honest line for the day: no readers yet, 8 of 14 indexed, 3 impressions all week, and the
+constraint is authority and query shape rather than crawl access. Tomorrow's capture reads the
+clean window directly with `/api/readers?since=2026-12-17T15:30:00Z`.
 
 ### Posts published
 
