@@ -503,3 +503,20 @@ had, conditional on `data:blog.metaDescription`, so the field has something to r
 
 **The lesson worth keeping.** A field is not set until the served page shows it. The editor's own
 state is not evidence, and neither is a screenshot of a text box with text in it.
+
+## 2026-12-17 - the six "alternative canonical" pages are our own mobile copies
+
+**Checked.** The Page indexing report lists six URLs under "Alternative page with proper canonical
+tag", which reads like six posts being pushed out of the index. They are not posts: all six are
+`?m=1` mobile variants of desktop URLs that are indexed, each crawled 13-15 December. All 14 AI
+Pulse posts were inspected through the URL Inspection API: none carries that state, and every
+indexed post's googleCanonical is itself. The result of the run is kept at
+`reports/sc-canonical-check-2026-12-17.json`.
+
+**Why it matters anyway.** The report's "6 indexed of 17 known pages" counts URL forms, not posts.
+Read properly it is 8 posts indexed, 3 discovered but not indexed, 3 unknown to Google - and the
+report's own data was three days stale, which is why it still showed a redirect error that today's
+inspection has cleared.
+
+**No change to the platform.** Recorded so the next person reading that report does not chase a
+canonical fault that does not exist.
