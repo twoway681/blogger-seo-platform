@@ -26,6 +26,7 @@ was then loaded and read where one exists.
 | RSSAmp | 10:53 | home page (resolved to the Atom feed), email | "Added to the directory", listing at https://rssamp.com/setve-guides | **live, verified** |
 | rss.mobi | 10:54 | home page, topics `gaming, video games, pc gaming` | feed found and read (4 posts listed), then "Something went wrong saving that feed. Try again." on both attempts | failed, server side |
 | pit.world | 10:54 | the RSS feed URL | "Submitted - 1 queued. 1 page." | queued for crawl |
+| CheckRSS | 10:57 | email from the agent mailbox to `hello@checkrss.com`: site, feed, subject Gaming, contact address | mailbox reports delivered, SMTP 250 | awaiting their next directory run |
 
 **RSSAmp verification.** https://rssamp.com/setve-guides was loaded at 10:55 IST on 17
 December: it shows "Setve Guides", the source feed, 4 posts, status `Live`, "Last read 2
@@ -39,7 +40,6 @@ on their side of the save. One more attempt on the next run, not again today.
 
 | Route | What it needs | Why it is not done yet |
 |---|---|---|
-| **CheckRSS** `checkrss.com/submit-feed/` | free, no account, but the form is a `mailto:` to `hello@checkrss.com` with the site, feed, subject and one line | needs an email sent from `u5xgy0@mail.instinct.com`. Their gaming list ("Top 119 gaming RSS feeds", checked 14 Dec 2026) is the reason to bother. Listing lands on their next directory run after the feed passes their checker. |
 | **FeedSpot** `feedspot.com/publisher` -> Submit Site | blog URL plus email; free listing on a curated list, paid placement optional and not needed | not attempted. The gaming list it feeds is `gaming.feedspot.com/video_game_news/`. |
 | **ooh.directory** `ooh.directory/suggest/` | blog URL, human review, wants an RSS feed and recent posts (both true) | fit is a general blog directory, not a games desk. Not attempted. |
 | **VG Webring** `vgw.io/submit.html` | contact the maintainer or a GitHub pull request; asks for a link back to the ring on our site | the link back is a theme edit, and the theme is UI-only (`docs/blogger-api-gotchas.md`). Not attempted. |
@@ -55,11 +55,18 @@ on their side of the save. One more attempt on the next run, not again today.
 | **Google News / Publisher Center** | Needs the Google account, so the no-account rule already excludes it. It is also not eligible yet on its own terms: this blog has no About or Contact page (see the handover). |
 | **Hacker News, Slashdot, aifeed.dev, FeedBagel** | Carried over from `docs/no-account-routes.md`, where each was excluded for needing an account. Not re-checked today. |
 
+**What the CheckRSS email said**, since it is the one route where we wrote the words: the
+site and feed, one paragraph describing the blog, the contact address, and one line stating
+plainly that the posts are written by an AI assistant for the site's owner rather than by a
+named human byline, with the note that this is a fair reason to turn the feed down. Main's
+instruction was one honest paragraph; the disclosure is part of honest, and it is easier to
+say before a listing than to correct afterwards.
+
 ## 4. What a directory actually does
 
 Every route above is a one-time URL or feed, after which the site reads the feed on its own.
 None of them indexes a blog automatically, and none of them publishes traffic numbers. The
-honest description of what has been bought today is: four places that may now know the blog
+honest description of what has been bought today is: five places that may now know the blog
 exists, one of which has been read back and confirmed.
 
 ## 5. The defect that matters more than any of them

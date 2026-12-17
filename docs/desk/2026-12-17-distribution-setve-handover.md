@@ -52,6 +52,12 @@ control carried the label "Request again" before any request of mine landed, whi
 something had already requested that URL today. Another agent was in Search Console about an
 hour earlier.
 
+**The quota is per property per day.** The AI desk spending its own budget on
+`blogsmithai.blogspot.com` does not touch this property, so the two desks are not competing for
+one allowance and neither should hold back because the other has been busy. What does bind
+both is that a spent quota cannot be argued with, so requests go out early in a run rather than
+last.
+
 **Tomorrow's request budget**, in this order: `gaming-hub` (the only URL Google has not
 discovered at all), then the three older posts, then `all-posts`. The new post is already
 discovered through the sitemap, so it is not the emergency it looks like.
@@ -76,9 +82,10 @@ that judges whether a blog reads as a publication, is looking at a blog with no 
 
 ## 3. Directories
 
-Four submissions, all no-account, all with `u5xgy0@mail.instinct.com`. ForRSS took the feed
-for review, RSSAmp listed it and the listing was read back at 10:55 IST, pit.world queued the
-feed for its crawler, rss.mobi failed on its own save twice and is the first retry next run.
+Four submissions, all no-account, all with `u5xgy0@mail.instinct.com`, plus a fifth by email.
+ForRSS took the feed for review, RSSAmp listed it and the listing was read back at 10:55 IST,
+pit.world queued the feed for its crawler, CheckRSS was emailed at 10:57 on main's word, and
+rss.mobi failed on its own save twice and is the first retry next run.
 The full table, the routes found and not attempted, and the exclusions are in
 `docs/directory-submissions-setve.md`.
 
@@ -103,9 +110,11 @@ listing that has been read back shows a page and a status, not an audience.
 ## 5. Open, for whoever is next
 
 1. **Tomorrow's indexing requests**, gaming-hub first, once the quota resets.
-2. **CheckRSS** (`hello@checkrss.com`) - the only route found today that is a plain email, so
-   it needs an email sent from `u5xgy0@mail.instinct.com`, which main has not yet cleared for
-   this desk. Ask before sending.
+2. **CheckRSS** (`hello@checkrss.com`) was emailed at 10:57 IST on main's clearance, from the
+   agent mailbox: site, feed, subject Gaming, contact address, one honest paragraph, including
+   that the posts are written by an AI assistant rather than a named human byline. The mailbox
+   reports it delivered (SMTP 250). If they reply asking for anything beyond a listing, that
+   goes back to main rather than being agreed to.
 3. **rss.mobi** retry, one attempt.
 4. **FeedSpot** and **ooh.directory** forms, both unopened.
 5. **The robots.txt edit and the missing About/Contact pages**, which are main's and the
