@@ -17,7 +17,7 @@ image_subject: Oracle's funding bridge chart, showing vendor financing, customer
 
 ![The funding bridge chart from the Oracle Q2 FY2027 earnings release: bars for the remaining self-funded investment, vendor financing of about 25 billion dollars, customer-provided hardware of about 45 billion, prepayments of about 40 billion, other cash flows of about 90 billion, and a final capital raise of 20 billion dollars.](https://www.oracle.com/a/pr/img/q2fy27-1.gif)
 
-Image: Oracle, the funding bridge from its [Q2 FY2027 earnings release](https://www.oracle.com/news/announcement/q2fy27-earnings-release-2026-12-14/).
+Image: Oracle, the funding bridge from its [Q2 FY2027 earnings release](https://www.oracle.com/news/announcement/q2fy27-earnings-release-2026-12-14/). The three middle bars are the mechanisms that cut Oracle's upfront cash requirement by about half.
 
 ## What did Oracle report for Q2 FY2027?
 
@@ -37,7 +37,7 @@ The equity half is public: $20 billion raised, about $10 billion from 86.2 milli
 
 The timing explains a cash number that looks worse than the business. Q2 was a quarter without significant prepayment collections, against more than $11 billion collected in Q1, and Maxson told analysts the timing "is bespoke, so collections will be lumpy quarter-over-quarter, impacting our free cash flow" (transcript). Watch the prepayment line each quarter, not the revenue line.
 
-For anyone renting capacity rather than building it, the structure matters. A prepayment is a customer paying years before the compute is delivered, and $45 billion of the deferral is customers supplying their own hardware to a site Oracle operates. Capacity sold that way is capacity a later buyer does not get first. Our 12 December post on [Claude Managed Agents on Bedrock](https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html) describes where an agent's compute actually runs; this piece is about who pays for the capacity underneath it.
+For anyone renting capacity rather than building it, the structure matters. A prepayment is a customer paying years before the compute is delivered, and $45 billion of the deferral is customers supplying their own hardware to a site Oracle operates. Capacity sold that way is capacity a later buyer does not get first. Our 12 December post on [Claude Managed Agents on Bedrock](https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html) covers the same shift from the other side: the harness runs inside the customer's own AWS account, and the data stays inside that account boundary.
 
 ## What does the backlog say about who is buying?
 
