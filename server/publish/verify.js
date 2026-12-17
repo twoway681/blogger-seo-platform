@@ -74,7 +74,11 @@ async function verifyRendered(url, { title = '', focusKeyword = '', timeoutMs = 
 // quotes a prediction as if it were a result is quoting the wrong number.
 function scorePage(html, { title = '', focusKeyword = '' } = {}) {
   const page = String(html || '');
-  const text = textOf(page);
+  // Count the article, not the page furniture: a sidebar and a related-links block can triple
+  // the word count, and a score that says every post is 8,000 words says nothing.
+  const articles = [...page.matchAll(/<article[\s\S]*?<\/article>/gi)].map((m) => m[0]);
+  const article = articles.sort((a, b) => b.length - a.length)[0] || page;
+  const text = textOf(article);
   const words = text ? text.split(/\s+/).length : 0;
   const keyword = String(focusKeyword || '').trim().toLowerCase();
   const head = page.slice(0, page.search(/<body/i) > 0 ? page.search(/<body/i) : Math.min(page.length, 60000));
@@ -84,7 +88,8 @@ function scorePage(html, { title = '', focusKeyword = '' } = {}) {
   const h2 = (page.match(/<h2\b/gi) || []).length;
   const imgAlt = (page.match(/<img\b[^>]*\balt=["'][^"']+["']/gi) || []).length;
   const imgs = (page.match(/<img\b/gi) || []).length;
-  const internal = (page.match(/href=["']\/?\d{4}\/\d{2}\/[^"']*["']/gi) || []).length;
+  // Blogger writes internal links as absolute URLs, so the path can sit anywhere in the href.
+  const internal = (page.match(/href=["'][^"']*\/\d{4}\/\d{2}\/[^"']*["']/gi) || []).length;
   const checks = [
     { id: 'title-keyword', ok: Boolean(keyword) ? titleTag.toLowerCase().includes(keyword.split(' ')[0]) : Boolean(titleTag), weight: 2 },
     { id: 'title-length', ok: titleTag.length > 15 && titleTag.length <= 70, weight: 1 },
