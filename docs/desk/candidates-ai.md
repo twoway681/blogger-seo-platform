@@ -1,0 +1,59 @@
+# AI desk: the candidates file
+
+The one shared list of what the desk could write. Both reporters append to it through the
+day; the 20:30 board picks the next day's two slots from it; the morning meeting confirms the
+picks and does not re-decide. Appending is cheap, so append first and judge at the board.
+
+Owner of the file: the desk editor. Anyone on the desk may add a row or correct one. Nobody
+deletes a row: a candidate that dies is marked `dead` with the reason, so the board does not
+re-litigate it next week.
+
+## The row
+
+| Field | What goes in it |
+| --- | --- |
+| Story | One sentence: what happened, not the headline |
+| Primary source | The document or page itself (release, bill text, repository, paper), with the URL and the date it was published |
+| Why it matters to a builder | The consequence for someone shipping with these tools, in one sentence |
+| Unverified | What is still missing or unconfirmed, named precisely |
+| Readiness | `source in hand`, `needs one call`, or `needs a document` |
+| Status | `candidate`, `assigned <date> <slot>`, `held`, `dead` |
+
+A candidate with no primary source is still a candidate; its readiness column says what it
+needs. A candidate whose only source is another outlet's summary is `needs one call` at best.
+
+## The list
+
+### Taken
+
+| Story | Primary source | Why it matters to a builder | Unverified | Readiness | Status |
+| --- | --- | --- | --- | --- | --- |
+| FTC requires Google to pay $1bn over Gemini switched on by default for children | FTC press release, 16 Dec 2026, https://www.ftc.gov/news-events/news/press-releases/2026/12/ftc-will-require-google-pay-record-1-billion-settle-charges-it-violated-childrens-privacy-law | Defaults, consent and an off switch are now the terms of shipping an AI feature to minors and into schools | Google's own statement not yet read; order awaits the judge's signature | source in hand | assigned 17 Dec 09:30 |
+| Nvidia halts shipments to China of chips it was allowed to sell | The Decoder / Reuters, 15 Dec 2026, https://the-decoder.com/nvidia-halts-shipments-of-four-us-compliant-ai-chips-to-china/ | The legal lane for selling AI hardware into China just narrowed without a rule change | No reason given by Nvidia or the sources; no end date | source in hand | assigned 17 Dec 19:30 |
+
+### Next in line
+
+| Story | Primary source | Why it matters to a builder | Unverified | Readiness | Status |
+| --- | --- | --- | --- | --- | --- |
+| The TRACE Act would require ID checks before a model download | Congress.gov H.R.11301 text, 9 Dec 2026, https://www.congress.gov/bill/119th-congress/house-bill/11301/text | Downloader registration changes who can get weights, and it is a bill, not a rule | Sec. 2(a)(2) read in full; one second outlet for the petition | source in hand | assigned 18 Dec 09:30 |
+| Lyria 4 plans the song before it generates it | Google, 15 Dec 2026, https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/ | The editable structure, not the audio, is the interface developers will build against | Nothing material | source in hand | assigned 18 Dec 19:30 |
+| Nvidia's open 8B decision model answers in 18 ms | NVIDIA technical blog, 15 Dec 2026, https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents/ | Open weights plus post-training on your own labels, at a latency that fits inside an agent loop | Licence name off the Hugging Face card | source in hand | held (queue) |
+
+### Open
+
+| Story | Primary source | Why it matters to a builder | Unverified | Readiness | Status |
+| --- | --- | --- | --- | --- | --- |
+| The New York Times licenses its archive to Google | Google's announcement and the Times' own statement | Training-data deals set the price and the precedent for everyone else's corpus | Neither statement read yet | needs one call | candidate, Saturday 09:30 |
+| Sakana open-sources its coding agent | GitHub repository plus Sakana's release post | An Apache-2.0 harness is a free baseline for anyone building an agent | Licence, release and what the core is | needs one call | candidate, Saturday 19:30 |
+| The CLAIM Act would make developers liable for what an agent does | Congress.gov H.R.11312 and govinfo text, 9 Dec 2026 | Liability changes what a builder ships and whether they release weights | Open-weight treatment and the safe harbour; needs one critical reading | needs a document | planned piece, needs a peg |
+| Anthropic's internal agent fleet: 43,000 agents, 5,300 people | Anthropic's own research write-up, December 2026 | The largest public account of what agent teams do at scale | The page itself; the digest summary is not a source | needs one call | candidate, spare |
+| A state-of-AI data write-up on OpenRouter | openrouter.ai, 16 Dec 2026, https://openrouter.ai/ | Usage data on which models builders actually route to | Methodology and whether the numbers are published or asserted | needs one call | candidate |
+| Apple Intelligence runs on Alibaba's Qwen in China | Alibaba's and Apple's own announcements | The first large market where a US assistant ships on a Chinese model | No primary document read; needs a China-market source that is not a rewrite | needs a document | candidate |
+
+### Dead, with the reason
+
+| Story | Why it is dead |
+| --- | --- |
+| Nano Banana 3 tops Hacker News | The launch was 8 December; the thread is a week-old release getting a second wind. A thread is not a release |
+| Nvidia chief executive's congressional testimony (NYT) | A legal and personal story, off this desk's beat |
+| Nintendo eShop "slop" guidelines | Reported with no primary source |
