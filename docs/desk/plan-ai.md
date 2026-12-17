@@ -474,17 +474,26 @@ Settled and on the record:
 ## 7. The daily change log
 
 One row per day, per the owner's standing instruction of 16 December: the desk gets better
-every day, and the proof is a file that changed. The review contract is in
-`docs/desk/daily-review.md`: the analyst's evening numbers open it, one change to the desk's
-machinery comes out of it, and a day with no defensible change says so with the number that
-says so. Rows are never edited after the day; a change that turns out wrong is reverted by a
-later row that says it was.
+every day, and the proof is a file that changed. Rows are never edited after the day; a change
+that turns out wrong is reverted by a later row that says it was.
+
+The contract, in full here so this section stands on its own: the analyst's evening review
+(`docs/desk/reviews/YYYY-MM-DD.md`, written by 21:00 IST) supplies, per post, the slot and
+URL, the SEO score at publish, impressions, clicks, CTR and average position with the date
+range those numbers cover, one sentence on what underperformed with the figure in it, and what
+the numbers cannot yet say. Each figure carries a status from the report's vocabulary
+(`measured`, `measured zero`, `no data yet`, `partial (fresh)`, `not instrumented`, `not
+applicable`, `manual read`, `no source`). From that, one change to the desk's machinery,
+committed the same day with the problem it solves. If the numbers do not support a change, the
+row says "no change today" and gives the number that says so. A status report, a plan, "we
+will focus more on X", or a restated existing rule does not count. The longer version, when it
+lands on main, is `docs/desk/daily-review.md`.
 
 | Date | The number that drove it | The one change | File changed | Problem it solves |
 | --- | --- | --- | --- | --- |
 | 17 Dec (instruction, not the day's numeric change) | Not a number: main's report that the games desk wrote one piece twice because a draft staged in the app was invisible to the rest of the desk | A piece's state must name its location: repo path, app draft with "staged in the app, not in the repo", or a plan brief with no draft | `docs/desk/editor-standards.md` §11 | Two people writing the same story from the same sources, with the duplicate invisible until it publishes |
+| 16 Dec (analyst, carried over) | 16 Dec: the counter read 1 reader-day and 30 views, one browser produced 25 views on the DeepSeek post in the 66 minutes after it published (16:00-17:05 UTC), and all 35 views it has ever recorded are US desktop while the desk runs from India | Desk loads stop counting as readers: a post opened with `?desk=1` is stored as a desk hit, not a view or a reader-day, and the desk's own checks use that URL from then on. Deployed and verified live: `/api/stats/readers` reports `deskHits` separately, so the desk's checks add desk hits and leave views alone | `server/stats/snippet.js`, `server/stats/collector.js`, `server/stats/rollup.js`, `server/routes/api.js`, `tests/measure.test.js`, `docs/read-measurement.md`, `docs/desk/editor-standards.md` | Reader-days is one of the four Saturday numbers and it was measuring the desk's own page loads |
 | 16 Dec | 6 of 12 posts indexed; 1 live post carrying Google's verdict "Redirect error" while a direct request returns 200; 3 impressions and 0 clicks in 10-16 Dec | A live-URL check inside the hour of every publish: status code, the page's own canonical, and Google's verdict recorded in the day's review; a verdict that contradicts the live page goes to main the same day | `docs/desk/editor-standards.md` §9 | A post Google cannot crawl can look perfect in the publish response; the desk had no step between publishing and the analyst's next-day capture |
-| 16 Dec | 16 Dec: the counter read **1 reader, 30 views**. One browser produced 25 views on the DeepSeek post in the 66 minutes after it published (16:00-17:05 UTC), and all 35 views the post has ever recorded are US desktop while the desk runs from India. Reader-days is one of the four Saturday numbers, so the counter was measuring us | Desk loads stop counting as readers: a post opened with `?desk=1` is stored as a desk hit, not as a view or a reader-day, and the desk's own post checks use that URL from then on. Deployed and verified live: `/api/stats/readers` reports `deskHits` separately. The test the day set was that desk checks add desk hits and leave views where they were | `server/stats/snippet.js`, `server/stats/collector.js`, `server/stats/rollup.js`, `server/routes/api.js`, `tests/measure.test.js`, `docs/read-measurement.md`, `docs/desk/editor-standards.md` | The desk's own page loads were inside every reader number, which made a reader-day claim indefensible |
 
 A row with a change and no number is not a row. A row saying "no change today" carries the
 number that made a change indefensible, and counts against the desk at the weekend.
@@ -507,3 +516,4 @@ attachment main reads shows what moved rather than a rewritten plan.
 | v8 | 16 Dec 22:45 | Owner's no-spam rule: two slots a day at 09:30 and 19:30 and nothing else, ever; extra publishable pieces wait in the held queue. A0 therefore takes Sunday 09:30 rather than publishing before it, and Sunday is two posts, not three. |
 | v9 | 17 Dec 08:00 | Morning scan took the FTC's $1 billion Google settlement for Thursday 09:30; Nvidia China halt moved to 19:30; Lyria 4 to Friday 19:30; Nemotron to the held queue. First daily change recorded (§7): the live-URL check in editor-standards §9. |
 | v10 | 17 Dec 09:55 | The desk becomes a newsroom: continuous research into `docs/desk/candidates-ai.md`, an evening board at 20:30 that picks the next day's two slots with reasons and rejections, and a 07:45 morning that executes the call instead of deciding it. Two-a-day cap and the held queue unchanged. |
+| v11 | 17 Dec 10:05 | Section 7 made self-contained (the review contract is written out there, not only in a file main has not got), and the analyst's 16 December desk-hits row restored with its measured figures as a second 16 December row. |
