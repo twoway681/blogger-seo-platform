@@ -572,3 +572,16 @@ test('a publish records its own presence check, dated', async () => {
   assert.ok(row.presenceCheckedAt, 'and the check is dated');
   assert.equal(row.live, false, 'the fake provider still does not make it a live publish');
 });
+
+test('the durable mirror is not disabled by a temporary data directory on a serverless host', () => {
+  const store = require('../server/ledger/blobStore');
+  const original = process.env.VERCEL;
+  process.env.DATA_DIR = '/tmp/bsp-guard-check';
+  delete require.cache[require.resolve('../server/config')];
+  try {
+    process.env.VERCEL = '1';
+    assert.equal(store.enabled(), Boolean(store.token && store.token()), 'a serverless host always mirrors when it has a token');
+  } finally {
+    if (original === undefined) delete process.env.VERCEL; else process.env.VERCEL = original;
+  }
+});

@@ -67,6 +67,10 @@ function accessFor(url) {
 // report reads, and a report that counts them is worse than no report at all. An injected
 // client (the tests that do exercise mirroring) is always honoured.
 function isThrowawayDataDir() {
+  // On a serverless host the data directory is always ephemeral - that is the whole reason the
+  // durable store exists - so it is never "throwaway" there. Reading it that way disabled the
+  // mirror in production this afternoon and a published post's row was never written.
+  if (process.env.VERCEL) return false;
   const dir = String((config.paths && config.paths.data) || '');
   return /^\/tmp\//.test(dir) || /^\/var\/folders\//.test(dir) || /\/(bsp|sess)-/.test(dir);
 }

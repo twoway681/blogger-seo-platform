@@ -366,3 +366,21 @@ clean: the space was in my own message to main, not in the post.)
 
 **Verified.** Suite 374/374, including a case that scores a complete served page at 100 and a thin
 one below 40.
+
+## 2026-12-17 - the durable mirror was switched off in production for three hours
+
+**What happened.** This afternoon I stopped tests writing to the ledger by refusing the mirror when
+the data directory is throwaway. On Vercel the data directory is *always* throwaway - that is why
+the durable store exists - so the guard turned the mirror off in production. The report endpoint
+started returning zero rows, and the Nvidia post published at 19:28 never got a durable row.
+
+**The fix.** The guard is skipped when the process is on a serverless host (`VERCEL` is set). A test
+instance still cannot write the store; a deployment always does.
+
+**What was lost, and how it comes back.** The rows written in that window are local-only and gone
+with the instance. `POST /api/publish-log/sync` reconciles from the blog itself and writes a row for
+any post the ledger does not know, with an estimated publish time and presence `present` - so the
+post is in the report, flagged as reconciled rather than observed.
+
+**Verified.** Suite 375/375; after the deploy the report reads the durable rows again and the Nvidia
+post has a row.
