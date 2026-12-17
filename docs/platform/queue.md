@@ -130,3 +130,47 @@ then 13.
     report again, not by fetching the URL once - one fetch is one edge's answer.
     General rule from the same evening: where a fetch disagrees with a report that carries a
     timestamp, believe the report.
+
+16. **The post-page header prints the Blogger profile name, not the publication name.**
+    Read from the served pages on 18 December: the header of a live AI Pulse post says
+    `blogsmith` and the header of a live Setve Guides post says `setveguides`, while the same
+    AI Pulse post signs off in the body as "By AI Pulse". The 16 December decision above is
+    explicit - the publication name in the author slot, never the Blogger profile name, never
+    an invented person - so this is a theme defect, not a content one.
+    Evidence: `blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html`
+    and `setveguides.blogspot.com/2026/12/metroid-ravenous-release-date-platforms.html`,
+    both read 18 December 2026.
+    Work: fix the author includable in the applied theme on both blogs, then read both post
+    pages again and record the header text verbatim.
+
+17. **The publish path must block a post with no "The short answer" block.**
+    `editor-standards.md` §12.2 now requires the block on both desks. The 15 December AI Pulse
+    post is live without one while its neighbours have it, and no Setve Guides post has one -
+    the rule is currently kept by whoever remembers it. This is the same class as the beacon
+    (item 7) and the image source (item 5): a check in the publish path, not a line in a
+    document. Acceptance: a payload with no short-answer block returns a 409 the way a claim
+    gate failure does, and the message names the missing block.
+
+18. **A capture we made has nowhere to live in the image pipeline.**
+    `editor-standards.md` §12.3 puts a capture of the artifact first, ahead of stock and ahead
+    of the publisher's newsroom file, because it is the only image a reader can check. The
+    picker today offers Wikimedia stock or an editor upload; nothing records who captured it,
+    from which URL, on what date, and item 8 means an upload sits on one instance's disk.
+    Work: an image record with `source_kind: capture`, `capture_url`, `captured_at`, the
+    caption generated from those three fields, and the file stored through the same path item
+    8 builds. Until then the desks record the URL and date in the draft note by hand.
+
+19. **The About page generator should write the comprehensive About, not the short one.**
+    Both blogs have an About page (written 16 December) and both are about 200 words: no
+    publication history, no corrections log, no "who publishes" on AI Pulse, and the page title
+    is `About` rather than `About AI Pulse`. Edward Sturm's 15 December video quotes Lily Ray
+    saying a brand's About page is the most-cited page on its site in AI Overviews, and an X
+    reply from Mike Hawley saying he tested it and the About page was cited more than an AI
+    instructions page. That is his evidence, not ours, and we have not tested it; the reason to
+    act anyway is that a thin About page costs us nothing to fix and is the page a reader uses
+    to decide whether to trust a byline they have never seen.
+    Work: page title and H1 `About <publication name>`, slug `/about/`, and sections for what
+    the blog has published (count and date range, generated from the ledger), how a piece is
+    made end to end (source in hand, claim gate, live URL check), one real dated correction,
+    and who publishes. Acceptance: both live About pages carry a publication count and a
+    dated correction, read from the served page.

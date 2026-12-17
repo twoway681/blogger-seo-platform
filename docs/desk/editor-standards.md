@@ -199,3 +199,105 @@ kill_if:
 
 - Outlet, "Headline", date. <the sentence that carries the figure, if the post uses one>
 ```
+
+## 12. The first ten seconds, the shown thing, and the last line
+
+Added 18 December 2026, after Gsh sent edward.builds' videos and asked what transfers. The
+evidence and the rejected parts are in `study-edward-builds-2026-12-18.md`; what follows is the
+part that binds a draft. Five rules, each with a before-and-after taken from our own live posts
+rather than from his videos, because his examples are video and ours are not.
+
+### 12.1 The first sentence carries the finding and its number
+
+The first sentence is the thing the reader came for. It is not a scene-setter, a date, or a
+preview of what the piece will say.
+
+The test: delete the first sentence. If the second sentence still reads, the first was a
+wind-up and it goes.
+
+Live example, the 15 December Britain post, published as written:
+
+> The UK government used 15 December to preview what it will publish on Thursday: a Plan for
+> Britain that treats AI not as one industry among many but as "a foundational layer of our
+> economy and our public services".
+
+As it should have opened, from the same body:
+
+> Britain's AI plan puts £1.1 billion into AI hardware and sets four guardrails that are
+> voluntary standards, not law.
+
+Where the piece has a number, the number is in sentence one. Where it has none, the
+consequence is. The shape already exists on this desk: the Metroid page opens "The Metroid
+Ravenous release date is 28 January 2027, and Nintendo's own store listing confirms it is a
+Nintendo Switch 2 game." Write that sentence first and build backwards from it.
+
+### 12.2 "The short answer" is required on both desks, above the image
+
+Two to three sentences, labelled, before the hero image: the answer, the number that carries
+it, and the one thing that is not settled. Not a summary of the piece - a reader who stops
+there has the story.
+
+The 15 December Britain post went live without one while the 12, 14 and 16 December posts
+have it; Setve Guides has none on any post. That is the writer's memory doing a rule's job,
+which is the failure mode §7 and §9 were both written to stop.
+
+Example, for the same Britain piece:
+
+> **The short answer** Britain's plan puts £1.1 billion into AI hardware and government
+> procurement, and its four AI guardrails are voluntary standards offered for consultation,
+> not law. What would give them teeth is a procurement condition, which the plan promises but
+> does not yet write.
+
+### 12.3 Show the thing
+
+The hero image is the artifact the piece is about, not a photograph of a person who is
+mentioned in it. This extends `image-rule.md`; it does not replace it.
+
+Priority: (1) a capture we made of the document, console, answer, listing or graph the piece
+is about, with the source URL and the capture date in the caption; (2) the publisher's own
+media from its newsroom or store listing; (3) our card.
+
+A photograph of a person is allowed when the person is the story - they resigned, they said
+the thing - and not when they are merely the subject of the story.
+
+Live example, the same Britain post: the hero is a photograph of Keir Starmer captioned
+"Prime Minister Keir Starmer, whose office published the plan. Photo: gov.uk." The piece is
+about a £1.1 billion programme and four voluntary standards; the artifact is the plan's own
+page, captured, with the money line and the guardrails visible and the URL in the caption. A
+portrait is decoration, and decoration is the thing a reader cannot check.
+
+Credit a capture as `Screenshot: AI Pulse, gov.uk, 15 December 2026`, record the URL with it,
+and keep the file with the piece (§4).
+
+### 12.4 One quoted sentence from a named person
+
+One sentence, in their words, with who said it and where, in the same sentence. A paraphrase
+standing where a quote belongs is the failure: it is the difference between "the government
+says it will prioritise hardware" and the minister's own sentence.
+
+The Britain post already does this with the release's own words, which is the easy case. The
+hard case is a person: name them, quote them, say where they said it, and do not smooth the
+grammar.
+
+### 12.5 The last line before Sources is one next step
+
+One page on this blog that answers the next question the reader will have, linked in the
+sentence. Not a summary, not "in conclusion", not three links. The publish path already
+injects the related block; the body's last line is the editor's single choice and it is a
+different job.
+
+### 12.6 No paragraph in the first third runs past three sentences
+
+A reader arrives from a search result with one question. Long paragraphs are where they leave.
+The rule is mechanical: count the sentences in the first three paragraphs; if any runs to
+four, split it or cut it.
+
+### 12.7 What the handover row says
+
+Five lines, in the same place as the image check:
+
+- First sentence: (quote it) - number or consequence, and no wind-up.
+- Short answer: (quote the first six words) - present, above the image, carries the number.
+- Image: what artifact it shows, who captured it, from which URL, on what date.
+- Quote: who, in their words, where.
+- Last line: the one page it sends the reader to.
