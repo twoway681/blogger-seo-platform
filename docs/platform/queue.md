@@ -118,8 +118,15 @@ then 13.
     app - so something differed between the two publishes rather than MEASURE being off. Backfill
     the three, and find the difference rather than re-inserting by hand and moving on.
 
-15. **The label-archive fix applies to both blogs.** Checked at 22:41 on 17 December:
-    `setveguides.blogspot.com/robots.txt` does serve setve's own file - it lists
-    `setveguides.blogspot.com/sitemap.xml` and `sitemap-pages.xml`, not AI Pulse's - with the same
-    `Disallow: /search` above `Allow: /`. So both blogs block `/search/label/<name>` and both need
-    the `Allow: /search/label/` line. An earlier note that setve had no robots.txt at all is wrong.
+15. **The label-archive fix applies to both blogs, and Google still holds an old copy.**
+    Search Console's robots.txt report says Google fetched setve's file on 16 December at 21:38 and
+    keeps a 166-byte copy with `Disallow: /search`, no `Allow: /search?updated-max=` line and one
+    sitemap. The file serving on 17 December is 251 bytes and already has the updated-max allow and
+    both sitemaps, so the newer file exists and is propagating unevenly across Blogger's edge -
+    two fetches minutes apart gave different answers.
+    Work: add `Allow: /search/label/` above the `Disallow: /search` on both blogs, confirm both
+    serve the 251-byte shape, then request a recrawl of robots.txt in Search Console for each
+    property so Google replaces its 16 December copy. Verify by reading Search Console's robots.txt
+    report again, not by fetching the URL once - one fetch is one edge's answer.
+    General rule from the same evening: where a fetch disagrees with a report that carries a
+    timestamp, believe the report.
