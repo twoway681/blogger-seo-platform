@@ -176,3 +176,16 @@ No horizontal overflow at 360 on the post, the home page or the About page
 Not done, still open: the theme's own `bs-medium` title rule is still overridden by an
 earlier `!important` rule, which is why the title needed its own block rather than one
 line in `bs-medium`; consolidating the blocks is a cleanup for a quiet day, not a fix.
+
+## Settled 17 December: the footer rule for both blogs
+
+Owner decision, relayed by main after the two blogs were found to disagree: **keep
+"Powered by Blogger", drop the theme-photo credit** ("Theme images by Michael Elkan").
+The platform attribution is honest and costs nothing; the theme-photo line credits stock
+photography the Indie theme no longer shows on either blog, so it is a false credit on a
+page that otherwise looks custom.
+
+AI Pulse already does this (`bs-footer-credit` hides `.footer .image-attribution` only).
+The games blog still printed both lines when checked at 14:47 IST on 17 December; the
+games desk applies its own half. Do not re-add the theme credit here, and do not remove
+"Powered by Blogger".
