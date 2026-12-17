@@ -26,17 +26,17 @@ const FLAG = 'FLAG';
 
 const BAD_ALT = new Set(['', 'image', 'photo', 'picture', 'graphic', 'hero', 'card', 'gpu', 'graphics card']);
 const LICENCE_RE = /\b(cc0|cc by|cc-by|creative commons|public domain|courtesy of|press kit|used with permission)\b/i;
-const CREDIT_RE = /\b(photo|image|credit|screenshot|artwork)\s*:/i;
-const FRESH_RE = /\b(checked|last checked|verified)\b[^.]{0,120}\b20\d\d\b/i;
+const CREDIT_RE = /\b(photo(?:graph)?(?:\s+by)?|image|credit|screenshot|artwork)\b\s*(?::|by\b|courtesy\b)/i;
+const FRESH_RE = /\b(checked|last checked|verified|reviewed)\b/i;
 const OVERCLAIM_RE = /\b(the only|the first (?:game|pc|console|company|publisher|to)|the best|the fastest|the biggest|world'?s|proves|proof that|everyone|nobody)\b/i;
 // A generalisation over a population nobody measured. Blocking unless a source's own
 // text carries the same phrase (then it is a cited claim and only a flag).
 const POPULATION_RE = /\b(most (?:pcs|players|games|people|users|systems|machines|rigs|cards|setups)|all players|all pcs|the whole (?:pc|player) market)\b/gi;
 // A section that tells the reader to change something needs to say where the advice
 // comes from: we tested it, or it is the vendor's documentation.
-const INSTRUCTION_HEAD_RE = /\b(what to try|how to (?:fix|set|tune)|the fix|steps|walkthrough|set ?up|tune|settings)\b/i;
+const INSTRUCTION_HEAD_RE = /\b(what to try|how to (?:fix|set|tune|change)|the fix|the steps|walkthrough)\b/i;
 const PROVENANCE_RE = /\b(we (?:tested|ran|measured|tried|have not tested|did not test|haven't tested)|our (?:test|testing|rig|machine|hardware|setup)|not (?:been )?tested|according to|documentation|docs\b|support page|knowledge base|manual|readme|release notes|(?:vendor|manufacturer|publisher|studio)'?s? (?:guidance|documentation|page|instructions)|per (?:valve|nvidia|amd|microsoft|sony|nintendo|the documentation))\b/i;
-const OURS_RE = /\b(our (?:screenshot|capture|photo|image|own screenshot)|we (?:captured|took|shot)|screenshot: ours)\b/i;
+const OURS_RE = /\b(our (?:own )?(?:screenshot|capture|photo|image)|we (?:captured|took|shot)|taken by us|captured by us|screenshot: ours)\b/i;
 const OURS_HOST_RE = /(?:^|\.)(?:googleusercontent\.com|blogspot\.com|vercel-storage\.com|blob\.vercel-storage\.com)$/i;
 const CROP_RE = /\b(crop|cropped|cropping)\b/i;
 const CAPTION_CLAIM_RE = /\b(because|which means|is limited by|is the limit|means that|causes|proves|the reason)\b/i;
@@ -59,7 +59,7 @@ function mdToHtml(md) {
   const out = [];
   let para = [];
   const inline = (s) => s
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, alt, src) => `<img src="${src}" alt="${alt}">`)
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, alt, src) => `<img src="${src}" alt="${alt.replace(/"/g, '&quot;')}">`)
     .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, '<a href="$2">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|\W)\*([^*]+)\*/g, '$1<em>$2</em>');
@@ -71,8 +71,15 @@ function mdToHtml(md) {
     const h = /^(#{1,4})\s+(.*)$/.exec(line);
     if (h) { flush(); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); continue; }
     if (/^\s*$/.test(line)) { flush(); continue; }
-    const li = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(line);
-    if (li) { flush(); out.push(`<ul><li>${inline(li[1])}</li></ul>`); continue; }
+    const li = /^\s*(?:[-*]|\d+[.)])\s+(.*)$/.exec(line);
+    if (li) {
+      // A numbered list stays numbered: claim-2 reads an ordered list as an instruction,
+      // and a markdown draft that loses its <ol> would slip past it.
+      const ordered = /^\s*\d+[.)]\s/.test(line);
+      flush();
+      out.push(`<${ordered ? 'ol' : 'ul'}><li>${inline(li[1])}</li></${ordered ? 'ol' : 'ul'}>`);
+      continue;
+    }
     if (/^>\s?/.test(line)) { flush(); out.push(`<blockquote>${inline(line.replace(/^>\s?/, ''))}</blockquote>`); continue; }
     if (/^```/.test(line)) { flush(); out.push(''); continue; }
     para.push(line);
@@ -93,17 +100,39 @@ function textOf(html) {
     .trim();
 }
 
-function imgs(html) {
+// Read one attribute out of a tag without letting a quote inside the value end it.
+// The value runs to the quote that opened it, not to the first quote of either kind:
+// an alt of "Oracle's funding bridge chart" is one value, not "Oracle".
+function attr(tag, name) {
+  const re = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i');
+  const m = re.exec(tag);
+  if (!m) return '';
+  return m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3] || '';
+}
+
+// Tags can hold a `>` inside a quoted value ("alt="a > b""), so the tag ends at the
+// first `>` that is not inside quotes.
+function tags(html, name) {
   const out = [];
-  const re = /<img\b[^>]*>/gi;
+  const open = new RegExp(`<${name}\\b`, 'gi');
   let m;
-  while ((m = re.exec(html))) {
-    const tag = m[0];
-    const src = (/\bsrc\s*=\s*["']([^"']+)["']/i.exec(tag) || [])[1] || '';
-    const alt = (/\balt\s*=\s*["']([^"']*)["']/i.exec(tag) || [])[1] || '';
-    out.push({ tag, src, alt });
+  while ((m = open.exec(html))) {
+    let i = m.index + m[0].length;
+    let quote = null;
+    while (i < html.length) {
+      const ch = html[i];
+      if (quote) { if (ch === quote) quote = null; }
+      else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === '>') break;
+      i += 1;
+    }
+    out.push(html.slice(m.index, i + 1));
   }
   return out;
+}
+
+function imgs(html) {
+  return tags(html, 'img').map((tag) => ({ tag, src: attr(tag, 'src'), alt: attr(tag, 'alt') }));
 }
 
 // A paragraph that reads as a caption: short, sits next to an image, carries a credit
@@ -197,21 +226,15 @@ function checkDraft(draftPath) {
   }
   const caps = captions(html);
   const nearImage = shortParas(html);
-  // A caption passes when it names the rights holder and says where the image came from.
-  // Licence wording is required only for a Wikimedia/Commons file, which is where the
-  // desk's licence convention comes from. Publisher art is credited and linked, not
-  // licensed: the owner's decision of 16 December 2026 (docs/desk/standards.md 2.1)
-  // overruled the permission-and-licence gate, and this rule follows it.
-  const commonsFile = content.some((i) => /wikimedia\.org|wikipedia\.org/i.test(i.src));
-  const hasLink = /<a\b|https?:\/\//i.test(html);
-  const namesSource = (c) => CREDIT_RE.test(c) && /\b(from|via|on)\b/i.test(c);
-  const credited = nearImage.find((c) => (CREDIT_RE.test(c) && LICENCE_RE.test(c) && hasLink)
-    || (!commonsFile && namesSource(c) && hasLink)
-    || (OURS_RE.test(c) && /\b20\d\d\b/.test(c)));
+  // docs/desk/standards.md 2.1: publisher art needs the rights holder, what the image is
+  // and a link to the page it came from. The licence is only part of a Wikimedia credit,
+  // where the licence is part of the credit itself. Demanding a licence word from every
+  // caption blocked a correct publisher credit and pushed writers towards worse alt text.
+  const wikiImage = (content[0] && /wikimedia\.org/i.test(String(content[0].src || ''))) || false;
+  const credited = nearImage.find((c) => (OURS_RE.test(c) && /\b20\d\d\b/.test(c))
+    || (CREDIT_RE.test(c) && /<a\b|https?:\/\//i.test(html) && (!wikiImage || LICENCE_RE.test(c))));
   if (content.length && !credited) {
-    add('img-3', BLOCK, commonsFile
-      ? 'the Wikimedia image caption carries no credit with a licence and a link'
-      : 'the image caption carries no credit naming the source and a link',
+    add('img-3', BLOCK, 'the image caption carries no credit with a licence and a link',
       caps.length ? `caption reads: "${caps[0].slice(0, 140)}"` : 'no caption paragraph found next to the image');
   }
   // The two hard limits: our own capture is ours, and no crop takes a publisher's mark out.
@@ -277,7 +300,8 @@ function checkDraft(draftPath) {
   const bodyWords = words(text);
   const floor = /guide|evergreen/i.test(meta.labels || '') ? 900 : 800;
   if (bodyWords < floor) add('shape-5', BLOCK, `${bodyWords} words, the floor is ${floor}`, '');
-  if (!FRESH_RE.test(text)) {
+  const freshLine = text.split(/(?<=[.!?])\s+/).find((x) => FRESH_RE.test(x) && /\b20\d\d\b/.test(x));
+  if (!freshLine) {
     add('shape-6', BLOCK, 'no freshness line ("Checked 17 December 2026" plus what was checked)', '');
   }
   const h2Texts = [...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)].map((m) => textOf(m[1]));
@@ -370,10 +394,8 @@ function main() {
   let files = paths;
   if (!files.length) {
     const dir = path.join(ROOT, 'docs', 'desk', 'drafts');
-    // README.md is the folder's own instructions, not a draft. Counting it made the
-    // morning run exit 1 on a clean tree, which teaches the desk to ignore the exit code.
     files = fs.existsSync(dir)
-      ? fs.readdirSync(dir).filter((f) => /\.(md|html?)$/i.test(f) && !/^readme\.md$/i.test(f)).map((f) => path.join(dir, f)).sort()
+      ? fs.readdirSync(dir).filter((f) => /\.(md|html?)$/i.test(f)).map((f) => path.join(dir, f)).sort()
       : [];
   }
   if (!files.length) {

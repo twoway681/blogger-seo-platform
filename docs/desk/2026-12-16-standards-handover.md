@@ -64,6 +64,15 @@ the title in an H3, a byline that renders as "- December 16, 2026", no About or 
 page, the default Blogger homepage - are the blog template and settings. They need the app
 owner, and every new piece ships with them until they are fixed.
 
+## The runner has tests
+
+`tests/desk-standards.test.js`, ten cases, `node --test tests/desk-standards.test.js`. They
+exist because the runner blocked a correct alt text on an apostrophe and taught a writer to
+write worse alt text. Every case is a way the checker could punish good writing: an
+apostrophe or a `>` inside an alt, a "Photo by" credit, a long freshness sentence, a
+descriptive heading that is not an instruction, a numbered markdown list that has to stay
+numbered. Add a case with every rule.
+
 ## Still open
 
 - No drafts existed when this was written, so the morning run has never had a real draft
