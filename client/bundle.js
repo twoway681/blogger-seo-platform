@@ -25274,6 +25274,13 @@ Reddit: ${d.intentUrls.reddit}`, null);
       try {
         res = await api(`/posts/${state.post.id}/publish`, { method: "POST", body: payload });
       } catch (err) {
+        if (err.status === 409 && err.data && err.data.error === "stale_draft") {
+          if (!confirm(`${err.data.message}
+
+Replace the live page anyway?`)) return;
+          res = await api(`/posts/${state.post.id}/publish`, { method: "POST", body: { ...payload, confirmOverwriteLive: true } });
+          return res;
+        }
         if (err.status === 409) return claimBlocked(err.data && err.data.check, mode, when2);
         if (mode === "schedule") throw err;
         const labels = String((document.getElementById("f-labels") || {}).value || "").split(",").map((t) => t.trim()).filter(Boolean);

@@ -281,3 +281,25 @@ the id behind it, and prints "to <blog>" beside the Publish button.
 **Verified.** Suite 371/371, including four new cases: the update path on a live draft, the
 refusal on a mismatch, a matching publish going through, and the second-publish guarantee restated
 as one post rather than one call.
+
+## 2026-12-17 - a draft that is older than the live page has to say so before it replaces it
+
+**Change.** Publishing a draft that already carries a Blogger post id now reads what Blogger
+serves and compares it with the draft body: word count, image count, title. If they differ the
+publish is refused with 409 `stale_draft`, the message names what the live page holds and what the
+draft holds, and the only way through is `confirmOverwriteLive: true`. The editor turns that into
+a confirmation dialog that shows the same sentence. A draft with no Blogger id is unaffected.
+
+**Why.** A draft keeps its own copy of the body, and the live page moves on without it: images are
+added in Blogger, paragraphs are fixed there. Publishing the older copy replaces the newer page.
+That is how one post ended up with its body twice and an image in the middle of a sentence.
+
+**Also recorded here, because it is one story and not two.** This morning "Publish now" published
+twice, and this afternoon it published nothing and still reported success. Both came from the same
+idempotency window: the first fix for the double publish made any repeat inside two minutes return
+the stored result, which is a lie once the draft has changed. The window now applies only to a
+draft with no Blogger id, and a re-publish of a live draft takes the update path.
+
+**Verified.** Suite 373/373, five of them on this route: the update path on a live draft, the
+wrong-blog refusal, a matching publish going through, a stale draft refused and then accepted with
+confirmation, and a draft that matches the live page publishing with no confirmation.

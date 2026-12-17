@@ -1031,6 +1031,20 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
       targetBlog: { id: String(targetBlogId), name: names[String(targetBlogId)] || null },
     });
   }
+  // A draft that is already on the blog may be older than the page it would replace.
+  if (mode === 'publish' && post.bloggerPostId && !(req.body && req.body.confirmOverwriteLive === true)) {
+    const live = await livePostState(req.user, post, saveTokens(req.user.id));
+    const diff = staleDraftDifference(post, live);
+    if (diff) {
+      return res.status(409).json({
+        error: 'stale_draft',
+        message: `This draft is older than the page that is live, and publishing will replace it: ${diff.summary}. Open the live page and copy across anything the draft is missing, or send confirmOverwriteLive: true to replace it anyway.`,
+        live: diff.live,
+        draft: diff.draft,
+        url: post.publishedUrl,
+      });
+    }
+  }
   if (mode === 'schedule' && !scheduledAt) return res.status(400).json({ error: 'scheduledAt required for schedule mode' });
   if (mode === 'schedule' && !(new Date(scheduledAt) > new Date())) return res.status(400).json({ error: 'scheduledAt must be in the future' });
   // An empty array from the client means "I have none loaded", not "clear them":
@@ -1076,6 +1090,58 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
     inFlightPublishes.delete(key);
   }
 });
+
+// --- Is this draft older than the page that is live? ----------------------
+// A draft keeps its own copy of the body. When the page has moved on since that copy was
+// taken - an image added in Blogger, a paragraph fixed there - publishing the draft
+// replaces the live page with the older text. That is how one post ended up with its body
+// twice and an image in the middle of a sentence. So the publish path reads what Blogger
+// serves and says what the replacement would cost, instead of doing it quietly.
+function bodyStats(html) {
+  const text = String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return { words: text ? text.split(' ').length : 0, images: (String(html || '').match(/<img\b/gi) || []).length };
+}
+
+let livePostSource = null; // test hook: (user, post) => live post or null
+
+function setLivePostSource(fn) { livePostSource = fn; }
+
+async function livePostState(user, post, saveTokens) {
+  if (livePostSource) return livePostSource(user, post);
+  try {
+    const list = await provider.listPosts(user, post.blogId, saveTokens);
+    const live = ((list && list.items) || []).find((p) => String(p.id) === String(post.bloggerPostId));
+    if (!live) return { found: false };
+    const stats = bodyStats(live.content);
+    return {
+      found: true,
+      title: live.title || '',
+      url: live.url || post.publishedUrl || null,
+      words: stats.words,
+      images: stats.images,
+      updated: live.updated || null,
+      hash: sha256(String(live.content || '')),
+    };
+  } catch (err) {
+    return { found: false, error: err.message };
+  }
+}
+
+// What publishing this draft would replace. Null when the two agree.
+function staleDraftDifference(post, live) {
+  if (!live || !live.found) return null;
+  const draft = bodyStats(post.html);
+  const titleDiffers = String(post.title || '') !== String(live.title || '');
+  const bodyDiffers = draft.words !== live.words || draft.images !== live.images;
+  if (!titleDiffers && !bodyDiffers) return null;
+  return {
+    live: { title: live.title, words: live.words, images: live.images, updated: live.updated, url: live.url },
+    draft: { title: post.title, words: draft.words, images: draft.images },
+    titleDiffers,
+    bodyDiffers,
+    summary: `the live page has ${live.words} words and ${live.images} image${live.images === 1 ? '' : 's'}, the draft has ${draft.words} words and ${draft.images} image${draft.images === 1 ? '' : 's'}${titleDiffers ? `; the live title is "${live.title}" and the draft's is "${post.title}"` : ''}`,
+  };
+}
 
 // The blog's name for a message a person will read. Falls back to the id so the sentence
 // never has a hole in it.
@@ -1974,4 +2040,7 @@ router.post('/blogs/:blogId/hubs/sync', requireAuth, async (req, res) => {
 
 module.exports = router;
 module.exports.assertPublishGate = assertPublishGate;
+module.exports.setLivePostSource = setLivePostSource;
+module.exports.staleDraftDifference = staleDraftDifference;
+module.exports.bodyStats = bodyStats;
 module.exports.runPublish = runPublish;

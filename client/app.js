@@ -1662,6 +1662,13 @@ async function publishOnce(mode, when, claimReview) {
     try {
       res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: payload });
     } catch (err) {
+      // The draft is older than the page it would replace. Show what would be lost and let
+      // the editor decide, rather than replacing a newer live page without saying so.
+      if (err.status === 409 && err.data && err.data.error === 'stale_draft') {
+        if (!confirm(`${err.data.message}\n\nReplace the live page anyway?`)) return;
+        res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { ...payload, confirmOverwriteLive: true } });
+        return res;
+      }
       if (err.status === 409) return claimBlocked(err.data && err.data.check, mode, when);
       if (mode === 'schedule') throw err;
       // The saved draft can live on a different serverless instance than this

@@ -83,3 +83,45 @@ test('a publish naming its own blog goes through', async () => {
   const res = await call('POST', `/api/posts/${id}/publish`, { body: { mode: 'publish', blogId: 'fake-blog-1' } });
   assert.equal(res.status, 200, JSON.stringify(await res.clone().json().catch(() => ({}))));
 });
+
+// The draft is older than the page that is live. Publishing it would replace newer text,
+// which is how one post ended up with its body twice. The route says what would be lost.
+test('a draft older than the live page is refused until the replacement is confirmed', async () => {
+  const api = require('../server/routes/api');
+  api.setLivePostSource(() => ({
+    found: true,
+    title: 'Already live',
+    url: 'https://my-demo-blog.blogspot.com/2026/11/already-live.html',
+    words: 900,
+    images: 2,
+    updated: '2026-12-17T09:00:00.000Z',
+  }));
+  try {
+    const { id } = await liveDraft();
+    const blocked = await call('POST', `/api/posts/${id}/publish`, { body: { mode: 'publish', blogId: 'fake-blog-1' } });
+    const out = await blocked.json();
+    assert.equal(blocked.status, 409, JSON.stringify(out));
+    assert.equal(out.error, 'stale_draft');
+    assert.match(out.message, /live page has 900 words and 2 images/, 'the message says what the live page holds');
+    assert.match(out.message, /draft has \d+ words/, 'and what the draft holds');
+
+    const confirmed = await call('POST', `/api/posts/${id}/publish`, { body: { mode: 'publish', blogId: 'fake-blog-1', confirmOverwriteLive: true } });
+    assert.equal(confirmed.status, 200, JSON.stringify(await confirmed.clone().json().catch(() => ({}))));
+  } finally {
+    api.setLivePostSource(null);
+  }
+});
+
+test('a draft that matches the live page publishes without a confirmation', async () => {
+  const api = require('../server/routes/api');
+  const { id } = await liveDraft();
+  const rec = await (await call('GET', `/api/posts/${id}`)).json();
+  const stats = api.bodyStats(rec.html);
+  api.setLivePostSource(() => ({ found: true, title: rec.title, words: stats.words, images: stats.images, url: rec.publishedUrl }));
+  try {
+    const res = await call('POST', `/api/posts/${id}/publish`, { body: { mode: 'publish', blogId: 'fake-blog-1' } });
+    assert.equal(res.status, 200, JSON.stringify(await res.clone().json().catch(() => ({}))));
+  } finally {
+    api.setLivePostSource(null);
+  }
+});
