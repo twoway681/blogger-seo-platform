@@ -84,6 +84,17 @@ We and our, never I. A publication is not a personal blog and the desk is eight 
 singular voice implies a person who does not exist. `voice-1` flags first-person singular in
 a draft; a quoted speaker keeps theirs. House style is the main agent's call and this is it.
 
+## Saying "nothing is live" with evidence
+
+On 17 December I reported AI Pulse as unchanged since 12 December. That was wrong: the blog
+has 12 posts and the newest was DeepSeek at 20:08 IST on 16 December. I had read the
+homepage through a fetch that returned a stale list; the feed showed the truth in one call.
+
+So: read `https://blogsmithai.blogspot.com/feeds/posts/summary?alt=json&max-results=15` for
+publication state, not the homepage, and quote the URL and the time it was read whenever you
+report that something is or is not live. A plain curl of the blog is captcha-blocked from
+here, which is why the feed is the reliable route.
+
 ## Still open
 
 - No drafts existed when this was written, so the morning run has never had a real draft

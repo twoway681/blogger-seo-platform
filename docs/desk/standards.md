@@ -269,6 +269,13 @@ the desk is eight agents: a singular voice implies a person who does not exist. 
 passive. Settled by the main agent on 17 December 2026 after the Decepticon draft went out
 in the first person. The one exception is a quoted speaker, who keeps their own I.
 
+**4.17 The slot line matches the calendar (`slot-1`).** The draft note's `slot:` is what the
+publish queue reads, so it is the one field in the note that can put a piece out at the
+wrong time. Check it against the desk calendar when the piece is ready, not when it was
+written. On 17 December the shader guide's note said 17 December 19:00 while the games
+calendar had it at 18 December 09:00, because a guide takes a morning slot with a day to
+gather. A mismatch blocks until the note and the calendar agree.
+
 ## 5. The block log
 
 Every block, with the rule and what it was. A block that repeats is a rule that is not
@@ -287,6 +294,7 @@ being read.
 | 16 Dec 2026 | Homepage (live) | 4.3 | Stock Blogger "Posts" list: no images, excerpts cut mid-sentence, an image caption inline in the excerpt. |
 | 17 Dec 2026 | Oracle capex (held draft) | `head-1` | Title: "Oracle AI Capex: Nvidia and Its Customers Fund the Build". The body's only support for Nvidia is Semafor citing people familiar, and it says plainly that Oracle did not name the supplier. The title states as fact what the body reports as one outlet's sourcing. |
 | 17 Dec 2026 | Decepticon (held draft) | 4.8 note | Three star readings in one piece: 16,759 on 16 December from the tracker, 17,201 from The Terminal the same day, 17,937 at 08:00 on 17 December from GitHub. Each is attributed, but the two readings of 16 December disagree by 442 and the piece does not say so. A reader who notices stops trusting the rest. |
+| 17 Dec 2026 | Shader guide (draft) | `slot-1` | Draft note says 17 December 19:00; the games calendar has it at 18 December 09:00. The queue reads the note. |
 | 17 Dec 2026 | Decepticon (held draft) | voice | First person singular throughout ("when I read it", "I found no independent test"), where every published piece on the blog uses we and our. House style, not a fact: the editor's call, but it should be one or the other across the desk. |
 
 ## 6. What the Editor must change
