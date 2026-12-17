@@ -1092,7 +1092,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     title, html: bodyForBlogger, metaDescription,
     focusKeyword: post.focusKeyword, siteUrl: blogUrlFor(req.user.id, post.blogId),
   });
-  const { payload } = composePostPayload({
+  const { payload, measured: readerInstrumented } = composePostPayload({
     blogId: post.blogId,
     blogUrl: blogUrlFor(req.user.id, post.blogId),
     title,
@@ -1194,6 +1194,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     seo: analysis,
     claims,
     gateWarnings: failures,
+    measure: { instrumented: Boolean(readerInstrumented), endpoint: config.measure.enabled ? config.measure.endpoint : null },
     ledger: ledgerRow ? { id: ledgerRow.id, revisionCount: ledgerRow.revisionCount, lastRevisedAt: ledgerRow.lastRevisedAt } : null,
     draftSaveError,
   });

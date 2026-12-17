@@ -213,3 +213,18 @@ average SEO 88.6.
 
 **Verified.** Suite 367/367 with the guard in place; the store holds 21 objects and no fake-provider
 row; the report on the live app reads the real rows and no others.
+
+## 2026-12-17 - the gate's first real catch, and the beacon switched on
+
+**The catch.** The first attempt to update the Metroid page in place was refused by the publish
+gate: "No image in the body." The stored draft record carried no image, because that blog's
+images were put in directly in Blogger, so the update would have replaced the live body with one
+that had lost its picture. Nothing was published; the update was rebuilt from the live body
+instead. That is the whole reason the rules moved out of the documents: a person checking the
+edit would have seen a correct price line, and the picture would have been gone.
+
+**The beacon.** `MEASURE` was set to `off` in the deployment, so the compose path added no reader
+beacon to anything published through the app, and the gate's beacon rule quietly had nothing to
+check. It is `on` now, the endpoint resolves to the app's public address, and the update route
+reports `measure: { instrumented, endpoint }` so a dry run can prove a body carries the beacon
+before anything is published.
