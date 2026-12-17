@@ -12,6 +12,7 @@ const stock = require('../images/stock');
 const { generateLlmsTxt } = require('../aeo/llmstxt');
 const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
+const { withByline } = require('../seo/byline');
 const { ensureSocialImage } = require('../images/social');
 const { buildBreadcrumbSchema } = require('../seo/schema');
 const { checkClaims } = require('../claims/check');
@@ -41,7 +42,7 @@ const { optimizeHtmlImages } = require('../images/remote');
 const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keywords/provider');
 const sc = require('../searchconsole/provider');
 const bing = require('../bing/provider');
-const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock } = require('../links/suggest');
+const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock, RELATED_MARKER } = require('../links/suggest');
 const hubs = require('../links/hubs');
 const laneLinks = require('../links/lane-links');
 const { findOrphans } = require('../links/orphans');
@@ -641,6 +642,23 @@ async function runPublish(user, post, mode, scheduledAt) {
   });
   analysis.laneLink = { status: laneLink.status, kind: laneLink.kind, guide: laneLink.guide ? laneLink.guide.url : null, detail: laneLink.detail };
 
+  // The publication's name, for the byline and the Article schema. The instance's blogs
+  // table is per instance on a serverless host, so when it has no row the blog's own name
+  // comes from Blogger rather than leaving the post without a byline.
+  let blogName = (db.prepare('SELECT name FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id) || {}).name || '';
+  if (!blogName) {
+    try {
+      const list = await provider.listBlogs(user, saveTokens(user.id));
+      const match = ((list && list.items) || []).find((b) => String(b.id) === String(post.blogId));
+      blogName = (match && match.name) || '';
+    } catch (err) {
+      console.warn('[byline] could not read the blog name:', err.message);
+    }
+  }
+  const bylined = withByline(post.html, blogName);
+  if (bylined.added) post = { ...post, html: bylined.html };
+  else if (bylined.reason === 'no publication name') console.warn('[byline] no publication name for blog ' + post.blogId + ', so the post ships without a byline');
+
   const { payload, canonicalUrl, measured: readerInstrumented } = composePostPayload({
     blogId: post.blogId,
     blogUrl: blogUrlFor(user.id, post.blogId),
@@ -649,7 +667,7 @@ async function runPublish(user, post, mode, scheduledAt) {
     metaDescription: post.metaDescription,
     labels: JSON.parse(post.labels || '[]'),
     authorName: user.name,
-    blogName: (db.prepare('SELECT name FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, user.id) || {}).name,
+    blogName,
     canonicalUrl: post.publishedUrl,
     isDraft: mode === 'draft',
     scheduledAtIso: mode === 'schedule' ? new Date(scheduledAt).toISOString() : undefined,
