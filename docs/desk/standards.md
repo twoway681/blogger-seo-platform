@@ -134,7 +134,7 @@ HD 5570 from Oblivion Remastered.
 | `shape-5` | under 800 words (900 for a guide) |
 | `shape-6` | no freshness line |
 | `shape-7` | no Sources block at the end |
-| `shape-8` | no in-body link to another Setve Guides piece |
+| `shape-8` | no in-body link to another post on the same blog | The link is on the same blog as the piece: a cross-blog link is an ordinary link and does not satisfy it, because the mechanism a lane link points at lives on the blog the piece is published on.
 | `claim-1` | a generalisation over a population no source measured ("most PCs", "most players", "all setups"). Blocking; a flag when a source's own text carries the phrase |
 | `claim-2` | a section that instructs the reader (an ordered list, or a "What to try" heading) without one line saying whether we tried it or it comes from documentation. Blocking |
 | `read-1..5` | flags for a person: caption that describes the picture instead of its relevance, absolute wording, "we tested" with no hardware named, straight-quoted store text set as link text |
