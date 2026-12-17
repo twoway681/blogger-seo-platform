@@ -8,6 +8,10 @@ commits stay local. From Sunday the publish step is mine.
 
 Two rules that shape the whole plan, settled by main on 16 December:
 
+- **The image rule applies to every slot in this plan.** Where a slot names a Wikimedia or
+  Commons photograph, use the subject's own artwork from its own site instead and caption it as
+  such. The publish gate refuses a stock or Commons image of the subject, and a plan line written
+  before that rule existed is not an exception to it.
 - **Two slots a day, 09:30 and 19:30 IST, and nothing else publishes.** The owner's words,
   16 December: do not spam blogs, stick to schedule. So a piece publishes because it has a
   slot, never because it is ready, and there is no third piece in a day - not a news extra,
@@ -248,8 +252,11 @@ payload's `sources[].text`; a link alone will not pass.
 - Attribute to Reuters inside the sentence, the way the source does, rather than leaning on
   "reportedly" with no attribution.
 
-**Image:** a Wikimedia Commons photo of an RTX-class card, CC BY-SA, caption naming author
-and licence. Not a stock "AI chip" render, and not the Ascend photo from today's post.
+**Image:** the subject's own asset - Nvidia's brand or product artwork from nvidia.com, captioned
+as Nvidia's own. A Wikimedia Commons photo of an RTX-class card was the original instruction and it
+is now wrong: the publish gate refuses a stock or Commons photograph standing in for the subject,
+so that image cannot publish. Not a stock "AI chip" render, and not the Ascend photo from today's
+post.
 
 **Kill it if:** Nvidia or Reuters publishes a reason before 09:30 (then the lede is the
 stated reason), or the only sources by 09:00 are aggregators restating each other (then run
