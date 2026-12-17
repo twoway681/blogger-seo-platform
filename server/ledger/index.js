@@ -336,7 +336,10 @@ async function recordRevision({ userId, post = {}, bloggerPostId = null, url = n
     title: post.title || '',
     focusKeyword: post.focusKeyword || '',
     seoScore: typeof seoScore === 'number' ? seoScore : null,
-    mode: 'publish',
+    // A row created here is a revision of a page that already exists: the publish that
+    // created the page happened elsewhere (another instance, or before the ledger), and
+    // calling this one a publish made one page count as two.
+    mode: 'revision',
     status: 'published',
     dryRun: false,
     provider: config.effectiveProvider,
