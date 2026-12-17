@@ -1,0 +1,741 @@
+<!-- Applied 17 December 2026 with two edits to the design desk's file, both from the
+     owner's settled footer rule (keep "Powered by Blogger", drop the theme-photo credit):
+     1. the display:none list no longer hides #Attribution1 / .widget.Attribution, only
+        .image-attribution, so the Blogger line survives;
+     2. #footer keeps its height and a hairline instead of collapsing to 0 with overflow
+        hidden, which would have taken the Blogger line with it.
+     The desk's original is reports/theme/setve-blocks-20261217.css. -->
+<style id='sv-tokens'>
+/* ==========================================================================
+   Setve Guides - design tokens. 17 December 2026.
+   One palette, one type scale, three widths. Nothing here paints anything on
+   its own; every other sv- block reads these. Delete this block last.
+   ========================================================================== */
+:root{
+  --sv-ink:#0b0d10;            /* chrome, headlines */
+  --sv-text:#22262d;           /* body copy */
+  --sv-muted:#5f6875;          /* meta, captions, bylines */
+  --sv-line:#dde1e6;           /* hairlines */
+  --sv-line-soft:#eef0f3;      /* faint rules inside a block */
+  --sv-paper:#ffffff;
+  --sv-wash:#f5f6f8;           /* tinted band */
+  --sv-accent:#c81e0f;         /* the one colour: rules, links, marks */
+  --sv-accent-bright:#ff3b1f;  /* the same colour on the dark bar */
+  --sv-display:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --sv-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --sv-gutter:18px;            /* phone side margin */
+  --sv-col:720px;              /* reading column */
+  --sv-wide:1080px;            /* chrome and home */
+  --sv-radius:2px;
+}
+</style>
+
+<style id='sv-shell'>
+/* ==========================================================================
+   The page shell: one column, no sidebar furniture, no Blogger chrome.
+   Fixes: the theme shipped a 760px column with an invisible sidebar, a
+   background photo band and a footer that credited stock photos this blog
+   does not use.
+   ========================================================================== */
+html{ -webkit-text-size-adjust:100%; }
+body{
+  background:var(--sv-paper) !important;
+  color:var(--sv-text);
+  margin:0;
+  font-family:var(--sv-body);
+  overflow-x:hidden;
+}
+body .page, body .page_body, body .centered-bottom{ background:transparent !important; }
+body .page{ overflow-x:clip; }
+
+/* nothing decorative from the stock theme */
+.bg-photo, .bg-photo-overlay, .bg-photo-container,
+.centered-top-placeholder,
+.sidebar-container, .sidebar, .sidebar_top_wrapper, .vertical-ad-container, #ads,
+.desktop-ad, .mobile-ad,
+#Archive1, #Label1, .widget.Archive, .widget.Label, .widget.ReportAbuse,
+.image-attribution,
+#comments .comment-form, .comments .continue, .comments .comment-reply{ display:none !important; }
+
+body .page_body .centered{
+  max-width:var(--sv-wide);
+  margin:0 auto;
+  padding:0 var(--sv-gutter);
+  display:block;
+  width:auto;
+}
+body .centered-bottom{ display:block; }
+body #main.centered-bottom{ padding:0 !important; }
+body .centered-bottom .main{ width:100% !important; max-width:100% !important; float:none !important; margin:0 !important; }
+body.item-view .centered-bottom .main{ max-width:var(--sv-col); margin:0 auto !important; }
+
+/* the end of the page: one hairline, then nothing. No stock attribution. */
+body #footer{ display:block !important; border-top:1px solid var(--sv-line); margin-top:56px; padding:14px 0 18px; }
+body #footer .image-attribution{ display:none !important; }
+body #footer .Attribution, body #Attribution1{ display:block !important; }
+body #footer, body #footer a{ color:var(--sv-muted) !important; font:400 12.5px/1.5 var(--sv-body) !important; }
+</style>
+
+<style id='sv-chrome'>
+/* ==========================================================================
+   The masthead. A dark bar with the wordmark on the left and the page links
+   under it on a phone, inline on a desktop. It replaces the stock theme's
+   floating centred wordmark in a black band, which had no navigation, jumped
+   height between page types and left 40px of dead space under itself.
+   ========================================================================== */
+body .centered-top-container,
+body .centered-top-container.sticky,
+body .centered-top-container.sticky.stuck{
+  background:var(--sv-ink) !important;
+  border:0 !important;
+  border-top:3px solid var(--sv-accent-bright) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  position:relative !important;
+  top:auto !important;
+  isolation:isolate;
+  margin:0 !important;
+  padding:0 !important;
+  min-height:0 !important;
+  height:auto !important;
+  overflow:visible !important;
+}
+body .centered-top-container::before{ content:none !important; }
+/* full-bleed bar: the dark band runs the window, the column inside it stays */
+body .centered-top-container{ width:100vw !important; margin-left:calc(50% - 50vw) !important; margin-right:calc(50% - 50vw) !important; }
+
+body .centered-top{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:0;
+  max-width:var(--sv-wide);
+  margin:0 auto;
+  padding:0 var(--sv-gutter);
+  min-height:0 !important;
+  height:auto !important;
+  position:static !important;
+}
+
+/* row 1: the wordmark */
+body .centered-top .blog-name{
+  order:1;
+  flex:1 1 auto;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  position:static !important;
+  margin:0 !important;
+  padding:0 !important;
+  min-height:0 !important;
+  height:auto !important;
+  background:transparent !important;
+  overflow:visible !important;
+}
+/* the h1 keeps the blog's real name for search and screen readers */
+body .centered-top .blog-name h1{
+  position:absolute !important;
+  width:1px !important; height:1px !important;
+  overflow:hidden !important;
+  clip-path:inset(50%) !important;
+  margin:0 !important; padding:0 !important;
+  visibility:hidden !important;
+}
+body .centered-top .blog-name p{ display:none !important; }
+body .centered-top a.bs-wordmark,
+body .centered-top a.bs-wordmark:link,
+body .centered-top a.bs-wordmark:visited{
+  position:static !important;
+  transform:none !important;
+  display:inline-flex !important;
+  align-items:center;
+  gap:9px;
+  margin:0 !important;
+  padding:15px 0 14px !important;
+  font-family:var(--sv-display) !important;
+  font-size:19px !important;
+  font-weight:800 !important;
+  font-style:normal !important;
+  line-height:1 !important;
+  letter-spacing:-.025em !important;
+  text-transform:none !important;
+  color:#fff !important;
+  text-decoration:none !important;
+  white-space:nowrap !important;
+}
+body .centered-top a.bs-wordmark::before{
+  content:"";
+  display:block;
+  width:9px; height:9px;
+  background:var(--sv-accent-bright);
+  border-radius:1px;
+  flex:none;
+}
+body .centered-top a.bs-wordmark:hover,
+body .centered-top a.bs-wordmark:focus{ color:#fff !important; }
+
+/* the search control, right-aligned on the same row */
+body .centered-top .search{
+  order:2;
+  flex:none;
+  position:static !important;
+  float:none !important;
+  margin:0 0 0 12px !important;
+  padding:0 !important;
+  width:auto !important;
+  height:auto !important;
+  background:transparent !important;
+}
+body .centered-top .search .flat-icon-button,
+body .centered-top .search button,
+body .centered-top .search svg{ color:#fff !important; fill:#fff !important; }
+body .centered-top .search #search_top{ display:none !important; }
+body .centered-top .clearboth{ display:none !important; }
+
+/* row 2: the page links */
+body .centered-top nav{
+  order:3;
+  flex:1 1 100%;
+  position:static !important;
+  width:100% !important;
+  margin:0 !important;
+  padding:0 !important;
+  border-top:1px solid rgba(255,255,255,.14);
+  display:block;
+}
+body .centered-top .PageList,
+body .centered-top .PageList .widget-content,
+body .centered-top .overflowable-container,
+body .centered-top .overflowable-contents,
+body .centered-top .overflowable-contents .container{ display:block !important; width:100% !important; margin:0 !important; padding:0 !important; }
+body .centered-top .PageList h3.title{ display:none !important; }
+/* the stock theme hides the page list on phones and the widget has one item
+   today, so the bar stays one row until the desk puts the hub in it */
+body .centered-top #page_list_top{ display:none !important; }
+body .centered-top .tabs{
+  display:flex !important;
+  flex-wrap:nowrap;
+  align-items:stretch;
+  gap:0;
+  margin:0 !important;
+  padding:0 !important;
+  list-style:none !important;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+body .centered-top .tabs::-webkit-scrollbar{ display:none; }
+body .centered-top .tabs li{
+  display:block !important;
+  float:none !important;
+  margin:0 22px 0 0 !important;
+  padding:0 !important;
+  flex:none;
+}
+body .centered-top .tabs li a,
+body .centered-top .tabs li a:link,
+body .centered-top .tabs li a:visited{
+  display:flex;
+  align-items:center;
+  min-height:42px;
+  padding:0 !important;
+  font-family:var(--sv-display) !important;
+  font-size:11.5px !important;
+  font-weight:700 !important;
+  letter-spacing:.09em !important;
+  text-transform:uppercase !important;
+  color:rgba(255,255,255,.72) !important;
+  text-decoration:none !important;
+  border-bottom:2px solid transparent;
+  box-shadow:none !important;
+  background:transparent !important;
+}
+body .centered-top .tabs li a:hover,
+body .centered-top .tabs li a:focus{ color:#fff !important; border-bottom-color:var(--sv-accent-bright); }
+body .centered-top .tabs li.selected a,
+body .centered-top .tabs li.selected a:visited{ color:#fff !important; border-bottom-color:var(--sv-accent-bright); }
+body .centered-top .overflow-button{ display:none !important; }
+</style>
+
+<style id='sv-type'>
+/* ==========================================================================
+   Type. The stock theme ran Georgia 17.44px/30px body inside Roboto chrome,
+   with 26.16px section heads above a 22.4px headline, and Material blue links
+   with no underline. This sets one scale, headline above section head, and
+   links that look like links.
+   ========================================================================== */
+body .centered-bottom,
+body .centered-bottom .post,
+body .centered-bottom .post-body{
+  font-family:var(--sv-body) !important;
+  color:var(--sv-text);
+  -webkit-font-smoothing:antialiased;
+}
+
+/* body copy */
+body .centered-bottom .post-body,
+body .centered-bottom .post-body p,
+body .centered-bottom .post-body li,
+body .centered-bottom .post-body blockquote,
+body .centered-bottom .post-body td{
+  font-family:var(--sv-body) !important;
+  font-size:17px !important;
+  line-height:1.62 !important;
+  font-weight:400 !important;
+  letter-spacing:0 !important;
+  color:var(--sv-text) !important;
+}
+body .centered-bottom .post-body p{ margin:0 0 1.15em !important; }
+body .centered-bottom .post-body strong,
+body .centered-bottom .post-body b{ font-weight:600 !important; color:var(--sv-ink) !important; }
+
+/* section heads inside an article: a short accent rule, then the head */
+body .centered-bottom .post-body h2{
+  font-family:var(--sv-display) !important;
+  font-size:20px !important;
+  line-height:1.28 !important;
+  font-weight:800 !important;
+  letter-spacing:-.01em !important;
+  color:var(--sv-ink) !important;
+  margin:1.9em 0 .65em !important;
+  padding:0 !important;
+}
+body .centered-bottom .post-body h2::before{
+  content:"";
+  display:block;
+  width:26px; height:3px;
+  background:var(--sv-accent);
+  margin:0 0 12px;
+}
+body .centered-bottom .post-body h3{
+  font-family:var(--sv-display) !important;
+  font-size:17px !important;
+  line-height:1.3 !important;
+  font-weight:800 !important;
+  color:var(--sv-ink) !important;
+  margin:1.5em 0 .4em !important;
+}
+
+/* links: underlined, one colour, a heavier underline on hover */
+body .centered-bottom .post-body a,
+body .centered-bottom .post-body a:link,
+body .centered-bottom .post-body a:visited{
+  color:var(--sv-accent) !important;
+  text-decoration:underline !important;
+  text-decoration-thickness:1px !important;
+  text-underline-offset:2px !important;
+  text-decoration-color:rgba(200,30,15,.45);
+}
+body .centered-bottom .post-body a:hover,
+body .centered-bottom .post-body a:focus{
+  text-decoration-thickness:2px !important;
+  text-decoration-color:var(--sv-accent) !important;
+}
+body .centered-bottom .post-body a:focus-visible,
+body .centered-top a:focus-visible,
+body .centered-bottom .post-title a:focus-visible{
+  outline:2px solid var(--sv-accent);
+  outline-offset:3px;
+}
+
+/* lists: square markers, real hanging indent */
+body .centered-bottom .post-body ul,
+body .centered-bottom .post-body ol{ margin:0 0 1.15em !important; padding-left:1.15em !important; }
+body .centered-bottom .post-body li{ margin:0 0 .5em !important; padding:0 !important; }
+body .centered-bottom .post-body ul{ list-style:none !important; }
+body .centered-bottom .post-body ul > li{ position:relative; padding-left:16px !important; }
+body .centered-bottom .post-body ul > li::before{
+  content:"";
+  position:absolute; left:0; top:.62em;
+  width:6px; height:6px;
+  background:var(--sv-accent);
+  border-radius:1px;
+}
+body .centered-bottom .post-body li p{ margin:0 0 .4em !important; }
+
+/* pull quotes */
+body .centered-bottom .post-body blockquote{
+  margin:1.6em 0 !important;
+  padding:2px 0 2px 16px !important;
+  border-left:3px solid var(--sv-accent) !important;
+  font-style:normal !important;
+  color:var(--sv-ink) !important;
+}
+
+/* images: the publisher wraps them in a centred table, which is why a hero
+   rendered 213px wide inside a 293px column with a 40px stock figure margin.
+   Take the whole column, and put the credit under it, left-aligned. */
+body .centered-bottom .post-body table{
+  width:100% !important;
+  max-width:100% !important;
+  margin:1.6em 0 !important;
+  border-collapse:collapse !important;
+  border-spacing:0 !important;
+  table-layout:auto !important;
+}
+body .centered-bottom .post-body table td{
+  padding:0 !important;
+  border:0 !important;
+  text-align:left !important;
+}
+body .centered-bottom .post-body img{
+  max-width:100% !important;
+  height:auto !important;
+  display:block;
+  margin:0 !important;
+  border:0;
+}
+body .centered-bottom .post-body table img{ width:100% !important; }
+body .centered-bottom .post-body .tr-caption,
+body .centered-bottom .post-body td.tr-caption{
+  font-family:var(--sv-body) !important;
+  font-size:12.5px !important;
+  line-height:1.5 !important;
+  color:var(--sv-muted) !important;
+  padding:8px 0 0 !important;
+  text-align:left !important;
+  font-style:normal !important;
+}
+body .centered-bottom .post-body .tr-caption a{ color:var(--sv-accent) !important; }
+
+/* the small print the publisher adds at the end of a post */
+body .centered-bottom .post-body p[style]{ font-size:14px !important; line-height:1.55 !important; color:var(--sv-muted) !important; }
+body .centered-bottom .post-body em{ font-style:italic !important; }
+</style>
+
+<style id='sv-home'>
+/* ==========================================================================
+   The home page. The stock theme printed a card, a READ MORE button and a
+   grey 1px rule between items, and its excerpt cut mid-word through an image
+   caption. Here: the newest post is a lead story with its picture, the rest
+   are compact rows with a 92px picture, and the excerpt is clamped.
+   ========================================================================== */
+body .widget.FeaturedPost,
+body .blog-posts{
+  max-width:var(--sv-wide);
+  margin:0 auto;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+}
+body .widget.FeaturedPost{ padding:22px 0 24px !important; }
+body .blog-posts{ padding-top:0 !important; }
+
+body .widget.FeaturedPost .widget-content,
+body .blog-posts .post-outer-container{
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  border-radius:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+body .blog-posts .post-outer-container{ border-top:1px solid var(--sv-line) !important; padding:22px 0 !important; }
+body .widget.FeaturedPost .post,
+body .blog-posts .post-outer,
+body .blog-posts .post{
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  padding:0 !important;
+  margin:0 !important;
+  display:block !important;
+  position:relative;
+}
+body .widget.FeaturedPost .jump-link,
+body .widget.FeaturedPost .read-more,
+body .blog-posts .jump-link,
+body .blog-posts .read-more,
+body .widget.FeaturedPost .post-share-buttons,
+body .blog-posts .post-share-buttons,
+body .widget.FeaturedPost .post-footer,
+body .blog-posts .post-footer,
+body .widget.FeaturedPost .post-comment-link,
+body .blog-posts .post-comment-link,
+body .widget.FeaturedPost .snippet-fade,
+body .blog-posts .snippet-fade{ display:none !important; }
+
+/* the date line. The theme printed a bare "-" as a byline separator; a zero
+   font-size on the wrapper hides that text node, the link keeps its size. */
+body .widget.FeaturedPost .post-timestamp,
+body .blog-posts .post-timestamp{ font-size:0 !important; display:flex !important; align-items:center; gap:8px; margin:0 !important; }
+body .widget.FeaturedPost .post-timestamp::before,
+body .blog-posts .post-timestamp::before{
+  content:""; width:6px; height:6px; background:var(--sv-accent); border-radius:1px; flex:none;
+}
+body .widget.FeaturedPost .post-timestamp a,
+body .widget.FeaturedPost .post-timestamp time,
+body .blog-posts .post-timestamp a,
+body .blog-posts .post-timestamp time{
+  font-family:var(--sv-display) !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  letter-spacing:.08em !important;
+  text-transform:uppercase !important;
+  color:var(--sv-muted) !important;
+  text-decoration:none !important;
+}
+
+/* headlines */
+body .widget.FeaturedPost .post-title,
+body .widget.FeaturedPost .post-title a,
+body .blog-posts .post-title,
+body .blog-posts .post-title a{
+  font-family:var(--sv-display) !important;
+  font-size:17.5px !important;
+  line-height:1.28 !important;
+  font-weight:750 !important;
+  letter-spacing:-.01em !important;
+  color:var(--sv-ink) !important;
+  text-decoration:none !important;
+  margin:0 !important;
+  max-width:100% !important;
+  width:auto !important;
+  display:block;
+}
+body .widget.FeaturedPost .post-title a:hover,
+body .widget.FeaturedPost .post-title a:focus,
+body .blog-posts .post-title a:hover,
+body .blog-posts .post-title a:focus{ color:var(--sv-accent) !important; }
+body .widget.FeaturedPost .post-header,
+body .blog-posts .post-header{ margin:8px 0 0 !important; padding:0 !important; }
+
+/* pictures */
+body .widget.FeaturedPost .snippet-thumbnail,
+body .blog-posts .snippet-thumbnail{
+  display:block !important;
+  float:none !important;
+  margin:14px 0 0 !important;
+  padding:0 !important;
+  width:100% !important;
+  max-width:100% !important;
+}
+body .widget.FeaturedPost .snippet-thumbnail img,
+body .blog-posts .snippet-thumbnail img{
+  display:block !important;
+  width:100% !important;
+  height:auto !important;
+  aspect-ratio:16/9;
+  object-fit:cover;
+  border-radius:var(--sv-radius);
+  background:var(--sv-line-soft);
+}
+
+/* excerpts: three lines, and never a cut-off tail */
+body .widget.FeaturedPost .post-snippet,
+body .blog-posts .post-snippet{
+  margin:12px 0 0 !important;
+  display:-webkit-box !important;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+body .widget.FeaturedPost .post-snippet .snippet-item,
+body .widget.FeaturedPost .post-snippet .snippet-item *,
+body .blog-posts .post-snippet .snippet-item,
+body .blog-posts .post-snippet .snippet-item *{
+  font-family:var(--sv-body) !important;
+  font-size:15px !important;
+  line-height:1.5 !important;
+  font-weight:400 !important;
+  color:var(--sv-muted) !important;
+  margin:0 !important;
+}
+body .widget.FeaturedPost .post-snippet img,
+body .widget.FeaturedPost .post-snippet table,
+body .blog-posts .post-snippet img,
+body .blog-posts .post-snippet table{ display:none !important; }
+
+/* the lead story: picture first, then a headline bigger than every other */
+body .widget.FeaturedPost .post{ display:flex !important; flex-direction:column; }
+body .widget.FeaturedPost .snippet-thumbnail{ order:-1; margin:0 0 16px !important; }
+body .widget.FeaturedPost .post-title,
+body .widget.FeaturedPost .post-title a{
+  font-size:25px !important;
+  line-height:1.16 !important;
+  letter-spacing:-.022em !important;
+  font-weight:800 !important;
+}
+body .widget.FeaturedPost .post-snippet{ -webkit-line-clamp:3; }
+body .widget.FeaturedPost .post-snippet .snippet-item,
+body .widget.FeaturedPost .post-snippet .snippet-item *{
+  font-size:15.5px !important;
+  line-height:1.55 !important;
+}
+
+/* every other story: text left, picture right, on one row */
+body .blog-posts .post{
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) 92px;
+  grid-template-areas:"title thumb" "meta thumb";
+  column-gap:14px;
+  align-items:start;
+}
+/* the picture and the excerpt sit inside the post body wrapper; let them join
+   the row grid so the picture can hold the right-hand column */
+body .blog-posts .post-body{ display:contents !important; }
+body .blog-posts .post-title{ grid-area:title; }
+body .blog-posts .post-header{ grid-area:meta; margin-top:9px !important; }
+body .blog-posts .snippet-thumbnail{ grid-area:thumb; margin:0 !important; width:92px !important; }
+body .blog-posts .snippet-thumbnail img{ aspect-ratio:4/3; width:92px !important; height:69px !important; }
+body .blog-posts .post-snippet{ display:none !important; }
+</style>
+
+<style id='sv-post'>
+/* ==========================================================================
+   An article page. The stock theme set a 22.4px headline under 26.16px
+   section heads, wrapped the headline 48px narrower than its own body to
+   leave room for a share icon, printed a stray hyphen before the date, and
+   put the labels in grey pill chips.
+   ========================================================================== */
+body.item-view .blog-posts{ max-width:var(--sv-col); padding-top:26px !important; }
+body.item-view .post-outer-container{ display:block !important; border:0 !important; padding:0 !important; }
+body.item-view .post-outer,
+body.item-view .post{ display:block !important; }
+body.item-view .post-share-buttons-top,
+body.item-view .post-share-buttons-bottom,
+body.item-view .post-footer-line-1,
+body.item-view .post-footer-line-3{ display:none !important; }
+
+body.item-view .post-title,
+body.item-view .post-title a{
+  font-family:var(--sv-display) !important;
+  font-size:29px !important;
+  line-height:1.13 !important;
+  font-weight:800 !important;
+  letter-spacing:-.024em !important;
+  color:var(--sv-ink) !important;
+  text-decoration:none !important;
+  margin:0 !important;
+  max-width:100% !important;
+  width:100% !important;
+  display:block;
+}
+
+body.item-view .post-header{ margin:13px 0 0 !important; padding:0 0 18px !important; border-bottom:1px solid var(--sv-line); }
+body.item-view .post-timestamp{ font-size:0 !important; display:flex !important; align-items:center; gap:9px; color:var(--sv-muted) !important; }
+body.item-view .post-timestamp::before{
+  content:""; width:7px; height:7px; background:var(--sv-accent); border-radius:1px; flex:none;
+}
+body.item-view .post-timestamp a,
+body.item-view .post-timestamp time{
+  font-family:var(--sv-display) !important;
+  font-size:11.5px !important;
+  font-weight:700 !important;
+  letter-spacing:.09em !important;
+  text-transform:uppercase !important;
+  color:var(--sv-muted) !important;
+  text-decoration:none !important;
+}
+body.item-view .post-body{ padding:22px 0 0 !important; margin:0 !important; }
+
+/* labels: a plain "filed under" line, not pill chips */
+body.item-view .post-bottom{ margin:26px 0 0 !important; padding:16px 0 0 !important; border-top:1px solid var(--sv-line); }
+body.item-view .post-footer{ display:block !important; margin:0 !important; padding:0 !important; }
+body.item-view .post-footer-line-2{ display:block !important; margin:0 !important; }
+body.item-view .post-labels{
+  display:flex !important;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 14px;
+  font-family:var(--sv-display) !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  letter-spacing:.09em !important;
+  text-transform:uppercase !important;
+  color:var(--sv-muted) !important;
+}
+body.item-view .post-labels .byline-label{ display:none !important; }
+body.item-view .post-labels a,
+body.item-view .post-labels a:link,
+body.item-view .post-labels a:visited{
+  display:inline-block !important;
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0 !important;
+  padding:0 0 2px !important;
+  margin:0 !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  letter-spacing:.09em !important;
+  text-transform:uppercase !important;
+  color:var(--sv-ink) !important;
+  text-decoration:none !important;
+  border-bottom:2px solid var(--sv-accent) !important;
+}
+body.item-view .post-labels a:hover{ color:var(--sv-accent) !important; }
+
+/* comments: the thread stays, the stock panel and heading go */
+body.item-view #comments{ margin:34px 0 0 !important; padding:0 !important; background:transparent !important; border:0 !important; box-shadow:none !important; }
+body.item-view #comments > .title,
+body.item-view #comments h3{ display:none !important; }
+</style>
+
+<style id='sv-widgets'>
+/* ==========================================================================
+   The widgets the theme printed around an article: a grey "Popular Posts"
+   card panel with thumbnails and no heading, and a comment block with a
+   stock heading. Both are furniture on a four-post blog.
+   ========================================================================== */
+body .widget.PopularPosts,
+body #BlogArchive1, body #Label1{ display:none !important; }
+body .blog-pager{ display:block; margin:26px 0 0 !important; padding:18px 0 0 !important; border-top:1px solid var(--sv-line); }
+body .blog-pager a,
+body .blog-pager span{
+  font-family:var(--sv-display) !important;
+  font-size:11.5px !important;
+  font-weight:700 !important;
+  letter-spacing:.09em !important;
+  text-transform:uppercase !important;
+  color:var(--sv-ink) !important;
+  text-decoration:none !important;
+}
+</style>
+
+<style id='sv-wide'>
+/* ==========================================================================
+   Desktop. The stock theme gave 760px of content in 1280px of window with
+   the chrome stuck at the top edge and nothing to read on the right.
+   ========================================================================== */
+@media (min-width:900px){
+  :root{ --sv-gutter:32px; }
+  body .centered-top a.bs-wordmark{ font-size:22px !important; padding:18px 0 17px !important; }
+  body .centered-top nav{ order:2; flex:0 1 auto; width:auto !important; border-top:0; margin-left:auto !important; }
+  body .centered-top .tabs{ justify-content:flex-end; }
+  body .centered-top .tabs li{ margin:0 0 0 26px !important; }
+  body .centered-top .tabs li a{ min-height:56px; }
+  body .centered-top .search{ order:3; margin-left:24px !important; }
+
+  /* home: a lead column and a list column, like a publication */
+  body:not(.item-view) #page_body{
+    display:grid;
+    grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
+    column-gap:0;
+    align-items:start;
+  }
+  body:not(.item-view) .widget.FeaturedPost{
+    grid-column:1;
+    padding:34px 44px 30px 0 !important;
+    border-right:1px solid var(--sv-line);
+  }
+  body:not(.item-view) .blog-posts{ grid-column:2; padding-left:44px !important; }
+  body:not(.item-view) .blog-posts .post-outer-container:first-of-type{ border-top:0 !important; padding-top:34px !important; }
+  body .widget.FeaturedPost .post-title,
+  body .widget.FeaturedPost .post-title a{ font-size:34px !important; line-height:1.12 !important; }
+  body .widget.FeaturedPost .post-snippet{ -webkit-line-clamp:2; }
+  body .widget.FeaturedPost .post-snippet .snippet-item,
+  body .widget.FeaturedPost .post-snippet .snippet-item *{ font-size:16.5px !important; }
+  body .blog-posts .post-title,
+  body .blog-posts .post-title a{ font-size:18px !important; }
+
+  body.item-view .blog-posts{ padding-top:40px !important; }
+  body.item-view .post-title,
+  body.item-view .post-title a{ font-size:42px !important; line-height:1.1 !important; }
+  body .centered-bottom .post-body,
+  body .centered-bottom .post-body p,
+  body .centered-bottom .post-body li,
+  body .centered-bottom .post-body blockquote,
+  body .centered-bottom .post-body td{ font-size:18px !important; line-height:1.66 !important; }
+  body .centered-bottom .post-body h2{ font-size:23px !important; margin-top:2.1em !important; }
+}
+</style>
