@@ -303,3 +303,27 @@ draft with no Blogger id, and a re-publish of a live draft takes the update path
 **Verified.** Suite 373/373, five of them on this route: the update path on a live draft, the
 wrong-blog refusal, a matching publish going through, a stale draft refused and then accepted with
 confirmation, and a draft that matches the live page publishing with no confirmation.
+
+## 2026-12-17 - a refusal the desk could not read, and the missing field behind it
+
+**What the desk saw.** "Publishing blocked: 0 claim(s) failed the check", on a piece with four
+sourced claims that could not publish. It missed the 19:00 slot.
+
+**What was actually happening.** The publish gate refused it, correctly: the hero image had no
+recorded source. The editor sent every 409 into the claim panel, and that panel builds its heading
+from a `violations` list that a gate refusal does not carry - so it counted zero of a list it could
+not find and hid the rule that had failed. The server's message had named the rule all along.
+
+**The field behind it.** The gate has required a recorded image source since this morning, and the
+editor had no way to supply one. Every publish from the editor would have been refused the same
+way. The editor now has an "Image credit and source" field, the hero URL is taken from the body at
+publish time, and the draft record stores both.
+
+**What changed.** A gate refusal is its own panel: one line per failed rule, rule id and message.
+Only `claims_blocked` opens the claim panel; `wrong_blog` and anything else show the server's
+sentence. A gate refusal always names its rule, even if the list is empty.
+
+**Verified.** Suite 373/373. The Path of Exile 2 piece published through the app at 19:21 IST:
+https://setveguides.blogspot.com/2026/12/path-of-exile-2-player-count-why-it-is.html, verified 200
+with title, beacon, breadcrumb and hero image. Its `h1` check fails, which is the Setve theme's
+includable, not the piece.
