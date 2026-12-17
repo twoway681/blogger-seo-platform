@@ -286,8 +286,15 @@ function checkDraft(draftPath) {
   if (!sourcesH2) {
     add('shape-7', BLOCK, 'no Sources block at the end (an H2 named Sources, or a "Sources:" paragraph)', '');
   }
-  if (!/setveguides\.blogspot\.com/i.test(html)) {
-    add('shape-8', BLOCK, 'no in-body link to another Setve Guides piece', '');
+  // The lane link has to be a piece on the same blog this draft is for. This used to
+  // hard-code setveguides.blogspot.com, so every AI Pulse draft blocked on its own lane
+  // link - the rule was right, the blog it recognised was one of two.
+  const laneHost = /blogsmithai\.blogspot\.com/i.test(String(meta.blog || ''))
+    ? 'blogsmithai.blogspot.com'
+    : /setveguides\.blogspot\.com/i.test(String(meta.blog || '')) ? 'setveguides.blogspot.com' : null;
+  const laneHosts = laneHost ? [laneHost] : ['setveguides.blogspot.com', 'blogsmithai.blogspot.com'];
+  if (!laneHosts.some((host) => new RegExp(host.replace(/\./g, '\\.'), 'i').test(html))) {
+    add('shape-8', BLOCK, `no in-body link to another ${laneHost ? laneHost.split('.')[0] : 'lane'} piece`, '');
   }
   if (src.list.length && !src.list.every((s) => s.url)) {
     add('shape-9', FLAG, 'a source entry has no url', '');
