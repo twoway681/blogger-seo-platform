@@ -86,3 +86,23 @@ Decisions from the user, 16 December, so this is finished in one pass:
    a caption that claims a screenshot as ours while the file is hosted on someone else's
    CDN is a blocking finding in the desk's checker, and the app should refuse that
    combination too if it ever writes the caption itself.
+
+10. **robots.txt blocks the label archives.** Ours disallows `/search`, which also disallows
+    every `/search/label/<topic>` archive page, so older posts on both blogs are reachable only
+    from the home page, the hub and in-post links. Narrow the rule so label archives are
+    crawlable and the search endpoint stays out. Verify against what the live `robots.txt`
+    actually serves on both blogs, not against the file we think we wrote.
+
+11. **Three page-level verifications, each a view-source on a live post** (report what the page
+    serves, not what the template should produce): does `og:image` point at the real post image;
+    is `max-image-preview:large` served; is the canonical the desktop URL rather than a `?m=1`
+    variant.
+
+12. **Bing Webmaster Tools for both blogs**, alongside Search Console. No new account needed if
+    the existing one can verify; do not create a Microsoft account for this.
+
+13. **Email capture on the post template, and a recommendation slot at the end of every post**
+    where the two blogs recommend each other. A build, not a fix.
+
+Order from the desk owner, 17 December: the search descriptions first, then 10 and 11, then 12,
+then 13.
