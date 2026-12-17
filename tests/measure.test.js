@@ -265,3 +265,35 @@ test('the report quotes the counter, and names what it cannot see', () => {
   assert.match(withReaders, /A post/);
   assert.match(withReaders, /What the counter cannot see/);
 });
+
+test('the rollup splits the same numbers per blog, per day', async () => {
+  stats.__reset();
+  objects.clear();
+  const mk = (day, host, p, ip, ua = DESKTOP_UA) => stats.buildEvent({
+    path: p, referrer: '', ip, ua, country: 'IN', host, at: new Date(`${day}T10:00:00Z`),
+  });
+
+  await blob.putBatch('2026-12-14', {
+    v: 1,
+    day: '2026-12-14',
+    events: [
+      mk('2026-12-14', 'blogsmithai.blogspot.com', '/2026/12/a.html', '1.1.1.1'),
+      mk('2026-12-14', 'blogsmithai.blogspot.com', '/2026/12/a.html', '2.2.2.2'),
+      mk('2026-12-14', 'setveguides.blogspot.com', '/2026/12/m.html', '3.3.3.3'),
+      mk('2026-12-14', 'setveguides.blogspot.com', '/2026/12/m.html', '3.3.3.3'),
+      mk('2026-12-14', 'setveguides.blogspot.com', '/2026/12/m.html', '9.9.9.9', BOT_UA),
+    ],
+  });
+
+  const out = await stats.rollup();
+  assert.equal(out.totals.views, 4);
+  const ai = out.blogs.find((b) => b.host === 'blogsmithai.blogspot.com');
+  const setve = out.blogs.find((b) => b.host === 'setveguides.blogspot.com');
+  assert.ok(ai && setve, 'both blogs are in the response');
+  assert.equal(ai.views, 2);
+  assert.equal(ai.readers, 2, 'two different browsers on the AI blog');
+  assert.equal(setve.views, 2);
+  assert.equal(setve.readers, 1, 'the same browser twice is one reader on that blog');
+  assert.equal(setve.botHits, 1, 'and the crawler is counted as a bot on that blog, not as a reader');
+  assert.deepEqual(setve.days, [{ day: '2026-12-14', views: 2, readers: 1 }], 'per day, inside the blog');
+});

@@ -126,7 +126,14 @@ router.post('/measure', measureHandler);
 
 // What the counter has seen, for the app and for a report run. Reads the Blob store
 // the beacon writes to.
-router.get('/stats/readers', requireAuth, async (req, res) => {
+// GET /api/readers - the reader count, per blog and per day. The same handler as
+// /stats/readers, under the name a person would try first; both are authenticated, because
+// a reader count is the one number a competitor would most like to have.
+router.get('/readers', requireAuth, readersHandler);
+
+router.get('/stats/readers', requireAuth, readersHandler);
+
+async function readersHandler(req, res) {
   const { since = null, until = null } = req.query || {};
   try {
     const out = await stats.rollup({ since, until });
@@ -134,7 +141,7 @@ router.get('/stats/readers', requireAuth, async (req, res) => {
   } catch (err) {
     res.status(502).json({ error: 'stats_unavailable', message: err.message });
   }
-});
+}
 
 router.get('/me', requireAuth, (req, res) => {
   res.json({

@@ -384,3 +384,21 @@ post is in the report, flagged as reconciled rather than observed.
 
 **Verified.** Suite 375/375; after the deploy the report reads the durable rows again and the Nvidia
 post has a row.
+
+## 2026-12-17 - the reader counter gets a read side a person can find
+
+**Change.** `GET /api/readers` (and the older `/api/stats/readers`) returns the count per blog and
+per day: views, readers (a reader is one browser on one day), bot hits and desk hits, with a
+`blogs[]` array carrying each blog's own days. Both paths are authenticated.
+
+**Why.** The beacon has been sending since this morning and nothing read it. The endpoint existed
+but under a name nobody would try, so the honest answer to "did we get readers" was a shrug.
+
+**What the count is, and is not.** The store holds 48 events from three days. Almost all of them
+are our own checks: the beacon only started pointing at this app at 19:00 today, so every earlier
+event came from a page whose beacon pointed at the blog's own host and never arrived. The country
+on every event is US, which is where the cloud browser runs, not where the readers are. The clean
+count starts at 2026-12-17T15:30Z; anything before it is instrumentation testing itself.
+
+**Verified.** Suite 376/376, including a case that splits two blogs on the same day and counts a
+browser twice as one reader on one blog and not at all as a bot on the other.

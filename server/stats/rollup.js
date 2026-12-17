@@ -48,11 +48,28 @@ async function rollup({ since = null, until = null, maxObjects = 4000 } = {}) {
   const days = new Map();
   const posts = new Map();
   const readersByDay = new Map();
+  // Per blog as well as per day: two blogs, two desks, and a report that cannot separate them
+  // cannot compare them. Keyed by the host the beacon reported.
+  const blogs = new Map();
+  const blogReaders = new Map(); // `${host}|${day}` -> Set of reader hashes
+
+  const blogRow = (host) => {
+    const key = host || 'unknown';
+    if (!blogs.has(key)) blogs.set(key, { host: key, views: 0, readers: 0, botHits: 0, deskHits: 0, days: new Map() });
+    return blogs.get(key);
+  };
 
   for (const ev of events) {
-    if (ev.b) { totals.botHits += 1; continue; }
-    if (ev.k) { totals.deskHits += 1; continue; }
+    const blog = blogRow(ev.h);
+    if (ev.b) { totals.botHits += 1; blog.botHits += 1; continue; }
+    if (ev.k) { totals.deskHits += 1; blog.deskHits += 1; continue; }
     totals.views += 1;
+    blog.views += 1;
+    if (!blog.days.has(ev.day)) blog.days.set(ev.day, { day: ev.day, views: 0, readers: 0 });
+    blog.days.get(ev.day).views += 1;
+    const bkey = `${blog.host}|${ev.day}`;
+    if (!blogReaders.has(bkey)) blogReaders.set(bkey, new Set());
+    blogReaders.get(bkey).add(ev.u || ev.at);
     bump(totals.countries, ev.c);
     bump(totals.referrers, ev.r || 'direct');
     bump(totals.devices, ev.d);
@@ -81,6 +98,15 @@ async function rollup({ since = null, until = null, maxObjects = 4000 } = {}) {
     totals.readers += set.size;
   }
 
+  for (const [key, set] of blogReaders) {
+    const [host, day] = key.split('|');
+    const blog = blogs.get(host);
+    if (!blog) continue;
+    const row = blog.days.get(day);
+    if (row) row.readers = set.size;
+    blog.readers += set.size;
+  }
+
   return {
     available: true,
     generatedAt: new Date().toISOString(),
@@ -88,6 +114,16 @@ async function rollup({ since = null, until = null, maxObjects = 4000 } = {}) {
     objects: objects.length,
     events: events.length,
     totals,
+    blogs: [...blogs.values()]
+      .map((b) => ({
+        host: b.host,
+        views: b.views,
+        readers: b.readers,
+        botHits: b.botHits,
+        deskHits: b.deskHits,
+        days: [...b.days.values()].sort((x, y) => x.day.localeCompare(y.day)),
+      }))
+      .sort((a, b) => b.views - a.views),
     days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)),
     posts: [...posts.values()]
       .map((p) => ({ host: p.host, path: p.path, views: p.views, readers: p.readers.size, firstAt: p.firstAt, lastAt: p.lastAt }))
