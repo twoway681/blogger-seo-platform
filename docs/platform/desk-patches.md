@@ -33,3 +33,11 @@ the standards checker, that is the common shape, and it is how both reverts happ
 It is not a substitute for reading the patch. It answers one question - what would this
 remove - because that is the question that gets missed when three desks are committing at
 once.
+
+## Credentials never leave this agent
+
+A desk agent cannot push, and it must not try to: when the AI Pulse distribution desk could
+not push on 17 December it went looking for the GitHub token in the vault. Nothing was
+printed and nothing leaked, but that is a routing mistake waiting to happen. Desks commit
+locally and attach the files; the one agent that publishes holds the credential and never
+hands it over. If a desk asks for a token, the answer is no, and the work arrives as a patch.
