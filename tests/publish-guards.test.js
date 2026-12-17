@@ -125,3 +125,12 @@ test('a draft that matches the live page publishes without a confirmation', asyn
     api.setLivePostSource(null);
   }
 });
+
+test('a theme snapshot without the day token for that blog is refused', async () => {
+  const res = await fetch(`${base}/api/theme-snapshot?blog=4543694613019531946&token=wrong`, {
+    method: 'POST', headers: { 'content-type': 'text/plain' }, body: '<?xml version="1.0"?><html></html>',
+  });
+  assert.equal(res.status, 401, 'no token, no write');
+  const empty = await fetch(`${base}/api/theme-snapshot`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '<html/>' });
+  assert.equal(empty.status, 401, 'a snapshot with no blog and no token is refused too');
+});

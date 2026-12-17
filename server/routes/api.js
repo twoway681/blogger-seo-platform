@@ -1437,6 +1437,85 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   });
 });
 
+// --- Theme snapshots -----------------------------------------------------
+// The one file that cannot be replaced if a theme upload goes wrong is the theme itself, and
+// nothing in the desk's tooling can pull it out of the browser. So the theme editor pushes its
+// own XML here before an edit, and the snapshot lands in the durable store where a rollback can
+// reach it. The push comes from the page, so it cannot carry the session cookie: it carries a
+// short-lived token instead, scoped to one blog and one day.
+
+const THEME_SNAPSHOT_PREFIX = 'theme-snapshots/';
+
+function themeSnapshotToken(blogId, day) {
+  return require('crypto').createHmac('sha256', String(config.sessionSecret || ''))
+    .update(`theme:${blogId}:${day}`).digest('hex').slice(0, 32);
+}
+
+function istDay(at = new Date()) {
+  return new Date(at.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+router.post('/theme-snapshot', async (req, res) => {
+  const blogId = String(req.query.blog || '');
+  const token = String(req.query.token || '');
+  const day = istDay();
+  const want = themeSnapshotToken(blogId, day);
+  const okToken = blogId && token.length === want.length
+    && require('crypto').timingSafeEqual(Buffer.from(token), Buffer.from(want));
+  if (!okToken) return res.status(401).json({ error: 'bad_token', message: 'A theme snapshot needs the day\'s token for this blog.' });
+
+  let body = '';
+  try { body = await readRawBody(req, 4 * 1024 * 1024); } catch (err) { return res.status(413).json({ error: 'too_large', message: err.message }); }
+  if (!body || body.length < 200) return res.status(400).json({ error: 'empty_snapshot', message: 'The snapshot body is empty.' });
+  if (!/^<\?xml|^<!DOCTYPE|^<html/i.test(body.trim())) return res.status(400).json({ error: 'not_xml', message: 'The snapshot does not look like a Blogger theme.' });
+
+  try {
+    const { put } = require('@vercel/blob');
+    const pathname = `${THEME_SNAPSHOT_PREFIX}${blogId}/${new Date().toISOString().replace(/[:.]/g, '-')}.xml`;
+    const out = await put(pathname, body, {
+      access: 'public', addRandomSuffix: false, allowOverwrite: false,
+      contentType: 'application/xml', token: require('../ledger/blobStore').token() || undefined,
+    });
+    return res.json({ ok: true, pathname: out.pathname, url: out.url, bytes: body.length, sha256: sha256(body), blogId });
+  } catch (err) {
+    return res.status(502).json({ error: 'snapshot_failed', message: err.message });
+  }
+});
+
+function readRawBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { reject(new Error(`the snapshot is larger than ${Math.round(limit / 1024)} KB`)); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+// The newest snapshot for a blog, so a rollback has something to read.
+router.get('/theme-snapshot/:blogId', requireAuth, async (req, res) => {
+  const blogId = String(req.params.blogId || '');
+  try {
+    const { list } = require('@vercel/blob');
+    const { blobs } = await list({ prefix: `${THEME_SNAPSHOT_PREFIX}${blogId}/`, token: require('../ledger/blobStore').token() || undefined });
+    const sorted = blobs.slice().sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
+    if (req.query.download) {
+      if (!sorted.length) return res.status(404).json({ error: 'no_snapshot' });
+      const xml = await (await fetch(sorted[0].url)).text();
+      res.setHeader('content-type', 'application/xml');
+      res.setHeader('content-disposition', `attachment; filename="theme-${blogId}-${sorted[0].uploadedAt}.xml"`);
+      return res.send(xml);
+    }
+    return res.json({ blogId, count: sorted.length, snapshots: sorted.map((b) => ({ pathname: b.pathname, bytes: b.size, uploadedAt: b.uploadedAt, url: b.url })) });
+  } catch (err) {
+    return res.status(502).json({ error: 'list_failed', message: err.message });
+  }
+});
+
 // --- Publish ledger ------------------------------------------------------
 // What the app actually published, written at publish time (server/ledger). This is
 // what the day-7 metrics report reads: URL, publish time, SEO score, focus keyword,

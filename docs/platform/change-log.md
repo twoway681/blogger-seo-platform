@@ -459,3 +459,24 @@ only from a timestamp.
 
 **Kept.** The row was corrected, not deleted. The original wrong value is kept on it as
 `publishedAtWasRestamped`, so the correction is auditable.
+
+## 2026-12-17 - a theme snapshot that can be re-uploaded, because nothing else can read the theme
+
+**Checked first.** Our codebase has no theme upload path at all: every theme change so far went
+through Blogger's own editor, and the Blogger API v3 has no template resource - it cannot read a
+theme and it cannot write one. So there was nothing to extend, and reading the theme had to be
+built.
+
+**Change.** `POST /api/theme-snapshot?blog=<blogId>&token=<day token>` stores the theme XML the
+editor pushes, at `theme-snapshots/<blogId>/<timestamp>.xml` in the durable store.
+`GET /api/theme-snapshot/<blogId>` lists them and `?download` returns the newest as a file. The
+push comes from a page on another origin, so it cannot carry the session cookie: it carries an
+HMAC of the blog id and the current IST day instead, scoped to that blog and expiring with the
+day, and the read side needs the session as usual.
+
+**Why.** A theme upload is the one operation that has taken widgets off a blog. A backup that
+lives only in a browser download is not a backup this desk can use, and the last attempt to take
+one could not get the file back to the machine that would need it.
+
+**Verified.** Suite 379/379, including that a snapshot with a wrong token, or with no blog and no
+token, is refused.
