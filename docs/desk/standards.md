@@ -139,6 +139,8 @@ HD 5570 from Oblivion Remastered.
 | `claim-2` | a section that instructs the reader (an ordered list, or a "What to try" heading) without one line saying whether we tried it or it comes from documentation. Blocking |
 | `read-1..5` | flags for a person: caption that describes the picture instead of its relevance, absolute wording, "we tested" with no hardware named, straight-quoted store text set as link text |
 
+**Which blog a draft is for.** The draft header says so with `blog: https://<blog>/`, or with a full URL in `internal_link`. The explicit field wins when both are present. The lane label (gaming, AI) is only a fallback for drafts that predate the field, because inferring the blog from a label checks the wrong blog the moment a piece does not fit the label or a third blog exists.
+
 **The lane link is on the same blog (`shape-8`).** The lane exists to put a piece next to
 the one carrying its mechanism, and the mechanism lives on the same blog, so an AI post
 whose only lane link is a games guide satisfies the letter and defeats the purpose. A link

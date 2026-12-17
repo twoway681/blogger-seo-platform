@@ -324,7 +324,13 @@ function checkDraft(draftPath) {
   // The lane link has to be on the same blog as the piece: the lane exists to put a post
   // beside the one carrying its mechanism, and the mechanism lives on that blog. A link to
   // the other blog is an ordinary link and never blocks, it just does not count here.
+  // The draft says which blog it is for, in its header, with `blog:` (or a full URL in
+  // `internal_link`). The lane label is only a fallback: inferring the blog from a label
+  // works until a piece does not fit the label, or a third blog exists, and then it
+  // silently checks the wrong blog. The explicit field wins when both are present.
   const blogHost = (() => {
+    const explicit = /([a-z0-9-]+\.blogspot\.com)/i.exec(String(meta.blog || ''));
+    if (explicit) return explicit[1].toLowerCase();
     const fromNote = /https?:\/\/([a-z0-9-]+\.blogspot\.com)\//i.exec(String(meta.internal_link || ''));
     if (fromNote) return fromNote[1].toLowerCase();
     const labels = String(meta.labels || '');

@@ -59,3 +59,12 @@ test('a link off the blogs is not a lane link', () => {
   const ids = (out.findings || []).map((f) => f.rule);
   assert.ok(ids.includes('shape-8'), `shape-8 passed a link that is not a post on either blog: ${JSON.stringify(out.findings)}`);
 });
+
+test('the explicit blog field wins over the lane label', () => {
+  // An AI-labelled draft that says it is for Setve: the header is the authority, so a
+  // Setve lane link satisfies shape-8 and an AI Pulse link does not.
+  const pass = checkDraft(draft({ blog: 'https://setveguides.blogspot.com', labels: 'AI', link: 'https://setveguides.blogspot.com/2026/12/an-earlier-piece.html' }));
+  assert.ok(!(pass.findings || []).map((f) => f.rule).includes('shape-8'), 'the explicit blog field was ignored');
+  const block = checkDraft(draft({ blog: 'https://setveguides.blogspot.com', labels: 'AI', link: 'https://blogsmithai.blogspot.com/2026/12/an-earlier-piece.html' }));
+  assert.ok((block.findings || []).map((f) => f.rule).includes('shape-8'), 'the label beat the explicit field');
+});
