@@ -171,3 +171,19 @@ it goes quiet on the corrected title, which is the check the flag was built for.
 machine half of the rule the editor wrote into `editor-standards.md` §7; §7 is wider, because
 it also asks whether the headline repeats a source's sourcing as fact, which is a judgement
 and not a keyword.
+
+## Carried into the internal-link pass: five bylines without a full stop
+
+Five AI Pulse posts carry `<p><em>By AI Pulse</em></p>` where the other eight carry
+`<p><em>By AI Pulse.</em></p>`. Same words, punctuation only, so it is folded into the
+internal-link edit rather than being a second edit on the same day:
+
+- `/2026/12/britains-ai-plan-buys-in-and-guardrails.html`
+- `/2026/12/openais-skydive-faster-pipe-not-smarter.html`
+- `/2026/12/openais-four-rung-price-ladder-why-gpt.html`
+- `/2026/12/a-701-vulnerability-patcher-at-one.html`
+- `/2026/12/two-ai-moves-that-matter-this-week.html`
+
+Two of those five (Britain's AI Plan, Skydive) are on the internal-link list for 18 December,
+and the other three are on it later in the week, so every one of them is edited again in the
+next four days. Main's call, 17 December: fold it in, do not touch them twice today.
