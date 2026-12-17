@@ -7,14 +7,14 @@ sources: 7 fetched 17 Dec 2026, passages pasted in decepticon-red-team-agent.sou
 claim_gate: passes locally; every figure is quoted from a pasted passage, and every sentence that carries one links the page it came from
 internal_link: https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html - the managed agent harness; stand-in, no explainer page is live
 image: BitterSecurity, the Decepticon web workspace on the project's public sample run, from the repository's assets folder
-word_count: 1377 in the body; the checker counts the whole file
+word_count: 1465 in the body; the checker counts the whole file
 kill_if: an independent run of the XBOW set contradicts the project's figures, or a release changes the install steps before it is scheduled
 fallback: heygen-com/hyperframes, the open-source AI video editor by HeyGen (108,560 stars, 2,118 in the last day, Apache 2.0, a free Studio tier), if the editor wants a friendlier open-source story for the same slot
 subject: Decepticon, an open-source autonomous red-team agent climbing GitHub
 image_subject: the Decepticon web workspace showing an agent's plan, terminal and findings on a sample engagement
 ---
 
-**Decepticon is an Apache-2.0 autonomous red-team agent from a GitHub organisation called BitterSecurity, and it carried the largest 24-hour star count on GitHub's daily trending list when I read it at 08:00 IST on 17 December: 2,614 stars in the day, against 2,118 for HeyGen's HyperFrames and 1,313 for mattpocock/skills ([GitHub trending, read 17 December](https://github.com/trending?since=daily)). The same page put the repository at 17,937 stars and 3,089 forks. Its benchmark result is the project's own.**
+**Decepticon is an Apache-2.0 autonomous red-team agent from a GitHub organisation called BitterSecurity, and it carried the largest 24-hour star count on GitHub's daily trending list when we read it at 08:00 IST on 17 December: 2,614 stars in the day, against 2,118 for HeyGen's HyperFrames and 1,313 for mattpocock/skills ([GitHub trending, read 17 December](https://github.com/trending?since=daily)). The same page put the repository at 17,937 stars and 3,089 forks. Its benchmark result is the project's own.**
 
 ![The Decepticon web workspace on a sample engagement: an agent transcript in the centre with a Plan, Red and Blue tab row above it, a terminal window at top right, and panels for the OPPLAN, specialists and findings down the right side.](https://raw.githubusercontent.com/BitterSecurity/Decepticon/main/assets/web-preview/01-workspace.png)
 
@@ -22,7 +22,7 @@ Image: BitterSecurity, the Decepticon web workspace on the project's own sample 
 
 ## What does an AI red-team agent do?
 
-The repository describes itself as an "Autonomous Hacking Agent for Red Team" ([repository page](https://github.com/BitterSecurity/Decepticon)), and the README is where its description comes from: I found no other technical account of it. The README says the project runs 16 specialist agents organised by kill chain phase, each with a fresh context window per objective, covering orchestration, reconnaissance, exploitation, post-exploitation, vulnerability research, and domain specialists for Active Directory, cloud, smart contracts and reversing ([README](https://github.com/BitterSecurity/Decepticon/blob/main/README.md)).
+The repository describes itself as an "Autonomous Hacking Agent for Red Team" ([repository page](https://github.com/BitterSecurity/Decepticon)), and the README is where its description comes from: we found no other technical account of it. The README says the project runs 16 specialist agents organised by kill chain phase, each with a fresh context window per objective, covering orchestration, reconnaissance, exploitation, post-exploitation, vulnerability research, and domain specialists for Active Directory, cloud, smart contracts and reversing ([README](https://github.com/BitterSecurity/Decepticon/blob/main/README.md)).
 
 An engagement is driven by an operational plan the README calls an OPPLAN. Commands run inside persistent tmux sessions in a Kali Linux sandbox on its own Docker network, kept separate from the management plane, and the stack starts LiteLLM, PostgreSQL, Neo4j, Skillogy, LangGraph and the sandbox on the operator's machine. Heavier tools such as BloodHound CE, Sliver C2 and Ghidra start on demand. There is an MCP server for Claude Code and Codex, and a pip package that ships the agent factories and tools as a client SDK.
 
@@ -38,9 +38,11 @@ It is not a one-click scanner. Running it means Docker and Compose v2 on macOS, 
 
 ## What the star numbers say, and what they do not
 
-The climb has been building for over a week rather than spiking today. A third-party tracker that samples the star counter every three hours records the repository on GitHub's daily trending list for six days since 6 December, with a peak rank of 1 on 15 December and a README change on 5 December ([githubtrending.today, read 17 December](https://githubtrending.today/repo/BitterSecurity/Decepticon/)). Its readings from 13 to 16 December all show a gain, the largest a single three-hour window of 379 stars, and it records 564 stars on the day the repository entered the list against a seven-day mean of 79 before that.
+The climb has been building for over a week rather than spiking today. A third-party tracker that samples the star counter every three hours records the repository on GitHub's daily trending list for six days since 6 December, with a peak rank of 1 on 15 December and a README change on 5 December ([githubtrending.today, read 17 December](https://githubtrending.today/repo/BitterSecurity/Decepticon/)). Every three-hour window in its table from 13 to 16 December shows a gain, the largest 379 stars in one window, while its daily row for 16 December reads "+0 Dec 16, 2026, partial", a day the tracker marks as not yet complete. It also records 564 stars on the day the repository entered the list, against a seven-day mean of 79 before that.
 
 It is also not a launch. The newest release is v2.2.2, published on 28 October 2026 ([Decepticon releases](https://github.com/BitterSecurity/Decepticon/releases)), so the stars are arriving with no new version to point at. The repository page gives its creation date as 6 June 2025 ([repository page](https://github.com/BitterSecurity/Decepticon)).
+
+The two third-party readings of 16 December do not agree: the tracker puts the repository at 16,759 stars that day ([githubtrending.today, read 17 December](https://githubtrending.today/repo/BitterSecurity/Decepticon/)), while The Terminal quotes 17,201 from GitHub's API ([The Terminal, 16 December 2026](https://theterminal.space/security/decepticon-red-team-agent-17000-stars-abliterated-models)). The totals used here are the ones GitHub's own trending page showed on 17 December at 08:00 IST.
 
 Stars are not installs, though, and nothing here measures use. The Terminal makes the point plainly: "A repository with 17,201 stars, 27 open issues and 66 open pull requests is popular, not necessarily widely deployed."
 
@@ -50,7 +52,7 @@ The README's headline is a pass rate on the XBOW validation set: 45 of 45 easy c
 
 Two things follow. The first is that the comparison is a table of self-reported numbers assembled by one of the entrants. The second is The Terminal's: "no independent run is cited", and a pass rate counts challenges solved, not the cost or the number of attempts each one took.
 
-I found no independent test of Decepticon. Everything in this piece about how it works comes from the README and the project's own site.
+We found no independent test of Decepticon. Everything in this piece about how it works comes from the README and the project's own site.
 
 ## What an AI red-team agent costs to run
 
@@ -58,7 +60,7 @@ Self-hosted, the code is free under Apache 2.0 and the model spend is yours. The
 
 The install is a one-line script, `curl -fsSL https://decepticon.red/install | bash` on macOS, Linux and WSL2, or the PowerShell equivalent on Windows. Piping a remote script into a shell is worth reading before you run it, particularly on a machine that holds client credentials, which is the advice The Terminal gives as well.
 
-The README carries a disclaimer in the usual terms: do not use the project on any system without explicit written authorization, and the authors assume no liability for misuse. It also refers to a safety gate in its library documentation without describing what the gate does, which leaves the rules of engagement as the control an operator supplies rather than one the tool enforces. The Terminal reported that the README at the time of its piece listed a sponsor serving "abliterated" models, meaning models with their refusal behaviour removed; I did not find that line in the README I read on 17 December.
+The README carries a disclaimer in the usual terms: do not use the project on any system without explicit written authorization, and the authors assume no liability for misuse. It also refers to a safety gate in its library documentation without describing what the gate does, which leaves the rules of engagement as the control an operator supplies rather than one the tool enforces. The Terminal reported that the README at the time of its piece listed a sponsor serving "abliterated" models, meaning models with their refusal behaviour removed; we did not find that line in the README we read on 17 December.
 
 ## What to watch
 
