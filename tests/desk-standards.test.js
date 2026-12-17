@@ -161,3 +161,36 @@ test('first person singular is flagged, and a piece in we and our is not', () =>
   });
   assert.ok(!has(checkDraft(ours), 'voice-1'));
 });
+
+function laneDraft({ labels, internal, bodyLinks }) {
+  return draft({
+    meta: { labels, internal_link: internal, subject: 'X', image_subject: 'X art' },
+    body: '<p>' + 'The store listing states the release date and the platform in the same sentence. '.repeat(6) + '</p>'
+      + '<figure><img src="https://example.com/k.jpg" alt="Key art showing the character in a blue suit against a dark background"></figure>'
+      + '<p>Key art. Photo: J. Halicki, CC BY-SA 4.0, via <a href="https://commons.wikimedia.org/wiki/File:x.jpg">Wikimedia Commons</a>.</p>'
+      + PAD
+      + '<p>Checked 17 December 2026 against the store listing.</p><h2>Sources</h2><p><a href="https://example.com/listing">Listing</a></p>'
+      + bodyLinks,
+    sources: SOURCES,
+  });
+}
+
+test('a lane link on the other blog does not count, and blocks', () => {
+  const f = laneDraft({
+    labels: 'AI',
+    internal: 'https://blogsmithai.blogspot.com/2026/12/claude-agents.html',
+    bodyLinks: '<p>See <a href="https://setveguides.blogspot.com/2026/12/why-does-my-game-stutter-when-fps.html">our guide</a>.</p>',
+  });
+  const r = checkDraft(f);
+  assert.ok(has(r, 'shape-8'), 'expected shape-8');
+  assert.match(r.findings.find((x) => x.rule === 'shape-8').message, /another blog/);
+});
+
+test('a lane link on the same blog passes', () => {
+  const f = laneDraft({
+    labels: 'AI',
+    internal: 'https://blogsmithai.blogspot.com/2026/12/claude-agents.html',
+    bodyLinks: '<p>See <a href="https://blogsmithai.blogspot.com/2026/12/claude-agents.html">our post</a>.</p>',
+  });
+  assert.ok(!has(checkDraft(f), 'shape-8'));
+});

@@ -12,14 +12,14 @@ const path = require('path');
 
 const { checkDraft } = require('../scripts/desk/standards-check.cjs');
 
-function draft({ blog, link }) {
+function draft({ blog, link, labels = 'AI' }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bsp-shape8-'));
   const md = path.join(dir, 'draft.md');
   const body = Array.from({ length: 90 }, (_, i) => `Paragraph ${i} about the subject in hand.`).join('\n\n');
   fs.writeFileSync(md, `---
 title: A piece about a model release
 blog: ${blog}
-labels: AI
+labels: ${labels}
 subject: a model release
 image_subject: the vendor's own launch graphic
 ---
@@ -43,13 +43,13 @@ test('an AI Pulse draft is satisfied by an AI Pulse lane link', () => {
 });
 
 test('a Setve draft is blocked when its only lane link is on AI Pulse', () => {
-  const out = checkDraft(draft({ blog: 'https://setveguides.blogspot.com', link: 'https://blogsmithai.blogspot.com/2026/12/an-earlier-piece.html' }));
+  const out = checkDraft(draft({ blog: 'https://setveguides.blogspot.com', labels: 'Gaming', link: 'https://blogsmithai.blogspot.com/2026/12/an-earlier-piece.html' }));
   const ids = (out.findings || []).map((f) => f.rule);
   assert.ok(ids.includes('shape-8'), `shape-8 passed a cross-blog link as a lane link: ${JSON.stringify(out.findings)}`);
 });
 
 test('a Setve draft passes on a Setve lane link', () => {
-  const out = checkDraft(draft({ blog: 'https://setveguides.blogspot.com', link: 'https://setveguides.blogspot.com/2026/12/an-earlier-piece.html' }));
+  const out = checkDraft(draft({ blog: 'https://setveguides.blogspot.com', labels: 'Gaming', link: 'https://setveguides.blogspot.com/2026/12/an-earlier-piece.html' }));
   const ids = (out.findings || []).map((f) => f.rule);
   assert.ok(!ids.includes('shape-8'), `shape-8 blocked a same-blog lane link: ${JSON.stringify(out.findings)}`);
 });

@@ -321,18 +321,27 @@ function checkDraft(draftPath) {
   if (!sourcesH2) {
     add('shape-7', BLOCK, 'no Sources block at the end (an H2 named Sources, or a "Sources:" paragraph)', '');
   }
-  // The lane link exists to put a post next to the piece that carries its mechanism, and
-  // the mechanism lives on the same blog: an AI post pointing at a games guide is an
-  // unrelated link that happens to be on a site we own. Cross-blog links are fine as
-  // ordinary links and nothing blocks them - they just do not satisfy this rule.
-  const draftHost = /blogsmithai\.blogspot\.com/i.test(String(meta.blog || ''))
-    ? 'blogsmithai.blogspot.com'
-    : /setveguides\.blogspot\.com/i.test(String(meta.blog || '')) ? 'setveguides.blogspot.com' : null;
-  const ownBlogLink = draftHost
-    ? new RegExp(`https?://${draftHost.replace(/\./g, '\\.')}/20\\d\\d/\\d\\d/`, 'i').test(html)
-    : /https?:\/\/[a-z0-9-]+\.blogspot\.com\/20\d\d\/\d\d\//i.test(html);
-  if (!ownBlogLink) {
-    add('shape-8', BLOCK, `no in-body link to another post on ${draftHost || 'the same blog'}`, '');
+  // The lane link has to be on the same blog as the piece: the lane exists to put a post
+  // beside the one carrying its mechanism, and the mechanism lives on that blog. A link to
+  // the other blog is an ordinary link and never blocks, it just does not count here.
+  const blogHost = (() => {
+    const fromNote = /https?:\/\/([a-z0-9-]+\.blogspot\.com)\//i.exec(String(meta.internal_link || ''));
+    if (fromNote) return fromNote[1].toLowerCase();
+    const labels = String(meta.labels || '');
+    if (/gaming/i.test(labels)) return 'setveguides.blogspot.com';
+    if (/\bAI\b/.test(labels)) return 'blogsmithai.blogspot.com';
+    return null;
+  })();
+  const postLinks = [...html.matchAll(/https?:\/\/([a-z0-9-]+\.blogspot\.com)\/20\d\d\/\d\d\//gi)]
+    .map((m) => m[1].toLowerCase());
+  const sameBlog = blogHost ? postLinks.includes(blogHost) : postLinks.length > 0;
+  if (!sameBlog) {
+    const elsewhere = [...new Set(postLinks)].filter((h) => h !== blogHost);
+    add('shape-8', BLOCK,
+      elsewhere.length
+        ? `the only lane link is on another blog (${elsewhere.join(', ')}); the lane link has to be a post on ${blogHost || 'the same blog'}`
+        : `no in-body lane link to another post on ${blogHost || 'the blog'}`,
+      'a cross-blog link is fine as an ordinary link; it is not the lane link');
   }
   if (src.list.length && !src.list.every((s) => s.url)) {
     add('shape-9', FLAG, 'a source entry has no url', '');

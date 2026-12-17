@@ -134,10 +134,48 @@ HD 5570 from Oblivion Remastered.
 | `shape-5` | under 800 words (900 for a guide) |
 | `shape-6` | no freshness line |
 | `shape-7` | no Sources block at the end |
-| `shape-8` | no in-body link to another post on the same blog | The link is on the same blog as the piece: a cross-blog link is an ordinary link and does not satisfy it, because the mechanism a lane link points at lives on the blog the piece is published on.
+| `shape-8` | no in-body lane link to another post on the same blog (a link to the other blog never blocks; it just does not count) |
 | `claim-1` | a generalisation over a population no source measured ("most PCs", "most players", "all setups"). Blocking; a flag when a source's own text carries the phrase |
 | `claim-2` | a section that instructs the reader (an ordered list, or a "What to try" heading) without one line saying whether we tried it or it comes from documentation. Blocking |
 | `read-1..5` | flags for a person: caption that describes the picture instead of its relevance, absolute wording, "we tested" with no hardware named, straight-quoted store text set as link text |
+
+**The lane link is on the same blog (`shape-8`).** The lane exists to put a piece next to
+the one carrying its mechanism, and the mechanism lives on the same blog, so an AI post
+whose only lane link is a games guide satisfies the letter and defeats the purpose. A link
+to the other blog is an ordinary link: it never blocks, it simply does not count as the lane
+link. The runner takes the blog from the draft's `internal_link` host, or from the lane
+label when there is none, and names the expected blog when the only link is elsewhere.
+Settled by the main agent on 17 December 2026.
+
+### 3.1 The runner must never punish good writing
+
+A checker that blocks a correct piece teaches the desk to write around it, which is worse
+than having no checker. Every rule below was fixed after it caught a good piece:
+
+- An apostrophe inside an alt ("Oracle's funding bridge chart") used to end the attribute,
+  so the alt read as "Oracle" and blocked as too short. Attributes are read to the quote
+  that opened them, and a `>` inside a quoted value no longer ends the tag.
+- A caption credited "Photo by X" or "Image courtesy of X" was not recognised as a credit
+  because the pattern wanted a colon.
+- "Taken by us" was not recognised as our own capture.
+- The freshness line was matched inside a 120-character window, so a long and precise one
+  failed. It is matched sentence by sentence now.
+- The instruction rule fired on the bare word "settings", so a descriptive heading like
+  "What the settings do" demanded provenance.
+- A numbered list in a markdown draft became a bullet list, which removed the signal the
+  instruction rule reads.
+- `img-3` tested the whole document for a link, so a caption with no link passed whenever
+  the body had one; and the Commons licence check looked only at the first image.
+- The quote check fired on any straight quote, so 46 normal inline quotations read as a
+  defect. It fires only on quoted text set as link text.
+
+`tests/desk-standards.test.js` holds a case for each, plus the image limits and the lane
+link. Run it with `node --test tests/desk-standards.test.js` (no install needed).
+
+Known rough edges, left on purpose: `textOf` strips anything between angle brackets, so a
+literal "a < b > c" in prose loses text; a nested `<p>` truncates a caption but fails safe
+by blocking; sentence splitting can break on "e.g." in the quoted excerpt of a finding,
+which changes the quote and not the verdict.
 
 Two draft-note fields are now required, and the script blocks on the second one:
 
