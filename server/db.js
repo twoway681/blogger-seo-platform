@@ -165,6 +165,11 @@ CREATE TABLE IF NOT EXISTS publishes (
   verified_at TEXT,
   verify_json TEXT,
   render_screenshot TEXT,                 -- where the 360px screenshot of the live page is kept
+  -- An in-place update is a revision of one page, never a second publish: the row keeps its
+  -- identity and carries how many times the page has been revised, and when it last was.
+  revision_count INTEGER NOT NULL DEFAULT 0,
+  last_revised_at TEXT,
+  revisions_json TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS publishes_published_at ON publishes (published_at DESC);
@@ -186,6 +191,9 @@ for (const [col, decl] of [
   ['verified_at', 'TEXT'],
   ['verify_json', 'TEXT'],
   ['render_screenshot', 'TEXT'],
+  ['revision_count', 'INTEGER NOT NULL DEFAULT 0'],
+  ['last_revised_at', 'TEXT'],
+  ['revisions_json', 'TEXT'],
 ]) {
   try { db.exec(`ALTER TABLE publishes ADD COLUMN ${col} ${decl}`); } catch { /* column already present */ }
 }

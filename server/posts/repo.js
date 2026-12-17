@@ -20,7 +20,9 @@ const CONCURRENCY = 8;
 const WRITABLE = ['blogId', 'bloggerPostId', 'title', 'html', 'metaDescription',
   'focusKeyword', 'labels', 'status', 'scheduledAt', 'publishedUrl', 'seoJson', 'lastPayloadJson',
   // Claim check: the sources the writer cited, and the last check's findings.
-  'sources', 'claimsJson'];
+  'sources', 'claimsJson',
+  // In-place updates: the publish date a re-stamp set, and the revision log.
+  'publishedAt', 'revisions'];
 
 const nowIso = () => new Date().toISOString();
 
@@ -60,6 +62,12 @@ function normalize(record) {
   }
   if (!Array.isArray(rec.sources)) rec.sources = [];
   rec.claimsJson = rec.claimsJson == null ? null : String(rec.claimsJson);
+  rec.publishedAt = toIso(rec.publishedAt);
+  if (Array.isArray(rec.revisions)) rec.revisions = rec.revisions;
+  else {
+    try { rec.revisions = rec.revisions ? JSON.parse(rec.revisions) : []; } catch { rec.revisions = []; }
+  }
+  if (!Array.isArray(rec.revisions)) rec.revisions = [];
   rec.createdAt = toIso(rec.createdAt) || nowIso();
   rec.updatedAt = toIso(rec.updatedAt) || rec.createdAt;
   return rec;
@@ -84,6 +92,8 @@ function toApi(record) {
     seoJson: r.seoJson,
     sources: r.sources,
     claimsJson: r.claimsJson,
+    publishedAt: r.publishedAt || null,
+    revisions: r.revisions,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };

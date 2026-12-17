@@ -1004,6 +1004,201 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   }
 });
 
+// --- Update a published post in place ------------------------------------
+// The contract is docs/platform/evergreen-updates.md. An evergreen page keeps its URL and is
+// revised, so this route updates the Blogger post by id and never creates one. Every update
+// leaves a revision: what changed, when, by whom, a SHA-256 digest of the body that was sent,
+// and the note saying why. A re-stamp of the publish date is a claim to the reader that the
+// facts are current, so a cosmetic note cannot carry one.
+const COSMETIC_NOTE = /\b(typo|typos|clean ?up|wording|format(ting)?|whitespace|minor edit|small edit|cosmetic|no change|nothing changed)\b/i;
+
+function parseLabels(raw) {
+  if (Array.isArray(raw)) return raw.map((l) => String(l).trim()).filter(Boolean);
+  try {
+    const v = JSON.parse(raw || '[]');
+    return Array.isArray(v) ? v.map((l) => String(l).trim()).filter(Boolean) : [];
+  } catch (err) { return []; }
+}
+
+const sha256 = (text) => require('crypto').createHash('sha256').update(String(text), 'utf8').digest('hex');
+
+router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
+  const post = await getPost(req, res);
+  if (!post) return;
+  const input = req.body || {};
+  const note = String(input.note || '').trim();
+  if (!note) {
+    return res.status(400).json({
+      error: 'note_required',
+      message: 'An in-place update needs a note saying what changed. A page that changes without a stated reason is how a page quietly drifts.',
+    });
+  }
+  if (!post.bloggerPostId || !post.publishedUrl) {
+    return res.status(409).json({
+      error: 'not_published_by_this_app',
+      message: 'This draft carries no Blogger post id and no published URL, so there is nothing to update in place. Publish it, or edit the live post in Blogger.',
+    });
+  }
+
+  const dryRun = input.mode === 'dry_run';
+  const title = input.title !== undefined ? String(input.title) : post.title;
+  const html = input.html !== undefined ? String(input.html) : post.html;
+  const metaDescription = input.metaDescription !== undefined ? String(input.metaDescription) : post.metaDescription;
+  const labels = input.labels !== undefined ? parseLabels(input.labels) : parseLabels(post.labels);
+  const publishedAt = input.publishedAt !== undefined && input.publishedAt !== null ? String(input.publishedAt) : null;
+  if (publishedAt && Number.isNaN(Date.parse(publishedAt))) return res.status(400).json({ error: 'publishedAt_invalid' });
+
+  const titleChanged = title !== post.title;
+  const bodyChanged = html !== post.html;
+  const labelsChanged = JSON.stringify(labels) !== JSON.stringify(parseLabels(post.labels));
+  const publishedAtChanged = Boolean(publishedAt) && publishedAt !== (post.publishedAt || null);
+  if (!titleChanged && !bodyChanged && !labelsChanged && !publishedAtChanged) {
+    return res.status(400).json({ error: 'nothing_changed', message: 'Nothing in this request differs from the stored draft.' });
+  }
+  if (publishedAtChanged && COSMETIC_NOTE.test(note)) {
+    return res.status(400).json({
+      error: 'restamp_needs_fact',
+      message: `A new publish date tells the reader the page's facts are current, so the note has to name the fact that changed. "${note}" names a cosmetic change.`,
+    });
+  }
+
+  // The same claim gate the publish path runs: an update that changes a figure has to clear
+  // the check on that figure.
+  const sources = input.sources !== undefined ? parseSources(input.sources) : (Array.isArray(post.sources) ? post.sources : []);
+  const claimReview = input.claimReview !== undefined ? input.claimReview : (post.claimReview || null);
+  const claims = checkClaims({ title, html, sources, acknowledgement: claimReview });
+  logClaimBlock({ where: 'update-published', title, result: claims, sourceCount: sources.length });
+  if (claims.blocking && !dryRun) {
+    const err = new Error(`Update blocked: ${claims.blockingCount} claim(s) failed the pre-publish check.`);
+    err.code = 'claims_blocked';
+    err.status = 409;
+    err.check = claims;
+    return publishError(res, err);
+  }
+
+  let blogName = (db.prepare('SELECT name FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, req.user.id) || {}).name || '';
+  if (!blogName) {
+    try {
+      const list = await provider.listBlogs(req.user, saveTokens(req.user.id));
+      const match = ((list && list.items) || []).find((b) => String(b.id) === String(post.blogId));
+      blogName = (match && match.name) || '';
+    } catch (err) {
+      console.warn('[byline] could not read the blog name:', err.message);
+    }
+  }
+  const bylined = withByline(html, blogName);
+  const bodyForBlogger = bylined.added ? bylined.html : html;
+  const analysis = analyzePost({
+    title, html: bodyForBlogger, metaDescription,
+    focusKeyword: post.focusKeyword, siteUrl: blogUrlFor(req.user.id, post.blogId),
+  });
+  const { payload } = composePostPayload({
+    blogId: post.blogId,
+    blogUrl: blogUrlFor(req.user.id, post.blogId),
+    title,
+    html: bodyForBlogger,
+    metaDescription,
+    labels,
+    authorName: req.user.name,
+    canonicalUrl: post.publishedUrl,
+    publishedIso: publishedAt || post.publishedAt || undefined,
+    measureEndpoint: config.measure.enabled ? config.measure.endpoint : null,
+  });
+  if (publishedAtChanged) payload.published = new Date(publishedAt).toISOString();
+
+  // The gate. A body change is held to every rule; a metadata-only update (a re-stamp, a
+  // label) is held to the structural ones, because the image's source was recorded when the
+  // page was published and is not being touched now.
+  const gate = runPublishGate({
+    title,
+    html: bodyForBlogger,
+    content: payload.content,
+    imageSource: input.imageSource || null,
+    stockReason: input.stockReason || '',
+    measurementOn: config.measure.enabled,
+  });
+  const failures = bodyChanged ? gate.failures : gate.failures.filter((f) => f.rule.startsWith('structure') || f.rule === 'headline-claim');
+  if (failures.length && provider.isGoogle() && config.livePublishingEnabled) {
+    return publishError(res, Object.assign(
+      new Error(`This update is held by the publish gate: ${failures.map((f) => f.message).join(' ')}`),
+      { code: 'publish_gate_blocked', status: 409, check: { ok: false, failures } },
+    ));
+  }
+
+  let verification = null;
+  if (!dryRun) {
+    await provider.updatePost(req.user, post.blogId, post.bloggerPostId, payload, saveTokens(req.user.id));
+    verification = await verifyRendered(post.publishedUrl, { title });
+    if (!verification.ok) {
+      const failed = (verification.checks || []).filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`).join('; ');
+      console.warn(`[update] the live page did not verify after the update: ${failed || verification.error}`);
+    }
+  }
+
+  const revision = {
+    at: new Date().toISOString(),
+    by: req.user.email || String(req.user.id),
+    titleChanged,
+    bodyChanged,
+    labelsChanged,
+    publishedAtChanged,
+    bodyHash: sha256(payload.content),
+    seoScore: typeof analysis.score === 'number' ? analysis.score : null,
+    claims: { blocking: Boolean(claims.blocking), blockingCount: claims.blockingCount || 0 },
+    note,
+    dryRun,
+  };
+
+  let draftSaveError = null;
+  let ledgerRow = null;
+  if (!dryRun) {
+    const revisions = (Array.isArray(post.revisions) ? post.revisions : []).concat([revision]);
+    try {
+      await drafts.update(req.user.id, post.id, {
+        title,
+        html,
+        labels: JSON.stringify(labels),
+        metaDescription,
+        publishedAt: publishedAt || post.publishedAt || null,
+        revisions,
+        seoJson: JSON.stringify(analysis),
+        claimsJson: JSON.stringify(claims),
+      });
+    } catch (err) {
+      draftSaveError = err.message;
+      console.warn(`[update] post ${post.id} was updated on the blog but the draft record could not be saved: ${err.message}`);
+    }
+    try {
+      ledgerRow = await ledger.recordRevision({
+        userId: req.user.id,
+        post: { ...post, title, publishedAt: publishedAt || post.publishedAt || null },
+        bloggerPostId: post.bloggerPostId,
+        url: post.publishedUrl,
+        revision,
+        seoScore: typeof analysis.score === 'number' ? analysis.score : null,
+        verification,
+      });
+    } catch (err) {
+      console.warn(`[update] the revision could not be written to the ledger: ${err.message}`);
+    }
+  }
+
+  return res.json({
+    ok: true,
+    updatedInPlace: true,
+    dryRun,
+    url: post.publishedUrl,
+    urlChanged: false,
+    revision,
+    verification,
+    seo: analysis,
+    claims,
+    gateWarnings: failures,
+    ledger: ledgerRow ? { id: ledgerRow.id, revisionCount: ledgerRow.revisionCount, lastRevisedAt: ledgerRow.lastRevisedAt } : null,
+    draftSaveError,
+  });
+});
+
 // --- Publish ledger ------------------------------------------------------
 // What the app actually published, written at publish time (server/ledger). This is
 // what the day-7 metrics report reads: URL, publish time, SEO score, focus keyword,

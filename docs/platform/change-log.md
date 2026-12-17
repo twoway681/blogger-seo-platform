@@ -166,3 +166,30 @@ same failures come back as `gateWarnings`, which is how the tests exercise them.
 
 **Verified.** Suite 357/357. Deployed; `/healthz` returns `{"ok":true,"provider":"google",
 "publishMode":"live"}` and the FTC post still serves 200.
+
+## 2026-12-17 - a published post can be updated without becoming a second post
+
+**Change.** `POST /api/posts/:id/update-published` updates the Blogger post by id, so the URL
+never changes and no post is created. The claim gate runs on the new body before anything is
+sent. The publish gate holds a body change to every rule and a metadata-only change (a re-stamp,
+a label) to the structural ones. Every update leaves a revision on the draft record and on the
+ledger row: what changed, when, the principal the server recorded, a SHA-256 digest of the body
+that was sent, the SEO score, the claim result, and the note. The ledger keeps one row per page
+with `revisionCount` and `lastRevisedAt`, so the report counts the page once. A note is required
+on every update, and a new publish date cannot ride on a cosmetic note - the date tells a reader
+the facts are current, so the note has to name the fact that changed.
+
+**Why.** The games desk runs evergreen pages: one page per big game, revised as facts move. The
+app could only publish new posts, so every revision was a hand edit in Blogger and the ledger
+held only the original publish - the page's own history was outside the record that reports on
+it. A page updated in place is one page, not N publishes.
+
+**What it does not do.** It does not delete, unpublish, or change the URL. It cannot prove the
+body it sent is what Blogger now serves beyond the digest it stores (the live page is fetched and
+checked, but the stored hash is of what was sent). And a page whose image predates the source
+rule is not re-asked for its image source unless the body changes.
+
+**Verified.** Suite 367/367, including nine cases for this route: URL unchanged, revision with
+its digest, one ledger row with a revision count, missing note refused, cosmetic re-stamp refused,
+factual re-stamp accepted, an unpublished draft refused, an unsourced figure blocked, a dry run
+writing nothing.

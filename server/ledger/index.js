@@ -62,6 +62,9 @@ const FIELDS = [
   ['verified_at', 'verifiedAt'],
   ['verify_json', 'verifyJson'],
   ['render_screenshot', 'renderScreenshot'],
+  ['revision_count', 'revisionCount'],
+  ['last_revised_at', 'lastRevisedAt'],
+  ['revisions_json', 'revisionsJson'],
   ['created_at', 'createdAt'],
 ];
 
@@ -87,6 +90,12 @@ function fromDb(record) {
   out.publishedAtEstimated = Boolean(record.published_at_estimated);
   out.testPayload = Boolean(record.test_payload);
   out.verified = Boolean(record.verified);
+  out.revisionCount = Number(record.revision_count || 0);
+  out.lastRevisedAt = record.last_revised_at || null;
+  out.revisions = [];
+  if (record.revisions_json) {
+    try { out.revisions = JSON.parse(record.revisions_json) || []; } catch (err) { out.revisions = []; }
+  }
   if (record.verify_json) {
     try { out.verification = JSON.parse(record.verify_json); } catch (err) { out.verification = null; }
   }
@@ -119,7 +128,7 @@ function decorate(row) {
 // Columns SQLite declares NOT NULL with a default. A row built without one of these
 // must get 0 rather than null, or the insert fails on the constraint - which is how a
 // backfill row would have stopped the whole backfill without saying so.
-const NOT_NULL_FLAGS = new Set(['dry_run', 'indexing_requested', 'published_at_estimated', 'test_payload', 'verified']);
+const NOT_NULL_FLAGS = new Set(['dry_run', 'indexing_requested', 'published_at_estimated', 'test_payload', 'verified', 'revision_count']);
 
 function insert(row) {
   const cols = FIELDS.map(([col]) => col);
@@ -269,6 +278,74 @@ async function recordPublish(entry) {
     verifyJson: entry.verification ? JSON.stringify(entry.verification) : null,
     renderScreenshot: entry.renderScreenshot || null,
     createdAt: entry.startedAt || new Date().toISOString(),
+  });
+  decorate(row);
+  insert(row);
+  await mirror(row);
+  return row;
+}
+
+// An in-place update. The page keeps its ledger row - one page, one row - and the row
+// gains a revision: what changed, when, by whom, the digest of the body that was sent, and
+// the note. The body itself is not copied here; the draft record holds it and the digest
+// proves the revision against what is live.
+async function recordRevision({ userId, post = {}, bloggerPostId = null, url = null, revision = {}, seoScore = null, verification = null } = {}) {
+  const existing = db.prepare(
+    `SELECT * FROM publishes WHERE user_id = ? AND (post_id = ? OR (blogger_post_id = ? AND blogger_post_id IS NOT NULL))
+     ORDER BY created_at DESC LIMIT 1`
+  ).get(String(userId), String(post.id || ''), String(bloggerPostId || ''));
+
+  let revisions = [];
+  if (existing && existing.revisions_json) {
+    try { revisions = JSON.parse(existing.revisions_json) || []; } catch (err) { revisions = []; }
+  }
+  revisions.push(revision);
+  const at = revision.at || new Date().toISOString();
+  const verifiedFlag = verification && verification.ok ? 1 : (existing ? existing.verified : 0);
+  const verifiedAt = verification && verification.fetchedAt ? verification.fetchedAt : (existing ? existing.verified_at : null);
+  const verifyJson = verification ? JSON.stringify(verification) : (existing ? existing.verify_json : null);
+
+  if (existing) {
+    db.prepare(`UPDATE publishes SET revision_count = ?, last_revised_at = ?, revisions_json = ?,
+      seo_score = COALESCE(?, seo_score), verified = ?, verified_at = ?, verify_json = ?,
+      presence = COALESCE(presence, 'present'), presence_checked_at = COALESCE(presence_checked_at, ?)
+      WHERE id = ?`).run(revisions.length, at, JSON.stringify(revisions),
+      typeof seoScore === 'number' ? seoScore : null, verifiedFlag, verifiedAt, verifyJson, at, existing.id);
+    const row = fromDb(db.prepare('SELECT * FROM publishes WHERE id = ?').get(existing.id));
+    decorate(row);
+    await mirror(row);
+    return row;
+  }
+
+  // A page this ledger never had a row for (published before the ledger, or from another
+  // instance): give it one now, so the report still counts the page once and its revisions
+  // are visible from here on.
+  const row = toRow({
+    id: newId(),
+    userId,
+    blogId: post.blogId || null,
+    postId: post.id || null,
+    bloggerPostId: bloggerPostId ? String(bloggerPostId) : null,
+    url: url || post.publishedUrl || null,
+    title: post.title || '',
+    focusKeyword: post.focusKeyword || '',
+    seoScore: typeof seoScore === 'number' ? seoScore : null,
+    mode: 'publish',
+    status: 'published',
+    dryRun: false,
+    provider: config.effectiveProvider,
+    publishedAt: post.publishedAt || null,
+    publishedAtEstimated: true,
+    presence: 'present',
+    presenceCheckedAt: at,
+    verified: verifiedFlag,
+    verifiedAt,
+    verifyJson,
+    revisionCount: revisions.length,
+    lastRevisedAt: at,
+    revisionsJson: JSON.stringify(revisions),
+    source: 'update',
+    createdAt: at,
   });
   decorate(row);
   insert(row);
@@ -668,6 +745,9 @@ function toReport(rows = [], { since = null, until = null, generatedAt = null } 
       live: Boolean(r.live),
       // What the last check found on the blog, and when. `withdrawn` means the post
       // was published and has since been deleted or reverted; the row stays.
+      revisionCount: Number(r.revisionCount || 0),
+      lastRevisedAt: r.lastRevisedAt || null,
+      revisions: Array.isArray(r.revisions) ? r.revisions : [],
       verified: Boolean(r.verified),
       verifiedAt: r.verifiedAt || null,
       verification: r.verification || null,
@@ -691,7 +771,7 @@ function toReport(rows = [], { since = null, until = null, generatedAt = null } 
 backfill().catch((err) => console.warn('[ledger] backfill failed:', err.message));
 
 module.exports = {
-  recordPublish, recordSynced, listPublishes, getPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
+  recordPublish, recordRevision, recordSynced, listPublishes, getPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
   setPresence, reconcileBlog, isTestPayload,
   REPORT_SCHEMA,
   mirrorEnabled: () => blobStore.enabled(),
