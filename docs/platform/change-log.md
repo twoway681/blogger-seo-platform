@@ -138,3 +138,31 @@ when the publish flow starts generating or accepting headlines; it does not yet.
 
 **Verified.** Suite 333/333. On the live drafts it flags the FTC title and nothing else; the
 Oracle title does not flag because it is a question.
+
+## 2026-12-17 - the rules move out of the documents and into the publish path
+
+**Change.** A new `server/publish/gate.js` runs between the composed payload and the call that
+puts a post on the blog. It checks three groups and refuses with the rule named: the image (a
+hero present, with a recorded source and a credit, and not a stock picker's photograph unless
+someone sends a reason), the headline against the body (the same logic the desk's checker
+flags), and the structure (reader beacon, publication byline, no body H1, two H2s).
+`server/publish/verify.js` then fetches the live page and records what a reader gets: title,
+byline, beacon, BreadcrumbList. The ledger carries the verdict in four new columns - verified,
+verified_at, verify_json, and a place for the 360px screenshot.
+
+**Why.** Because a rule that lives in a document is enforced by whoever remembers to read the
+document, and this week that failed twice in one morning: a stock photograph of a Rwandan
+classroom stood in for a story about an American regulator, and a headline claimed a settlement
+the body said had not been signed. Both rules were already written down. Neither was in the one
+place nobody can skip. The change log is the record of that move: the rules stop being
+instructions to a desk and become conditions of publishing.
+
+**What it does not do.** The BreadcrumbList is written after Blogger returns the URL, so it is
+checked on the rendered page rather than before the call - a post that fails only that check is
+already live and is recorded unverified, which is the honest state. The gate cannot judge whether
+an image is the *right* subject; it can only insist that a person chose it and said where it came
+from. A publish that reaches a real blog is refused on any failure; with the fake provider the
+same failures come back as `gateWarnings`, which is how the tests exercise them.
+
+**Verified.** Suite 357/357. Deployed; `/healthz` returns `{"ok":true,"provider":"google",
+"publishMode":"live"}` and the FTC post still serves 200.
