@@ -521,7 +521,9 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
   if (opts.sources !== undefined) post = { ...post, sources: opts.sources };
   if (opts.claimReview !== undefined) post = { ...post, claimReview: opts.claimReview };
   const startedAt = new Date().toISOString();
-  const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt };
+  // `test` marks a payload that exists to prove the pipeline works. The ledger keeps
+  // the row and leaves it out of every count (server/ledger isTestPayload).
+  const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt, test: opts.test === true };
   try {
     const out = await runPublish(user, post, mode, scheduledAt);
     const recorded = await recordSafely({
@@ -845,7 +847,7 @@ router.post('/posts/batch/publish', requireAuth, async (req, res) => {
 router.post('/publish-now', requireAuth, async (req, res) => {
   const {
     blogId, title = '', html = '', metaDescription = '', focusKeyword = '', labels = [], mode = 'publish',
-    sources = [], claimReview = null,
+    sources = [], claimReview = null, test = false,
   } = req.body || {};
   if (!blogId) return res.status(400).json({ error: 'blogId required' });
   if (!String(title).trim() || !String(html).trim()) return res.status(400).json({ error: 'title_and_body_required' });
@@ -862,7 +864,7 @@ router.post('/publish-now', requireAuth, async (req, res) => {
     status: 'draft',
   };
   try {
-    res.json(await performPublish(req.user, post, mode, undefined, { sources: parseSources(sources), claimReview }));
+    res.json(await performPublish(req.user, post, mode, undefined, { sources: parseSources(sources), claimReview, test: test === true }));
   } catch (err) {
     publishError(res, err);
   }
@@ -891,7 +893,7 @@ function recentlyPublished(post) {
 router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   const post = await getPost(req, res);
   if (!post) return;
-  const { mode = 'publish', scheduledAt, sources, claimReview = null } = req.body || {};
+  const { mode = 'publish', scheduledAt, sources, claimReview = null, test = false } = req.body || {};
   if (mode === 'schedule' && !scheduledAt) return res.status(400).json({ error: 'scheduledAt required for schedule mode' });
   if (mode === 'schedule' && !(new Date(scheduledAt) > new Date())) return res.status(400).json({ error: 'scheduledAt must be in the future' });
   // An empty array from the client means "I have none loaded", not "clear them":
@@ -921,7 +923,7 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
     }
   }
   const work = performPublish(req.user, post, mode, scheduledAt, {
-    sources: sourceOverride, claimReview,
+    sources: sourceOverride, claimReview, test: test === true,
   });
   inFlightPublishes.set(key, work);
   try {
@@ -974,41 +976,101 @@ router.get('/publish-log', requireAuth, async (req, res) => {
   }
 });
 
-// Copy the posts Blogger already has into the ledger, so the record covers the whole
-// week and not only the publishes this instance happened to serve. Read-only against
-// Blogger, idempotent, and it never overwrites a row the publish flow wrote.
+// Copy the posts Blogger already has into the ledger, and reconcile the rows it
+// already holds against the blog as it is now. Read-only against Blogger, idempotent,
+// and it never overwrites a row the publish flow wrote.
+//
+// Two things it must get right, both learned the hard way:
+//
+// 1. Which blogs. Asking this instance's own SQLite table found one blog on a host
+//    whose database is per-instance, so a second blog's posts were invisible and the
+//    ledger looked complete while missing half the week. Blogger is asked first; the
+//    local table is only a fallback, and the response says which one answered.
+// 2. Whether a row is still a post. A row whose post has been deleted stays in the
+//    record as withdrawn rather than disappearing, and a listing that may be
+//    truncated (Blogger pages its posts) withdraws nothing: a post on page two is not
+//    a deleted post.
+const POSTS_PAGE_SIZE = 150;
+
 router.post('/publish-log/sync', requireAuth, async (req, res) => {
   try {
-    const blogs = db.prepare('SELECT id, url FROM blogs WHERE user_id = ?').all(req.user.id);
+    const errors = [];
+    let blogSource = 'blogger_api';
+    let blogs = [];
+    try {
+      const list = await provider.listBlogs(req.user, saveTokens(req.user.id));
+      blogs = ((list && list.items) || [])
+        .filter((b) => b && b.id)
+        .map((b) => ({ id: String(b.id), name: b.name || '', url: b.url || '' }));
+    } catch (err) {
+      errors.push({ blogId: null, error: `Blogger did not list the blogs: ${err.message}` });
+    }
+    if (!blogs.length) {
+      blogSource = 'instance_sqlite';
+      blogs = db.prepare('SELECT id, name, url FROM blogs WHERE user_id = ?').all(req.user.id)
+        .map((b) => ({ id: String(b.id), name: b.name || '', url: b.url || '' }));
+      errors.push({
+        blogId: null,
+        error: 'Blogger returned no blog, so the sync fell back to the blogs this instance happens to know: a blog it has never seen is missing from this run.',
+      });
+    }
     if (!blogs.length) {
       return res.status(400).json({ error: 'no_blogs', message: 'No blog is connected yet - open the dashboard once so the app can read your Blogger blogs.' });
     }
+
+    // Only a listing that could contain every post can attest that a post is gone.
+    // The offline demo provider returns a fixed set of three posts per blog and does
+    // not include the posts its own publish call hands back, so in demo mode absence
+    // proves nothing and the rows are reported unknown rather than withdrawn.
+    const providerAttests = provider.isGoogle();
     const existing = await ledger.listPublishes({ userId: req.user.id, limit: 2000 });
     const added = [];
-    const errors = [];
+    const reconciled = [];
+    const truncated = [];
     let scanned = 0;
     for (const blog of blogs) {
       let list;
       try {
-        list = await provider.listPosts(req.user, String(blog.id), saveTokens(req.user.id));
+        list = await provider.listPosts(req.user, blog.id, saveTokens(req.user.id));
       } catch (err) {
-        errors.push({ blogId: String(blog.id), error: err.message });
+        errors.push({ blogId: blog.id, error: err.message });
         continue;
       }
       const items = (list && list.items) || [];
       scanned += items.length;
       const rows = await ledger.recordSynced({
         userId: req.user.id,
-        blogId: String(blog.id),
+        blogId: blog.id,
         items,
         existing: existing.concat(added),
       });
       added.push(...rows);
+      // A listing with a next page, or one that came back exactly full, may be
+      // incomplete: report it and reconcile nothing on this blog rather than
+      // withdrawing a post that is simply on page two.
+      const complete = providerAttests && !(list && list.nextPageToken) && items.length < POSTS_PAGE_SIZE;
+      const result = ledger.reconcileBlog({
+        userId: req.user.id,
+        blogId: blog.id,
+        items,
+        complete,
+      });
+      reconciled.push({ blogId: blog.id, complete, attests: providerAttests, ...result });
+      if (!complete) truncated.push({ blogId: blog.id, listed: items.length, attests: providerAttests });
     }
     res.json({
       ok: errors.length === 0,
+      blogSource,
+      providerAttests,
+      blogs: blogs.map((b) => ({ id: b.id, name: b.name, url: b.url })),
       scanned,
       added: added.length,
+      // Rows whose post is gone from the blog: kept, marked withdrawn, out of the count.
+      withdrawn: reconciled.reduce((n, r) => n + r.withdrawn.length, 0),
+      present: reconciled.reduce((n, r) => n + r.present.length, 0),
+      unknown: reconciled.reduce((n, r) => n + r.unknown.length, 0),
+      truncated,
+      reconciled,
       errors,
       rows: added.map((r) => ({ id: r.id, url: r.url, title: r.title, publishedAt: r.publishedAt, durable: r.durable })),
     });

@@ -146,7 +146,7 @@ test('the log lists, exports CSV and summarises without re-deriving anything', a
   assert.match(csvRes.headers.get('content-type'), /text\/csv/);
   const csv = await csvRes.text();
   const [head] = csv.split('\n');
-  assert.equal(head, 'id,published_at,title,url,focus_keyword,seo_score,status,mode,dry_run,provider,sitemap_resubmitted_at,sitemap_ok,indexing_requested,coverage_state,indexing_inspected_at,source,durable');
+  assert.equal(head, 'id,published_at,title,url,focus_keyword,seo_score,status,mode,dry_run,provider,sitemap_resubmitted_at,sitemap_ok,indexing_requested,coverage_state,indexing_inspected_at,source,durable,presence,presence_checked_at,withdrawn_at,test_payload');
   assert.ok(csv.includes('https://my-demo-blog.blogspot.com/'), 'rows carry the published URL');
   assert.ok(csv.includes('mobile photography tips'), 'rows carry the focus keyword');
 
@@ -356,4 +356,159 @@ test('a ledger write that fails is reported in the response and in the log', asy
   const after = await json(await call('GET', '/api/publish-log'));
   assert.equal(after.ledgerHealth.ok, true, 'a later write clears the failure');
   assert.equal(after.ledgerHealth.lastError, null);
+});
+
+// --- The ledger against the blog as it is now ---------------------------------
+// A row used to mean "this was published". That is not the same as "this is on the
+// blog": a post gets deleted, and a report that counts the row keeps claiming a page
+// that returns 404. These tests pin the reconciliation.
+
+function insertPublishedRow({ id, blogId, bloggerPostId, url, providerName = 'google', status = 'published', testPayload = 0 }) {
+  const userId = db.prepare('SELECT id FROM users LIMIT 1').get().id;
+  const now = new Date().toISOString();
+  db.prepare(`INSERT INTO publishes
+    (id, user_id, blog_id, blogger_post_id, url, title, focus_keyword, mode, status, dry_run,
+     provider, published_at, source, presence, presence_checked_at, test_payload, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, '', 'publish', ?, 0, ?, ?, 'publish', 'present', ?, ?, ?)`)
+    .run(id, userId, blogId, bloggerPostId, url, 'A row for the reconciliation test', status, providerName, now, now, testPayload, now);
+  return id;
+}
+
+// The sync only withdraws on a listing that could hold every post, and only the real
+// provider can attest to that; the stub stands in for the real one here.
+function stubBlogger({ blogs, posts }) {
+  const originals = { listBlogs: provider.listBlogs, listPosts: provider.listPosts, isGoogle: provider.isGoogle };
+  provider.isGoogle = () => true;
+  provider.listBlogs = async () => ({ items: blogs });
+  provider.listPosts = async (user, blogId) => posts(blogId);
+  return () => {
+    provider.listBlogs = originals.listBlogs;
+    provider.listPosts = originals.listPosts;
+    provider.isGoogle = originals.isGoogle;
+  };
+}
+
+test('a post deleted from the blog flips its row to withdrawn, and the published count drops by one', async () => {
+  const blogId = 'blog-recon-1';
+  insertPublishedRow({ id: 'pub_recon_a', blogId, bloggerPostId: 'post-a', url: 'https://recon.example/a' });
+  insertPublishedRow({ id: 'pub_recon_b', blogId, bloggerPostId: 'post-b', url: 'https://recon.example/b' });
+
+  const before = await json(await call('GET', '/api/publish-log/summary'));
+  const liveBefore = before.livePublishes;
+  const withdrawnBefore = before.withdrawn;
+  assert.ok(liveBefore >= 2, 'two rows whose post exists are counted live');
+
+  // Blogger now lists only post a. post b was deleted.
+  const restore = stubBlogger({
+    blogs: [{ id: blogId, name: 'Recon', url: 'https://recon.example' }],
+    posts: () => ({ items: [{ id: 'post-a', url: 'https://recon.example/a', title: 'A', published: '2026-12-16T04:00:00.000Z' }] }),
+  });
+  let sync;
+  try {
+    sync = await json(await call('POST', '/api/publish-log/sync', { body: {} }));
+  } finally { restore(); }
+
+  assert.equal(sync.withdrawn, 1, 'exactly the row whose post is gone is withdrawn');
+  assert.ok(sync.reconciled[0].complete, 'the listing was complete, so absence means deleted');
+
+  const after = await json(await call('GET', '/api/publish-log/summary'));
+  assert.equal(after.livePublishes, liveBefore - 1, 'the published count drops by exactly one');
+  assert.equal(after.withdrawn, withdrawnBefore + 1, 'and the withdrawn count carries it instead');
+
+  // Kept, not deleted: the record of what went out and came back down is the point.
+  const rows = await json(await call('GET', '/api/publish-log?limit=2000'));
+  const gone = rows.rows.find((r) => r.id === 'pub_recon_b');
+  assert.ok(gone, 'the withdrawn row is still in the log');
+  assert.equal(gone.presence, 'withdrawn');
+  assert.ok(gone.withdrawnAt, 'the date the post left the blog is recorded');
+  assert.equal(gone.live, false);
+  const kept = rows.rows.find((r) => r.id === 'pub_recon_a');
+  assert.equal(kept.presence, 'present', 'the post that is still there stays present');
+  assert.equal(kept.live, true);
+
+  // Idempotent, and the withdrawal date does not move on a later sync.
+  const restore2 = stubBlogger({
+    blogs: [{ id: blogId, name: 'Recon', url: 'https://recon.example' }],
+    posts: () => ({ items: [{ id: 'post-a', url: 'https://recon.example/a', title: 'A' }] }),
+  });
+  let again;
+  try {
+    again = await json(await call('POST', '/api/publish-log/sync', { body: {} }));
+  } finally { restore2(); }
+  assert.equal(again.withdrawn, 0, 'a second sync withdraws nothing new');
+  const stillGone = (await json(await call('GET', '/api/publish-log?limit=2000'))).rows.find((r) => r.id === 'pub_recon_b');
+  assert.equal(stillGone.withdrawnAt, gone.withdrawnAt, 'the withdrawal date is the first one, not the latest check');
+});
+
+test('a truncated listing withdraws nothing: a post on page two is not a deleted post', async () => {
+  const blogId = 'blog-recon-trunc';
+  insertPublishedRow({ id: 'pub_recon_t', blogId, bloggerPostId: 'post-t', url: 'https://recon.example/t' });
+  // Blogger pages its posts. A full page, or a next-page token, proves the listing is
+  // partial, and then the absence of a row's post proves nothing.
+  const restore = stubBlogger({
+    blogs: [{ id: blogId, name: 'Recon', url: 'https://recon.example' }],
+    posts: () => ({ items: Array.from({ length: 150 }, (_, i) => ({ id: `other-${i}`, url: `https://recon.example/other-${i}` })), nextPageToken: 'page2' }),
+  });
+  let sync;
+  try {
+    sync = await json(await call('POST', '/api/publish-log/sync', { body: {} }));
+  } finally { restore(); }
+  assert.equal(sync.withdrawn, 0, 'nothing was withdrawn from a partial listing');
+  assert.ok(sync.truncated.length >= 1, 'the response says the listing was partial');
+  assert.ok(sync.unknown >= 1, 'the unchecked rows are reported as unknown');
+  const row = (await json(await call('GET', '/api/publish-log?limit=2000'))).rows.find((r) => r.id === 'pub_recon_t');
+  assert.equal(row.presence, 'present', 'the row keeps what the last complete check saw');
+  assert.equal(row.live, true);
+});
+
+test('the sync asks Blogger which blogs exist instead of trusting this instance', async () => {
+  const restore = stubBlogger({
+    blogs: [{ id: 'blog-not-in-sqlite', name: 'Second blog', url: 'https://second.example' }],
+    posts: () => ({ items: [{ id: 'far-post-1', url: 'https://second.example/2026/12/far.html', title: 'Far post', published: '2026-12-15T00:00:00.000Z' }] }),
+  });
+  let sync;
+  try {
+    sync = await json(await call('POST', '/api/publish-log/sync', { body: {} }));
+  } finally { restore(); }
+  assert.equal(sync.blogSource, 'blogger_api');
+  assert.deepEqual(sync.blogs.map((b) => b.id), ['blog-not-in-sqlite'], 'the blog Blogger reported is the one that was read');
+  assert.equal(sync.added, 1, 'its post was copied even though this instance never saw the blog');
+  const row = (await json(await call('GET', '/api/publish-log?limit=2000'))).rows.find((r) => r.blogId === 'blog-not-in-sqlite');
+  assert.ok(row, 'the row names the blog it came from');
+  assert.equal(row.presence, 'present', 'a post Blogger just listed is on the blog');
+});
+
+test('a test payload is kept in the log and counted nowhere', async () => {
+  const blogs = await json(await call('GET', '/api/blogs'));
+  const before = await json(await call('GET', '/api/publish-log/summary'));
+  const res = await json(await call('POST', '/api/publish-now', {
+    body: { blogId: blogs.items[0].id, ...FIELDS, title: 'Test lane audit payload', mode: 'publish', test: true },
+  }));
+  assert.ok(res.publishLogId, 'the attempt is in the record');
+  const row = await json(await call('GET', `/api/publish-log/${res.publishLogId}`));
+  assert.equal(row.testPayload, true, 'marked as a test at write time');
+  assert.equal(row.live, false, 'a test is never a live publish');
+
+  const after = await json(await call('GET', '/api/publish-log/summary'));
+  assert.equal(after.testPayloads, before.testPayloads + 1, 'it is counted as a test payload');
+  assert.equal(after.rows, before.rows, 'and not as a row in any other number');
+  assert.equal(after.livePublishes, before.livePublishes);
+  assert.equal(after.byDay.reduce((a, d) => a + d.rows, 0), before.byDay.reduce((a, d) => a + d.rows, 0),
+    'the day it was sent on did not gain a row');
+
+  // A payload that says test only in its title is caught the same way.
+  const titled = await json(await call('POST', '/api/publish-now', {
+    body: { blogId: blogs.items[0].id, ...FIELDS, title: 'Test payload for the lane audit', mode: 'publish' },
+  }));
+  const titledRow = await json(await call('GET', `/api/publish-log/${titled.publishLogId}`));
+  assert.equal(titledRow.testPayload, true, 'the title fallback covers payloads sent by hand with no flag');
+});
+
+test('a publish records its own presence check, dated', async () => {
+  const blogs = await json(await call('GET', '/api/blogs'));
+  const res = await json(await call('POST', '/api/publish-now', { body: { blogId: blogs.items[0].id, ...FIELDS, mode: 'publish' } }));
+  const row = await json(await call('GET', `/api/publish-log/${res.publishLogId}`));
+  assert.equal(row.presence, 'present', 'Blogger handed back the post, so it was on the blog at that moment');
+  assert.ok(row.presenceCheckedAt, 'and the check is dated');
+  assert.equal(row.live, false, 'the fake provider still does not make it a live publish');
 });

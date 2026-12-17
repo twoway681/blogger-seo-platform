@@ -149,8 +149,16 @@ CREATE TABLE IF NOT EXISTS publishes (
   indexing_verdict TEXT,
   related_links_json TEXT,                -- internal links injected at publish
   error TEXT,                             -- failure message when status = failed
-  source TEXT NOT NULL DEFAULT 'publish', -- publish | backfill
+  source TEXT NOT NULL DEFAULT 'publish', -- publish | backfill | blogger_sync
   durable TEXT,                           -- blob | local_only | error: ...
+  -- Whether the post is on the blog right now. NULL until something checks, which is
+  -- not the same as 'gone': a report says unverified rather than counting it or
+  -- writing it off. 'withdrawn' is kept, never deleted, because the record of what
+  -- went out and came back down is worth more than a tidy table.
+  presence TEXT,                          -- present | withdrawn
+  presence_checked_at TEXT,               -- when presence was last established
+  withdrawn_at TEXT,                      -- when a check first found the post gone
+  test_payload INTEGER NOT NULL DEFAULT 0, -- 1 when the payload was a test, which never counts
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS publishes_published_at ON publishes (published_at DESC);
@@ -164,6 +172,10 @@ for (const [col, decl] of [
   ['indexing_requested_note', 'TEXT'],
   ['durable', 'TEXT'],
   ['published_at_estimated', 'INTEGER NOT NULL DEFAULT 0'],
+  ['presence', 'TEXT'],
+  ['presence_checked_at', 'TEXT'],
+  ['withdrawn_at', 'TEXT'],
+  ['test_payload', 'INTEGER NOT NULL DEFAULT 0'],
 ]) {
   try { db.exec(`ALTER TABLE publishes ADD COLUMN ${col} ${decl}`); } catch { /* column already present */ }
 }

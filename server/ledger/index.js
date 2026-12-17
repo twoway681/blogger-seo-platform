@@ -54,6 +54,10 @@ const FIELDS = [
   ['error', 'error'],
   ['source', 'source'],
   ['durable', 'durable'],
+  ['presence', 'presence'],
+  ['presence_checked_at', 'presenceCheckedAt'],
+  ['withdrawn_at', 'withdrawnAt'],
+  ['test_payload', 'testPayload'],
   ['created_at', 'createdAt'],
 ];
 
@@ -77,26 +81,42 @@ function fromDb(record) {
   out.dryRun = Boolean(record.dry_run);
   out.indexingRequested = Boolean(record.indexing_requested);
   out.publishedAtEstimated = Boolean(record.published_at_estimated);
+  out.testPayload = Boolean(record.test_payload);
   if (record.seo_json) {
     try { out.seo = JSON.parse(record.seo_json); } catch (err) { out.seo = null; }
   }
   return decorate(out);
 }
 
-// `live` is the field a report should trust: a row only counts as a real publish
-// when the real provider was used, nothing was held back as a dry run, and the post
-// actually went out.
+// `live` is the field a report should trust, and it takes three separate things to be
+// true: the real provider was used and nothing was held back as a dry run, the post
+// went out, and the last check found it still on the blog. The presence half is what
+// keeps the ledger from claiming a post that has since been deleted; a row nobody has
+// checked yet is `presenceUnverified` rather than live, and the report says so instead
+// of either counting it or writing it off.
 function decorate(row) {
-  row.live = row.provider === 'google' && !row.dryRun && ['published', 'scheduled'].includes(row.status);
+  row.testPayload = Boolean(row.testPayload);
+  row.live = row.provider === 'google' && !row.dryRun && !row.testPayload
+    && ['published', 'scheduled'].includes(row.status)
+    && row.presence === 'present';
+  row.withdrawn = row.presence === 'withdrawn';
+  row.presenceUnverified = !row.testPayload && !row.presence
+    && ['published', 'scheduled'].includes(row.status);
   return row;
 }
+
+// Columns SQLite declares NOT NULL with a default. A row built without one of these
+// must get 0 rather than null, or the insert fails on the constraint - which is how a
+// backfill row would have stopped the whole backfill without saying so.
+const NOT_NULL_FLAGS = new Set(['dry_run', 'indexing_requested', 'published_at_estimated', 'test_payload']);
 
 function insert(row) {
   const cols = FIELDS.map(([col]) => col);
   const values = FIELDS.map(([col, key]) => {
     const v = row[key];
     if (typeof v === 'boolean') return v ? 1 : 0;
-    return v === undefined ? null : v;
+    if (v === undefined || v === null) return NOT_NULL_FLAGS.has(col) ? 0 : null;
+    return v;
   });
   db.prepare(`INSERT INTO publishes (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(...values);
 }
@@ -176,6 +196,18 @@ function withTimeout(promise, ms) {
 // by hand in the Search Console UI is recorded through markIndexingRequested().
 const NO_INDEXING_REQUEST = 'not requested by the app: it only reads index status (URL Inspection is read-only, and the Indexing API does not cover blog posts)';
 
+// A payload that exists to prove the pipeline works must never be counted as a
+// published post. The explicit flag is the way to say so; the title pattern is the
+// fallback for payloads sent by hand through the API with no flag, one of which
+// ("Test lane audit payload") sat in the log for a day and would have gone into a
+// report as a publish.
+const TEST_TITLE = /^(test\b|test payload|test post|smoke test|test lane)/i;
+
+function isTestPayload(post = {}, entry = {}) {
+  if (entry.test === true || (post && post.test === true)) return true;
+  return TEST_TITLE.test(String((post && post.title) || '').trim());
+}
+
 // Turn what the publish flow observed into one ledger row. The flow passes the
 // provider result, the SEO analysis and the sitemap/inspection outcomes; the field
 // mapping lives here so the schema has one owner.
@@ -213,6 +245,12 @@ async function recordPublish(entry) {
     relatedLinksJson: relatedLinks && relatedLinks.length ? JSON.stringify(relatedLinks) : null,
     error: entry.error || null,
     source: entry.source || 'publish',
+    // Blogger handed back a post id and URL, so the post was on the blog at this
+    // moment. That is the first presence check, dated; the sync re-checks it later.
+    presence: result && result.id && entry.status === 'published' ? 'present' : null,
+    presenceCheckedAt: result && result.id && entry.status === 'published'
+      ? (entry.publishedAt || new Date().toISOString()) : null,
+    testPayload: isTestPayload(post, entry) ? 1 : 0,
     createdAt: entry.startedAt || new Date().toISOString(),
   });
   decorate(row);
@@ -305,6 +343,10 @@ async function recordSynced({ userId, blogId, items = [], existing = [] } = {}) 
       relatedLinksJson: null,
       error: null,
       source: 'blogger_sync',
+      // Blogger listed it a moment ago, so it is on the blog.
+      presence: 'present',
+      presenceCheckedAt: new Date().toISOString(),
+      testPayload: isTestPayload({ title: item.title || '' }) ? 1 : 0,
       createdAt: new Date().toISOString(),
     });
     decorate(row);
@@ -321,6 +363,58 @@ async function recordSynced({ userId, blogId, items = [], existing = [] } = {}) 
     await mirror(row);
   }
   return added;
+}
+
+// Set what the last check found. Presence is the one field a later observation is
+// allowed to change: everything else on the row is what the publish saw at the time.
+// A withdrawn row keeps its first withdrawal date, and a post that comes back keeps
+// the row it already has rather than a second one.
+function setPresence(userId, id, presence, { at = null } = {}) {
+  const now = at || new Date().toISOString();
+  const row = db.prepare('SELECT id, withdrawn_at FROM publishes WHERE id = ? AND user_id = ?').get(String(id), userId);
+  if (!row) return null;
+  const next = presence === 'present' ? 'present' : 'withdrawn';
+  const withdrawnAt = next === 'withdrawn' ? (row.withdrawn_at || now) : null;
+  db.prepare('UPDATE publishes SET presence = ?, presence_checked_at = ?, withdrawn_at = ? WHERE id = ?')
+    .run(next, now, withdrawnAt, String(id));
+  const updated = getPublish(userId, id);
+  if (updated && blobStore.enabled()) {
+    withTimeout(blobStore.put(updated), 5000).catch((err) => console.warn('[ledger] durable mirror failed:', err.message));
+  }
+  return updated;
+}
+
+// Reconcile one blog's rows against the posts Blogger just listed.
+//
+// `complete` is false when the listing may be truncated (Blogger pages its posts),
+// and then absence proves nothing: a post on page two is not a deleted post, so the
+// rows are reported unknown instead of withdrawn. Only rows the ledger says went out
+// are reconciled; a failed row never had a post to find.
+function reconcileBlog({ userId, blogId, items = [], complete = true, at = null } = {}) {
+  const seenIds = new Set();
+  const seenUrls = new Set();
+  for (const item of items) {
+    if (!item) continue;
+    if (item.id) seenIds.add(String(item.id));
+    if (item.url) seenUrls.add(String(item.url));
+  }
+  const rows = db.prepare(`SELECT id, blogger_post_id, url, presence FROM publishes
+    WHERE user_id = ? AND blog_id = ? AND status = 'published' AND test_payload = 0`).all(userId, String(blogId));
+  const out = { checked: 0, present: [], withdrawn: [], unknown: [] };
+  for (const row of rows) {
+    out.checked += 1;
+    const found = (row.blogger_post_id && seenIds.has(String(row.blogger_post_id)))
+      || (row.url && seenUrls.has(String(row.url)));
+    if (found) {
+      setPresence(userId, row.id, 'present', { at });
+      if (row.presence !== 'present') out.present.push(row.id);
+      continue;
+    }
+    if (!complete) { out.unknown.push(row.id); continue; }
+    setPresence(userId, row.id, 'withdrawn', { at });
+    if (row.presence !== 'withdrawn') out.withdrawn.push(row.id);
+  }
+  return out;
 }
 
 function matches(row, filters) {
@@ -398,6 +492,8 @@ const CSV_FIELDS = [
   ['sitemapResubmittedAt', 'sitemap_resubmitted_at'], ['sitemapOk', 'sitemap_ok'],
   ['indexingRequested', 'indexing_requested'], ['coverageState', 'coverage_state'],
   ['indexingInspectedAt', 'indexing_inspected_at'], ['source', 'source'], ['durable', 'durable'],
+  ['presence', 'presence'], ['presenceCheckedAt', 'presence_checked_at'],
+  ['withdrawnAt', 'withdrawn_at'], ['testPayload', 'test_payload'],
 ];
 
 function csvCell(value) {
@@ -415,44 +511,57 @@ function toCsv(rows) {
 // Numbers a week-one report needs, computed the same way every time so a report
 // never has to re-derive them.
 function summarise(rows) {
-  const live = rows.filter((r) => r.live);
-  const dry = rows.filter((r) => r.dryRun || r.status === 'live_dry_run');
-  const failed = rows.filter((r) => r.status === 'failed');
-  const indexed = rows.filter((r) => /submitted and indexed/i.test(r.coverageState || ''));
-  const notIndexed = rows.filter((r) => r.coverageState && !/submitted and indexed/i.test(r.coverageState));
+  // A test payload is in the record so the attempt is not lost, and out of every
+  // count in it: it is not a published post and a report that includes one is wrong.
+  const counted = rows.filter((r) => !r.testPayload);
+  const live = counted.filter((r) => r.live);
+  const dry = counted.filter((r) => r.dryRun || r.status === 'live_dry_run');
+  const failed = counted.filter((r) => r.status === 'failed');
+  const indexed = counted.filter((r) => /submitted and indexed/i.test(r.coverageState || ''));
+  const notIndexed = counted.filter((r) => r.coverageState && !/submitted and indexed/i.test(r.coverageState));
   // Per day: how many attempts the app recorded, how many of those were real
   // publishes, and the average SEO score. Failed attempts are counted in `failed`
   // above, not folded into a day.
   const byDay = {};
-  for (const r of rows) {
+  for (const r of counted) {
     if (r.status === 'failed') continue;
     const day = String(r.publishedAt || r.createdAt || '').slice(0, 10);
     if (!day) continue;
-    byDay[day] = byDay[day] || { day, rows: 0, live: 0, dryRuns: 0, scores: [] };
+    byDay[day] = byDay[day] || { day, rows: 0, live: 0, withdrawn: 0, dryRuns: 0, scores: [] };
     byDay[day].rows += 1;
     if (r.live) byDay[day].live += 1;
+    if (r.withdrawn) byDay[day].withdrawn += 1;
     if (r.dryRun || r.status === 'live_dry_run') byDay[day].dryRuns += 1;
     if (typeof r.seoScore === 'number') byDay[day].scores.push(r.seoScore);
   }
   return {
-    rows: rows.length,
+    rows: counted.length,
+    // Test payloads, kept in the record and out of every number above and below.
+    testPayloads: rows.length - counted.length,
     livePublishes: live.length,
+    // Posts that were published and are no longer on the blog. The row stays; the
+    // count does not include them.
+    withdrawn: counted.filter((r) => r.withdrawn).length,
+    // Rows that went out but have not been checked against the blog since, so a
+    // report can say "not verified" rather than counting them as live.
+    presenceUnverified: counted.filter((r) => r.presenceUnverified).length,
+    scheduled: counted.filter((r) => r.status === 'scheduled').length,
     dryRuns: dry.length,
     failed: failed.length,
-    sitemapResubmitted: rows.filter((r) => r.sitemapOk === 1).length,
-    indexingRequested: rows.filter((r) => r.indexingRequested).length,
-    indexStatusKnown: rows.filter((r) => r.coverageState).length,
+    sitemapResubmitted: counted.filter((r) => r.sitemapOk === 1).length,
+    indexingRequested: counted.filter((r) => r.indexingRequested).length,
+    indexStatusKnown: counted.filter((r) => r.coverageState).length,
     submittedAndIndexed: indexed.length,
     notIndexed: notIndexed.length,
     // How the row got here, so a report never presents a copied row as an observed
     // publish: `publish` rows were written by the flow as the post went out.
     bySource: {
-      publish: rows.filter((r) => (r.source || 'publish') === 'publish').length,
-      backfill: rows.filter((r) => r.source === 'backfill').length,
-      bloggerSync: rows.filter((r) => r.source === 'blogger_sync').length,
+      publish: counted.filter((r) => (r.source || 'publish') === 'publish').length,
+      backfill: counted.filter((r) => r.source === 'backfill').length,
+      bloggerSync: counted.filter((r) => r.source === 'blogger_sync').length,
     },
     averageSeoScore: (() => {
-      const scores = rows.map((r) => r.seoScore).filter((s) => typeof s === 'number');
+      const scores = counted.map((r) => r.seoScore).filter((s) => typeof s === 'number');
       if (!scores.length) return null;
       return Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10;
     })(),
@@ -460,6 +569,7 @@ function summarise(rows) {
       day: d.day,
       rows: d.rows,
       live: d.live,
+      withdrawn: d.withdrawn,
       dryRuns: d.dryRuns,
       averageSeoScore: d.scores.length ? Math.round((d.scores.reduce((a, b) => a + b, 0) / d.scores.length) * 10) / 10 : null,
     })).sort((a, b) => a.day.localeCompare(b.day)),
@@ -502,6 +612,12 @@ function toReport(rows = [], { since = null, until = null, generatedAt = null } 
       status: r.status,
       mode: r.mode,
       live: Boolean(r.live),
+      // What the last check found on the blog, and when. `withdrawn` means the post
+      // was published and has since been deleted or reverted; the row stays.
+      presence: r.presence || null,
+      presenceCheckedAt: r.presenceCheckedAt || null,
+      withdrawnAt: r.withdrawnAt || null,
+      testPayload: Boolean(r.testPayload),
       provider: r.provider,
       dryRun: Boolean(r.dryRun),
       source: r.source || 'publish',
@@ -518,6 +634,7 @@ backfill().catch((err) => console.warn('[ledger] backfill failed:', err.message)
 
 module.exports = {
   recordPublish, recordSynced, listPublishes, getPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
+  setPresence, reconcileBlog, isTestPayload,
   REPORT_SCHEMA,
   mirrorEnabled: () => blobStore.enabled(),
   providerName: () => config.effectiveProvider,

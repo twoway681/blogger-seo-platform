@@ -134,6 +134,11 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; color: var(--ink)
 .status.published { background: var(--pass-soft); color: var(--pass); }
 .status.scheduled { background: var(--warn-soft); color: var(--warn); }
 .status.live_dry_run { background: var(--info-soft); color: var(--info); }
+/* A row whose post is no longer on the blog. It stays in the table on purpose: the
+   record of what went out and came back down is the point of keeping it. */
+.status.withdrawn { background: var(--surface2); color: var(--muted); text-decoration: line-through; }
+.status.unverified { background: var(--warn-soft); color: var(--warn); }
+.status.test_payload { background: var(--surface2); color: var(--muted); }
 .empty { color: var(--muted); padding: 1.6rem; text-align: center; border: 1px dashed var(--line-strong); border-radius: var(--radius); font-size: 0.88rem; }
 
 /* Narrow screens: a 7-column table cannot fit, and a sideways scroller with no

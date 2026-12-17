@@ -482,7 +482,15 @@ async function loadLedger() {
     syncBtn.textContent = 'Syncing...';
     try {
       const r = await api('/publish-log/sync', { method: 'POST', body: {} });
-      toast(r.added ? `Copied ${r.added} post${r.added === 1 ? '' : 's'} from Blogger into the ledger` : `Ledger already covers all ${r.scanned} posts on the blog`);
+      // Say what the sync found, not just that it ran: a row that flipped to
+      // withdrawn is the one thing a reader of this panel needs to notice.
+      const bits = [];
+      if (r.added) bits.push(`copied ${r.added} post${r.added === 1 ? '' : 's'} from Blogger`);
+      if (r.present) bits.push(`confirmed ${r.present} on the blog`);
+      if (r.withdrawn) bits.push(`marked ${r.withdrawn} withdrawn`);
+      if (r.unknown) bits.push(`${r.unknown} not verifiable in this run`);
+      if (!r.providerAttests) bits.push('the demo provider cannot confirm what is on a real blog, so nothing was withdrawn');
+      toast(bits.length ? `Ledger sync: ${bits.join(', ')}` : `Ledger already covers all ${r.scanned} posts on the blog`, r.withdrawn ? 'alert' : undefined);
     } catch (e) { toast(`Sync failed: ${e.message}`, 'alert'); }
     loadLedger();
   };
@@ -497,7 +505,17 @@ async function loadLedger() {
     <th scope="col">Sitemap</th><th scope="col">Indexing requested</th><th scope="col">Status</th></tr></thead><tbody></tbody></table>`);
   const tbody = table.querySelector('tbody');
   for (const r of rows) {
-    const status = r.status === 'published' && !r.live ? (r.dryRun ? 'live dry run' : r.status) : r.status;
+    // A row can now be three things a bare status does not say: a test payload, a
+    // post that is no longer on the blog, or one nobody has checked since it went out.
+    const status = r.testPayload ? 'test payload'
+      : r.withdrawn ? 'withdrawn'
+        : r.presenceUnverified ? 'unverified'
+          : r.status === 'published' && !r.live ? (r.dryRun ? 'live dry run' : r.status) : r.status;
+    const statusClass = r.testPayload ? 'test_payload' : r.withdrawn ? 'withdrawn' : r.presenceUnverified ? 'unverified' : r.status;
+    const presenceNote = r.withdrawn
+      ? `No longer on the blog${r.withdrawnAt ? ` as of ${when(r.withdrawnAt)}` : ''} - the row is kept, not deleted`
+      : r.presenceUnverified ? 'Not checked against the blog since it was published'
+        : r.testPayload ? 'A test payload: kept in the record, counted nowhere' : '';
     const sourceNote = r.source === 'blogger_sync' ? 'Copied from Blogger - the app did not observe this publish'
       : r.source === 'backfill' ? 'Backfilled from the draft store - publish time is the last edit' : '';
     const tr = el(`<tr>
@@ -507,7 +525,7 @@ async function loadLedger() {
       <td data-label="Focus keyword">${r.focusKeyword ? esc(r.focusKeyword) : '<span class="hint">not recorded</span>'}</td>
       <td data-label="Sitemap">${sitemapCell(r)}</td>
       <td data-label="Indexing requested"><span title="${esc(r.indexingRequestedNote || '')}">${r.indexingRequested ? 'Yes' : 'No'}</span>${!r.indexingRequested && r.status === 'published' ? ' <button class="btn-ghost btn-sm act-index" type="button">Mark requested</button>' : ''}</td>
-      <td data-label="Status"><span class="status ${esc(r.status)}">${esc(String(status).replace('_', ' '))}</span><div class="hint">${esc(r.provider || '')}${r.error ? ` - ${esc(r.error)}` : ''}</div></td></tr>`);
+      <td data-label="Status"><span class="status ${esc(statusClass)}">${esc(String(status).replace('_', ' '))}</span><div class="hint">${esc(r.provider || '')}${r.error ? ` - ${esc(r.error)}` : ''}</div>${presenceNote ? `<div class="hint">${esc(presenceNote)}</div>` : ''}</td></tr>`);
     const indexBtn = tr.querySelector('.act-index');
     if (indexBtn) {
       indexBtn.onclick = async () => {

@@ -31,7 +31,11 @@ at that moment.
 | `status` | `published`, `scheduled`, `draft`, `live_dry_run` or `failed`. |
 | `dryRun` | `true` when the payload was built but nothing was sent to Blogger. |
 | `provider` | `google` for the real Blogger API, `fake` for the offline demo provider. |
-| `live` | Derived, and the field a report should count: `provider === 'google' && !dryRun && status is published or scheduled`. A demo-mode publish is not a live publish. |
+| `live` | Derived, and the field a report should count: `provider === 'google' && !dryRun && !testPayload && status is published or scheduled && presence === 'present'`. A demo-mode publish is not a live publish, a test payload is never one, and a post that has since left the blog stops counting. |
+| `presence` | What the last check found on the blog: `present`, `withdrawn`, or `null` for a row nothing has checked. Set at publish time (Blogger handed back the post) and refreshed by every sync. |
+| `presenceCheckedAt` | When `presence` was last established. A report that needs a fresh answer reads this before trusting `present`. |
+| `withdrawnAt` | When a check first found the post gone. It does not move on later checks. |
+| `testPayload` | `true` on a payload that exists to prove the pipeline works. Kept in the record, excluded from every count. |
 | `scheduledAt` | The requested future publish time, for `mode = schedule`. |
 | `bloggerPublishedAt` | The publish time the provider reported, when it reports one. |
 | `sitemapUrl`, `sitemapResubmittedAt`, `sitemapOk`, `sitemapError` | The sitemap resubmission that follows a publish. `sitemapOk` is `1` submitted, `0` failed, `null` not attempted (no Search Console property for the blog). |
@@ -130,12 +134,13 @@ report generator reads these names and never has to re-derive a number.
   "generatedAt": "2026-12-19T04:30:00.000Z",
   "period": { "since": "2026-12-12", "until": "2026-12-19T23:59:59Z" },
   "totals": {
-    "rows": 14, "livePublishes": 12, "dryRuns": 0, "failed": 1,
+    "rows": 14, "livePublishes": 11, "withdrawn": 1, "presenceUnverified": 0,
+    "testPayloads": 1, "scheduled": 0, "dryRuns": 0, "failed": 1,
     "sitemapResubmitted": 12, "indexingRequested": 0,
     "indexStatusKnown": 12, "submittedAndIndexed": 3, "notIndexed": 9,
     "averageSeoScore": 86.4,
     "bySource": { "publish": 12, "backfill": 0, "bloggerSync": 2 },
-    "byDay": [{ "day": "2026-12-12", "rows": 2, "live": 2, "dryRuns": 0, "averageSeoScore": 88 }],
+    "byDay": [{ "day": "2026-12-12", "rows": 2, "live": 2, "withdrawn": 0, "dryRuns": 0, "averageSeoScore": 88 }],
     "durableMirror": "on"
   },
   "posts": [
@@ -145,7 +150,10 @@ report generator reads these names and never has to re-derive a number.
       "publishedAt": "2026-12-12T04:41:00.000Z", "publishedAtEstimated": false,
       "sitemap": { "url": "...", "resubmittedAt": "...", "ok": true, "error": null },
       "indexing": { "requested": false, "note": "...", "inspectedAt": "...", "coverageState": "Discovered - currently not indexed", "verdict": null },
-      "status": "published", "mode": "publish", "live": true, "provider": "google",
+      "status": "published", "mode": "publish", "live": true,
+      "presence": "present", "presenceCheckedAt": "2026-12-17T05:00:00.000Z", "withdrawnAt": null,
+      "testPayload": false,
+      "provider": "google",
       "dryRun": false, "source": "publish", "durable": "blob", "error": null
     }
   ]
@@ -155,6 +163,14 @@ report generator reads these names and never has to re-derive a number.
 Rules a report can rely on:
 
 - `posts[].live` is the only field to count as a real publish.
+- `posts[].testPayload: true` rows are in the record and in no count. `totals.rows`
+  and every other total exclude them; `totals.testPayloads` says how many there are.
+- `presence: "withdrawn"` means the post was published and is no longer on the blog.
+  The row stays: what went out and came back down is worth keeping. It is out of
+  `livePublishes` and in `withdrawn`.
+- `presence: null` on a published row means nobody has checked it against the blog
+  since it went out. Count it as `presenceUnverified`, not as live and not as
+  withdrawn: the app has no evidence either way.
 - `null` means the app never observed that fact. Do not render it as `0`, `false` or an
   empty string, and do not fill it from anywhere else.
 - `source` says where the row came from: `publish` (written as the post went out),
@@ -168,13 +184,36 @@ A post published by another instance, or before the ledger existed, leaves no ro
 `POST /api/publish-log/sync` lists the blog's posts through the Blogger API and copies
 the ones the ledger does not know, so the record covers the whole period instead of
 only the publishes this instance happened to serve. Idempotent (a post already known
-by Blogger id or URL is skipped), read-only against Blogger, and it never touches a
-row the publish flow wrote. Copied rows say `source: "blogger_sync"` and carry
-`seoScore: null`, an empty focus keyword, `sitemap.ok: null` and an `indexing.note`
-explaining that the app never observed those facts. The dashboard's ledger panel runs
-it with one button.
+by Blogger id or URL is skipped), read-only against Blogger, and it never rewrites the
+publish-time facts of a row the flow wrote. Copied rows say `source: "blogger_sync"`
+and carry `seoScore: null`, an empty focus keyword, `sitemap.ok: null` and an
+`indexing.note` explaining that the app never observed those facts. The dashboard's
+ledger panel runs it with one button.
 
-The summary reports `rows`, `livePublishes`, `dryRuns`, `failed`, `sitemapResubmitted`,
+The same call reconciles the rows it already holds, which is what makes `live` mean
+"on the blog" rather than "was published":
+
+- **Which blogs.** Blogger's own blog list is asked first. The instance's SQLite
+  `blogs` table is only a fallback, because that database is per instance on the
+  serverless host: it knew one blog and the ledger looked complete while the other
+  blog's posts were invisible. The response's `blogSource` says which answered
+  (`blogger_api` or `instance_sqlite`), and the fallback always carries an error
+  saying a blog this instance never saw is missing from the run.
+- **A post that is gone.** Its row is marked `withdrawn` with a date and stays in the
+  record. Nothing is deleted, and the count drops by one.
+- **A listing that might be partial.** Blogger pages its posts, so a full page or a
+  next-page token means the listing could not contain every post. Then absence proves
+  nothing: the rows are reported `unknown` and nothing is withdrawn. A post on page
+  two is not a deleted post.
+- **A provider that cannot attest.** The offline demo provider returns a fixed set of
+  posts and does not include the posts its own publish call hands back, so in demo
+  mode `providerAttests` is false and no row is withdrawn.
+
+The response reports `added`, `present` (rows confirmed on the blog), `withdrawn`,
+`unknown`, `truncated` and `reconciled` per blog.
+
+The summary reports `rows`, `testPayloads`, `livePublishes`, `withdrawn`,
+`presenceUnverified`, `scheduled`, `dryRuns`, `failed`, `sitemapResubmitted`,
 `indexingRequested`, `indexStatusKnown`, `submittedAndIndexed`, `notIndexed`,
 `averageSeoScore`, and per-day counts.
 
@@ -189,6 +228,12 @@ update, so a report must not present it as an observed publish time.
 ## Limits worth knowing
 
 - One row per attempt. Publishing the same post twice writes two rows; both are real.
+- A test payload (`test: true` on the publish call, or a title starting "Test",
+  "Test payload", "Test post", "Smoke test" or "Test lane") is recorded with
+  `testPayload: true` and counted nowhere. The flag is the reliable way to mark one;
+  the title pattern is there for payloads sent by hand with no flag.
+- `live` is only as fresh as `presenceCheckedAt`. The report run before Saturday's
+  numbers calls the sync first, so the count it prints is the count on the blog.
 - Coverage state is a snapshot from publish time. Later index changes live in the
   daily Search Console snapshot (`scripts/sc-snapshot.js`), not here.
 - A sitemap resubmission is a discovery hint. `sitemapOk = 1` means Google accepted
