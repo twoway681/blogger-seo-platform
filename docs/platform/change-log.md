@@ -327,3 +327,23 @@ sentence. A gate refusal always names its rule, even if the list is empty.
 https://setveguides.blogspot.com/2026/12/path-of-exile-2-player-count-why-it-is.html, verified 200
 with title, beacon, breadcrumb and hero image. Its `h1` check fails, which is the Setve theme's
 includable, not the piece.
+
+## 2026-12-17 - the post title is the page's H1, and the blog name stops being one
+
+**Change.** On setveguides, the theme's `postTitle` includable now emits an `<h1>` on a post page
+and keeps the `<h3>` in lists, and the Header widget's `title` includable no longer renders the
+blog name at all - the visible wordmark is the separate `a.bs-wordmark` anchor beside it, so
+nothing on screen changes. The blog name was already visually hidden by CSS, but it was still an
+`<h1>` in the document, which is why every post page on that blog had two.
+
+**Why it mattered.** `verify.js` requires exactly one H1 carrying the post title. On Setve it
+found the blog name instead, so every page there came back unverified - a permanent `h1=false` that
+taught the desk the check was noise. A check that is always red is worse than no check.
+
+**AI Pulse.** Checked the same way: its `postTitle` already emits an `<h1>` and its live post page
+has exactly one, carrying the title. No change made.
+
+**Verified on the rendered pages, all six checks:** the Path of Exile 2 piece passes status, title,
+h1, beacon, breadcrumb and hero image; so does the AI Pulse FTC piece. The Metroid page now passes
+`h1` and still fails `beacon` - it was published before the beacon was switched on, and is the last
+page on either blog without one.
