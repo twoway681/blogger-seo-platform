@@ -58,3 +58,35 @@ count as the mechanism link the explainer plan requires.
 
 `desk/seo`, committed locally. This box has no GitHub write credentials, so the branch is not
 pushed: the files go to main with the report, as the standards handover of the same day does.
+
+## First live post edited after publication - 17 December, 10:11 IST
+
+This is the first time we have changed a post that was already live, so the record starts
+here.
+
+**Post:** https://blogsmithai.blogspot.com/2026/12/ftc-makes-google-pay-1-billion-over.html
+
+**Title, before:** "FTC Makes Google Pay $1 Billion Over Gemini Defaults" (52 characters,
+496.8 px - it fits the 580px result line).
+**Title, after:** "Gemini on by default: FTC Makes Google Pay $1 Billion" (53 characters,
+498 px).
+
+**Why:** the old title fit the line but did not show the focus keyword. "Gemini on by
+default" was in the lede, in an H2 and in the description, and absent from the only text
+most readers see in a result. `scripts/desk/seo-measure.mjs` reported it as QUERY HIDDEN
+and proposed the replacement, which main approved.
+
+**What changed, exactly:** the post title, and the one place the old title was repeated
+inside the body - the BreadcrumbList `name` for the post, which is generated from the title
+at publish. Nothing else in the body was touched: the update was sent with the title and the
+existing content, so the beacon, the image, the figure and the sources block are as they
+were published.
+
+**What did not change:** the URL. A title edit does not move a live post's slug, and the
+permalink is still `/2026/12/ftc-makes-google-pay-1-billion-over.html`.
+
+**What is now inconsistent, and for how long:** the ledger row
+`pub_mxr28gjrfe7bd3a06b` still records the old title, because the ledger records the publish
+and there is no update-in-place route yet (platform queue item 2). Until that lands, the row
+and the live page disagree on the headline of this one post. That is the case item 2 is
+meant to handle: one row per page, a revision per update, with the fact that changed named.
