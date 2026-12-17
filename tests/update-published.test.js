@@ -170,3 +170,16 @@ test('a dry run reports the revision without touching the page', async () => {
   const stored = await (await call('GET', `/api/posts/${id}`)).json();
   assert.equal((stored.revisions || []).length, 0, 'and the record is untouched');
 });
+
+test('a dry run reports the gate failures instead of being refused', async () => {
+  const { id } = await published('Dry gate guide');
+  const res = await call('POST', `/api/posts/${id}/update-published`, {
+    body: { html: '<p>No image, no sections.</p>', note: 'Dry run against a bad body.', mode: 'dry_run' },
+  });
+  const out = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(out));
+  assert.equal(out.dryRun, true);
+  const rules = (out.gateWarnings || []).map((f) => f.rule);
+  assert.ok(rules.includes('image-missing'), `the missing image is reported (got ${JSON.stringify(rules)})`);
+  assert.ok(rules.includes('structure-h2'), 'and the missing sections');
+});

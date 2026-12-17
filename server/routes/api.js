@@ -1118,7 +1118,8 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     measurementOn: config.measure.enabled,
   });
   const failures = bodyChanged ? gate.failures : gate.failures.filter((f) => f.rule.startsWith('structure') || f.rule === 'headline-claim');
-  if (failures.length && provider.isGoogle() && config.livePublishingEnabled) {
+  // A dry run reports the failures; it never sends anything, so it must not be refused.
+  if (failures.length && !dryRun && provider.isGoogle() && config.livePublishingEnabled) {
     return publishError(res, Object.assign(
       new Error(`This update is held by the publish gate: ${failures.map((f) => f.message).join(' ')}`),
       { code: 'publish_gate_blocked', status: 409, check: { ok: false, failures } },
