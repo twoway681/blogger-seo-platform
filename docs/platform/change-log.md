@@ -37,3 +37,55 @@ publish: `/api/publish-log` returns 12 rows, all AI Pulse, and `POST /publish-lo
 scans 14 posts (exactly AI Pulse's count) and adds none. The sync walks the `blogs` table in
 the instance's own SQLite, so a blog that instance has never served is invisible to it, and
 a publish row written on another instance is not readable. Next row covers the fix.
+
+## 2026-12-17 - a repeated "Publish now" wrote two live posts
+
+**Changed.** `POST /api/posts/:id/publish` is idempotent for 120 seconds: a second call
+for a draft published a moment ago returns the first publish's result and URL with
+`idempotent: true` instead of publishing again, and two concurrent calls for the same
+draft share one in-flight publish. The button disables itself, reads "Publishing...", and
+shows the live URL when it lands. Tests in `tests/publish-idempotency.test.js`.
+
+**Problem.** The app's "Publish now" gave no visible confirmation. The games editor
+clicked it twice, 24 seconds apart, and got two live posts of the same article, with one
+ledger row each.
+
+**Evidence it was real.** The two posts and their two rows are in the record; the second
+was discarded by the editor and its URL now 404s, which is also what left a ledger row
+claiming a post that is not on the blog (next row).
+
+**Verified.** Suite 323/323 at the time, deployed, `/healthz` 200, and the served bundle
+carries "Publishing...".
+
+## 2026-12-17 - the ledger counted a post that had been deleted
+
+**Changed.** The publish ledger reconciles against the blog instead of trusting its own
+rows. A row's `presence` is what the last check found (`present`, `withdrawn`, or nothing
+checked yet) with the date it was checked; `live` now requires `present`, so a deleted
+post stops counting while its row stays, marked withdrawn. A `testPayload` row is kept and
+counted nowhere. `POST /api/publish-log/sync` asks Blogger for the blog list instead of
+reading this instance's SQLite table, and refuses to withdraw anything from a listing that
+may be partial (a full page or a next-page token). A presence check is written to the
+durable copy before the sync reports it, and the sync reconciles the merged rows rather
+than this instance's table. Seven tests in `tests/ledger.test.js`; suite 330/330.
+
+**Problem.** A row meant "this was published", not "this is on the blog". The duplicate
+the games editor discarded was still in the ledger as a live publish, so the week-one
+report would have claimed a post that returns 404. The same sync also could not see a
+second blog at all, because it enumerated blogs from the instance's own database on a host
+where that database is per instance. And the test payload sent on 16 December sat in the
+log as if it were a post.
+
+**Evidence it was real.** `pub_mxr0gjhicf12daedf1` carried the URL
+`squadron-42-release-date-30-june-2027_01394899850.html`, which no longer exists on the
+blog. `/api/publish-log/sync` reported `scanned: 14, added: 0` - AI Pulse's count - with a
+second blog connected.
+
+**Verified.** Suite 330/330. Deployed, `/healthz` 200, the front page 200, and the served
+bundle carries "withdrawn". Then the live reconciliation against both blogs through the
+Blogger API and the real durable ledger: setveguides listed 4 posts, 5 rows checked, 4
+present and 1 withdrawn; AI Pulse listed 12, all 12 present. Under the old rule 17 rows
+counted as live (9 publish rows plus 8 copied ones); after the run, 16 are live, 1 is
+withdrawn, none are unverified, and the test payload is out of the counts. The one that
+moved is `pub_mxr0gjhicf12daedf1`, and it is still in the log with the date it was found
+gone. The test-payload row is excluded by its flag, not by deletion.
