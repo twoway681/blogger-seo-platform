@@ -1,0 +1,13 @@
+[
+  {
+    "publishLogId": "pub_mxr28gjrfe7bd3a06b",
+    "blog": "blogsmithai.blogspot.com",
+    "url": "https://blogsmithai.blogspot.com/2026/12/ftc-makes-google-pay-1-billion-over.html",
+    "title": "Gemini on by Default: FTC's $1 Billion Google Settlement",
+    "capturedAt": "2026-12-17T11:45:47+05:30",
+    "viewport": "360x800 (mobile emulation)",
+    "file": "reports/renders/ftc-2026-12-17-360.png",
+    "sha256": "95cef774504df9360bcba26e7b652416642f98f19834ef855300eca32cb37a1b",
+    "note": "Top viewport of the live page as a reader gets it: masthead, title, date, lede, hero image with credit. Captured by the publishing agent through the browser; the app records the path in publishes.render_screenshot."
+  }
+]

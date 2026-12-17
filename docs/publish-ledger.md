@@ -238,3 +238,15 @@ update, so a report must not present it as an observed publish time.
   daily Search Console snapshot (`scripts/sc-snapshot.js`), not here.
 - A sitemap resubmission is a discovery hint. `sitemapOk = 1` means Google accepted
   the submission, not that the URL is indexed.
+
+## Rendered-page captures
+
+`publishes.verified`, `verified_at` and `verify_json` come from `server/publish/verify.js`, which
+fetches the live URL after a publish and records the six checks (status, title, one H1, beacon,
+BreadcrumbList, hero image). A fetch that fails leaves `verified = 0`: unverified, not done.
+
+`publishes.render_screenshot` points at a 360px capture of the live page. The app cannot take one
+itself (serverless host, no browser), so the publishing agent captures it through the browser and
+records the path. Existing captures live under `reports/renders/` with an entry in
+`reports/renders/index.json` (publish id, URL, viewport, sha256), the first being the FTC post
+`pub_mxr28gjrfe7bd3a06b`.

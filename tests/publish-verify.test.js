@@ -53,3 +53,9 @@ test('a page that cannot be fetched is unverified, not done', async () => {
   assert.equal(out.ok, false);
   assert.ok(out.error || out.checks[0].ok === false);
 });
+
+test('a title Blogger escaped still matches the title we sent', () => {
+  const { decodeEntities } = require('../server/publish/verify');
+  assert.equal(decodeEntities('FTC&#39;s $1 Billion'), "FTC's $1 Billion");
+  assert.equal(decodeEntities('R&amp;D &#x2014; Q&amp;A'), 'R&D — Q&A');
+});

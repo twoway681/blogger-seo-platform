@@ -13,8 +13,22 @@
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
+// Blogger escapes an apostrophe in <title> as &#39;, so a title compared as raw text never
+// matches the title we sent. Decode the entities before comparing anything.
+function decodeEntities(text) {
+  return String(text || '')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&');
+}
+
 function textOf(html) {
-  return String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return decodeEntities(String(html || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 }
 
 function one(html, re) {
@@ -52,4 +66,4 @@ async function verifyRendered(url, { title = '', timeoutMs = 12000 } = {}) {
   return { ok, url, fetchedAt: startedAt, bytes: html.length, checks, title: pageTitle };
 }
 
-module.exports = { verifyRendered };
+module.exports = { verifyRendered, decodeEntities };
