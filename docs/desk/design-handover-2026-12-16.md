@@ -139,3 +139,40 @@ Blob, public, content-hashed key, long cache) and `POST /api/images` uses it for
 uploads. What is missing is a step that fetches a remote URL and puts it there: the
 publish path only ever optimises the hotlink (`server/images/remote.js`). Until that
 exists, a press CDN that reorganises its media library breaks a hero on our pages.
+
+## Applied 17 December 2026 - all seven blocks are live
+
+Backup of the theme before any edit: `reports/theme/ai-pulse-theme-backup-20261217.xml`
+(182,589 bytes, read from the Blogger HTML editor in eight chunks, verified against the
+editor's own length, and confirmed to contain none of the new block ids).
+
+Applied in three saves, each verified on the live blog before the next:
+
+1. `bs-title-inset`, `bs-caption`, `bs-contrast` (post pages)
+2. `bs-home-inset`, `bs-header-h` (home)
+3. `bs-footer-credit`, plus one block that was not in the first draft, `bs-perf-site`
+
+`bs-perf-site` extends the existing no-webfont rule from post pages to every view. The
+home page was still fetching Roboto 400 (and declaring the unused 300 italic); on Android
+the system UI font is Roboto, so this is byte-negative and visually identical on the phone
+that matters. Measured on the live home page at 360px: font requests 1 -> 0.
+
+### Before and after, measured at 360px on the live pages
+
+| Defect | Before | After |
+|---|---|---|
+| Post title | flush at `x=0`, 22.4px | `padding-left 17.6px`, 25.92px (above the 25.29px h2) |
+| Caption | 17.44px / 30px, body-sized | 13.52px / 19.6px |
+| Date line | `#6b7280` = 4.05:1 on `#eee` | `#565c66` = about 6.3:1 |
+| Home list | 8px inset, titles 296px vs 344px excerpts | 17.6px padding inside the shell, titles full width |
+| Header height | 94px home / 53px post | 56px on both |
+| Item divider | `1px #808080` | `1px #d5d8dc` |
+| Footer credit | "Theme images by Michael Elkan" shown | hidden; "Powered by Blogger" kept |
+| Font requests, home page | 1 (Roboto 400) | 0 |
+
+No horizontal overflow at 360 on the post, the home page or the About page
+(`scrollWidth` 360 on all three). Screenshots: `reports/design/`.
+
+Not done, still open: the theme's own `bs-medium` title rule is still overridden by an
+earlier `!important` rule, which is why the title needed its own block rather than one
+line in `bs-medium`; consolidating the blocks is a cleanup for a quiet day, not a fix.
