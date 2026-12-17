@@ -197,10 +197,21 @@ function checkDraft(draftPath) {
   }
   const caps = captions(html);
   const nearImage = shortParas(html);
-  const credited = nearImage.find((c) => (CREDIT_RE.test(c) && LICENCE_RE.test(c) && /<a\b|https?:\/\//i.test(html))
+  // A caption passes when it names the rights holder and says where the image came from.
+  // Licence wording is required only for a Wikimedia/Commons file, which is where the
+  // desk's licence convention comes from. Publisher art is credited and linked, not
+  // licensed: the owner's decision of 16 December 2026 (docs/desk/standards.md 2.1)
+  // overruled the permission-and-licence gate, and this rule follows it.
+  const commonsFile = content.some((i) => /wikimedia\.org|wikipedia\.org/i.test(i.src));
+  const hasLink = /<a\b|https?:\/\//i.test(html);
+  const namesSource = (c) => CREDIT_RE.test(c) && /\b(from|via|on)\b/i.test(c);
+  const credited = nearImage.find((c) => (CREDIT_RE.test(c) && LICENCE_RE.test(c) && hasLink)
+    || (!commonsFile && namesSource(c) && hasLink)
     || (OURS_RE.test(c) && /\b20\d\d\b/.test(c)));
   if (content.length && !credited) {
-    add('img-3', BLOCK, 'the image caption carries no credit with a licence and a link',
+    add('img-3', BLOCK, commonsFile
+      ? 'the Wikimedia image caption carries no credit with a licence and a link'
+      : 'the image caption carries no credit naming the source and a link',
       caps.length ? `caption reads: "${caps[0].slice(0, 140)}"` : 'no caption paragraph found next to the image');
   }
   // The two hard limits: our own capture is ours, and no crop takes a publisher's mark out.
@@ -352,8 +363,10 @@ function main() {
   let files = paths;
   if (!files.length) {
     const dir = path.join(ROOT, 'docs', 'desk', 'drafts');
+    // README.md is the folder's own instructions, not a draft. Counting it made the
+    // morning run exit 1 on a clean tree, which teaches the desk to ignore the exit code.
     files = fs.existsSync(dir)
-      ? fs.readdirSync(dir).filter((f) => /\.(md|html?)$/i.test(f)).map((f) => path.join(dir, f)).sort()
+      ? fs.readdirSync(dir).filter((f) => /\.(md|html?)$/i.test(f) && !/^readme\.md$/i.test(f)).map((f) => path.join(dir, f)).sort()
       : [];
   }
   if (!files.length) {

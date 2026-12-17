@@ -120,7 +120,7 @@ HD 5570 from Oblivion Remastered.
 | `gate-1/2/3` | claim gate blocking / flags / no pasted source text (no text blocks the piece) |
 | `img-1` | no image at all |
 | `img-2` | alt text missing or meaningless ("Image", "graphic", "hero", under 12 characters) |
-| `img-3` | no caption carrying a credit with a licence and a link |
+| `img-3` | no caption naming the rights holder and the page it came from, with a link. A Wikimedia/Commons file also needs its licence in the caption (amended 17 Dec 2026, see 7.4) |
 | `img-4` | the caption carries a claim (flag: a claim belongs in the body, where it can be cited) |
 | `img-5` | the picture does not show what `image_subject` says |
 | `img-6` | no `image_subject` line in the draft note (flag: nobody wrote down what the picture shows) |
@@ -267,3 +267,12 @@ in this order, because they are live now:
 - **Guides and news are held to different floors** (900 against 800 words). The Metroid
   page carries the Guide label and 847 words by the checker's count of the published body,
   which passes as news and fails as a guide.
+
+**7.4 `img-3` and publisher art (17 December 2026, guides reporter).** The runner demanded a
+licence word in every caption, which publisher art cannot honestly carry and which the
+owner's decision in 2.1 removed: publisher art is credited and linked, and no piece waits on
+asset terms. The rule now passes a caption that names the rights holder and the page, and
+keeps the licence requirement for Wikimedia/Commons files, where the licence is the credit.
+`tests/standards-check-image.test.js` pins both halves. The standards editor should confirm
+or revert this; it is recorded here rather than changed quietly.
+

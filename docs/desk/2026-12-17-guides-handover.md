@@ -1,0 +1,113 @@
+# Guides handover - 17 December 2026
+
+Guides reporter, branch `desk/guides-reporter`. Nothing published. One draft ready for the
+editor, one target chosen for the next guide, and one rule change that needs the standards
+editor to confirm or revert.
+
+## 1. What is in this branch
+
+| File | What it is |
+|---|---|
+| `docs/desk/drafts/shader-compilation-stutter.md` | Guide 2 from `docs/gaming-guide-plan.md`, drafted and gated. 1,622 words, one image, claim gate clear with pasted source text, no flags. |
+| `docs/desk/drafts/shader-compilation-stutter.sources.json` | Six sources with the passages pasted, every figure quoted from the passage it sits in. |
+| `docs/gaming-guide-plan.md` | New section: Guide 3, chosen today, with the competition as it looked. |
+| `scripts/desk/standards-check.cjs` | `img-3` amended: a publisher credit with a source and a link now passes, and the licence word is required only for Wikimedia/Commons files. |
+| `tests/standards-check-image.test.js` | Pins both halves of that rule plus the uncaptioned case. |
+| `docs/desk/standards.md` | The `img-3` row updated, and the change recorded in section 7.4 rather than made quietly. |
+| `scripts/desk/standards-check.cjs` (second fix) | The no-argument run treated `docs/desk/drafts/README.md` as a draft and exited 1 on a clean tree. The folder's README is now skipped, so the morning run's exit code means something again. |
+
+## 2. The guide, and what it does that the live pages do not
+
+Target query: `what is shader compilation stutter`. The SERP on 17 December is developer
+documentation (Epic's tech blog, Godot, Microsoft Learn, Unity, Khronos), two explainers
+from 2023 (TechSpot, Game World Observer), Wikipedia, and one recent competitor: How-To
+Geek, 20 November 2026. Every one of them explains the mechanism. None of them answers a
+player's next three questions in one place:
+
+1. **Why my PC and not my console.** Epic's engineers state it directly: consoles have one
+   GPU to target, shaders are compiled and shipped with the game, and there are no pipeline
+   hitches on those platforms. That is the whole answer to the most common form of the
+   question and none of the top ten carries it.
+2. **What the compiling shaders screen is for, and what skipping it costs.** Epic describes
+   precaching during the level load, and notes that a warm driver cache can still produce
+   micro-stutters the first time a material is drawn.
+3. **What a player can do, with the vendor page for each step.** Valve's 2017 client note
+   on Shader Pre-Caching, NVIDIA's support article (driver default 16GB, and the cache is
+   cleared on a driver update), and Microsoft's Advanced Shader Delivery requirements.
+   The instruction section opens by saying none of it was tested on our hardware, so
+   `claim-2` is satisfied in the piece rather than in a note.
+
+Numbers used, all quoted: Fortnite compiles about 30,000 PSOs for a match and uses about
+10,000 (Epic); Fortnite loads around 20-30 seconds slower with an empty driver cache (Epic);
+NVIDIA's cache default is 16GB (NVIDIA); CoD: Modern Warfare 4 compiles at first launch in
+"just a few seconds" against "several minutes" without ASD (Microsoft, their own words about
+a typical PC, attributed in the sentence). No derived figure anywhere.
+
+Image: the Call of Duty launcher from Microsoft's Advanced Shader Delivery post, full size
+(1271x715, so it clears the 1200px width Discover wants), showing the `Precompiled shaders
+installed` panel. It is the thing the piece describes, from the post the facts come from,
+and the caption names Microsoft, the game, Activision as its publisher, and links the post.
+Checked by opening the file, not by reading the caption.
+
+## 3. A decision for the editor, before this publishes
+
+The live stutter guide already carries an H2 called "Shader compilation stutter, and what
+changed in 2026", about 200 words, plus a shader step inside its "What to try" list. Guide 2
+is the deep page on that subject, so leaving both as they are gives the blog two pages
+competing for one query, which is the thing `docs/topic-hubs.md` exists to avoid.
+
+What I would do, in the Blogger editor, when the new guide goes up:
+
+- Cut the live guide's shader H2 to one sentence and a link to the new page, the same way
+  the Oblivion post points at the stutter guide.
+- Move the two shader subjects off the stutter guide's row in `data/lane-guides.json` so a
+  news post about shader compilation links the page that is about shader compilation:
+
+```json
+{ "key": "shader-compilation-stutter", "lane": "gaming",
+  "title": "What is shader compilation stutter, and why it hits PC",
+  "url": "<the live URL, added at publish>",
+  "publishedAt": "<publish time>",
+  "subjects": ["shader compilation", "shader", "compiling shaders", "shader cache"] }
+```
+
+and drop `"shader compilation"` and `"shader"` from the `stutter-60fps` row in the same
+change. I did not edit the registry: the rule in `docs/gaming-lane.md` is that a row appears
+the moment a guide publishes, with its live URL, and I do not have one.
+
+## 4. The `img-3` change, and why it is in this branch
+
+The runner demanded a licence word in every image caption. Publisher art cannot honestly
+carry one, and the owner's decision of 16 December (`standards.md` 2.1) removed the
+permission-and-licence gate for exactly that reason: credit the rights holder, link the page,
+two hard limits, and no piece waits on asset terms. Left as it was, the rule pushes a writer
+towards a Wikimedia photo of a graphics card to satisfy the script, which is the failure the
+image rule was written to stop.
+
+The change is narrow: a caption now passes when it names the rights holder and where the
+image came from, with a link; a Wikimedia/Commons file still needs its licence in the
+caption; nothing else about the image rule moved (`img-1`, `img-5`, `img-7` untouched). The
+standards editor should confirm it or revert it. It is recorded in `standards.md` 7.4 and
+pinned in `tests/standards-check-image.test.js`, so a revert is a one-line change in one
+place, not an argument with a draft.
+
+## 5. Guide 3: chosen, not written
+
+`which graphics settings cost the most fps`. The competition is in the plan file. The short
+version: the top ten is affiliate pages and tool landing pages, two of them substantial and
+2026-dated, and neither attaches a rig to its percentages. The honest version of this page is
+a table of quoted measurements (game, GPU, resolution, setting, delta, source) built from
+NVIDIA's own graphics guides, TechSpot's optimisation guides and GamersNexus, with the
+engine-dependence stated. That is a two-session page, not a morning one, and the claim gate
+will block it the moment a percentage arrives without the test that produced it.
+
+## 6. What I could not check
+
+- **The rendered page.** Nothing is published, so standards 4.1 (read it live), 4.7
+  (`og:image`) and the byline/header checks are still the known blog-template gaps from
+  16 December. The draft passes the script; the page is still unverified by definition.
+- **Google autocomplete.** The endpoint returned nothing from this desk, so the target-3
+  pick rests on the SERP composition and the question being in the beat, not on a demand
+  number. If someone can read autocomplete, that is the cheapest way to confirm it.
+- **Whether Steam's current client still calls the setting Shader Pre-Caching.** Valve's own
+  note is from 2017, so the draft quotes that note and does not claim a menu path.

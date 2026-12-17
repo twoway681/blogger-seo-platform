@@ -82,3 +82,64 @@ Guide 1 first: it is the one a beginner searches after a patch makes their game 
 worse, and it is the one the news half will need most often. Guide 2 second, because it
 is the explanation every "studio fixes stutter" story leans on. Neither ships until its
 sources are fetched and the gate passes.
+
+## Guide 3: which graphics settings cost the most frames
+
+Chosen 17 December 2026 by the guides reporter, after Guides 1 and 2. The competition was
+read before the outline was written, which is the order this plan asks for.
+
+Target query: "which graphics settings cost the most fps". Secondary: "which settings should
+I turn down", "what settings cost the most performance".
+
+### The competition, as observed on 17 December 2026
+
+The top ten is not the wall the head terms are. In order: gameplayhd.com, fpsmithapp.com,
+gamerkit.app, theframecoach.com, itechguides.com, gamerspecs.com, frame-scope.com, yuvalgg,
+msi.com, and a YouTube video. Eight of the ten are affiliate or tool pages on domains built
+for the query, and two of them are app landing pages rather than articles.
+
+Two of them are worth reading before writing, because they set the bar:
+
+- **FPSmith**, "Which graphics settings cost the most FPS? We calculated it for 43 games",
+  20 October 2026. A real study shape: 43 story games, 1080p, an RTX 4060 with a Ryzen 5
+  7600, the gap between maximum settings and the best-looking settings that hold 60 fps, and
+  a table of which single setting gave the biggest gain (global illumination 18 games,
+  volumetrics 12, textures 6, reflections 2, shadows 2). The numbers come from its own
+  calculator and no per-game test is cited, so a reader cannot check one.
+- **GameplayHD**, "Which Graphics Settings Hurt Performance the Most? (2026)", 5 October
+  2026, 13 minutes of reading, a ranked table with ray tracing, shadows and anti-aliasing at
+  the top. It says plainly that its percentages are "typical averages across modern PC games,
+  not lab measurements from your exact setup", which is honest and also means no figure on
+  the page has a test behind it.
+
+What neither does, and what this page has to do to be worth writing: attach the conditions to
+every figure. A percentage with no GPU, resolution and preset beside it is the same fault the
+claim gate blocks in our own copy, and it is the reason the answer to this question is
+usually wrong for the reader's machine.
+
+### Outline
+
+1. The one-line answer: it depends on the engine, and the order is stable enough to be
+   useful. Name the three that lead in most tests, with the test named.
+2. A table of quoted measurements: game, GPU, resolution, preset, setting, measured delta,
+   source. Six to ten rows, each from a named test, nothing averaged by us.
+3. Why the order moves: rasterisation against ray tracing, VRAM pressure at 8GB, and the
+   CPU-bound settings (draw distance, crowd density, simulation) that cost frames without
+   costing pixels.
+4. The settings that cost almost nothing and are worth leaving up.
+5. How to find your own answer in fifteen minutes with an overlay and one setting at a time,
+   with the provenance line (`claim-2`) naming the vendor documentation for the overlay.
+
+### Sources this needs before a word is written
+
+- NVIDIA's own graphics and performance guides, which state per-setting cost for a named
+  game and card.
+- TechSpot's optimisation guides (the Cyberpunk 2077 one is the model).
+- GamersNexus game benchmarks, for the settings that hit the CPU.
+- One AMD-side source, so the page is not written entirely from NVIDIA's numbers.
+
+### Why it is not a morning page
+
+Every percentage has to arrive with the test that produced it, so the research is six to ten
+per-game sources read for one number each, not one article read for a ranking. The claim gate
+blocks the alternative, and a page that fails it would be the fourth blocked piece this week.
