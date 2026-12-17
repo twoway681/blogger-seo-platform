@@ -90,3 +90,33 @@ permalink is still `/2026/12/ftc-makes-google-pay-1-billion-over.html`.
 and there is no update-in-place route yet (platform queue item 2). Until that lands, the row
 and the live page disagree on the headline of this one post. That is the case item 2 is
 meant to handle: one row per page, a revision per update, with the fact that changed named.
+
+## Three more live titles changed - 17 December, 10:14 IST
+
+The editor's packet (`docs/desk/edits-2026-12-17.md`, item 1) named three titles that hide
+what the post is about. Applied as provider updates with the body otherwise unchanged; in
+each case the only other edit was the BreadcrumbList `name`, which the publish path generated
+from the old title. Measured with `scripts/desk/seo-measure.mjs`'s own `textPx`, against the
+580px line.
+
+| Post | Old title | New title | Measured |
+| --- | --- | --- | --- |
+| `/2026/12/a-701-vulnerability-patcher-at-one.html` | A 70.1% Vulnerability Patcher at One Twenty-Fifth the Price: What Fireworks' Forge-cyber-1 Actually Shows | Forge-cyber-1: Fireworks' 70.1% Patcher at a 25th the Price | 956.4px / 105 chars -> 531.8px / 59 chars |
+| `/2026/12/two-ai-moves-that-matter-this-week.html` | Two AI moves that matter this week: a state shutdown order and agents that run inside AWS | Two AI Moves This Week: a Shutdown Order, Agents in AWS | 818.2px / 89 chars -> 545.8px / 55 chars |
+| `/2026/12/the-cheapest-model-is-one-you-do-not.html` | The Cheapest Model Is the One You Do Not Call: What LangChain's 42% Cut Shows | LangChain's 42% Cut: the Cheapest Model Is the One You Skip | 754.2px / 77 chars -> 566.3px / 59 chars |
+
+All three URLs are unchanged, verified through the Blogger API after the write: the title
+field holds the new text and the permalink still ends in the original slug.
+
+**The ledger rows still hold the old headlines.** All three are `blogger_sync` rows, written
+by the sync rather than by a publish, and the ledger has no field for a post-publication edit
+yet:
+
+- `pub_sync_5027043118126177881_3816566016877311381` (Forge-cyber-1)
+- `pub_sync_5027043118126177881_7881293393181754271` (Two AI Moves)
+- `pub_sync_5027043118126177881_1606161615380275841` (LangChain)
+
+So four rows now disagree with their live page on the headline: those three, plus
+`pub_mxr28gjrfe7bd3a06b` for the FTC post. When update-in-place (platform queue item 2)
+lands, these should reconcile as a revision with the fact that changed, not as a silent
+divergence and not by editing the original row's record of what was published.

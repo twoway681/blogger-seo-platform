@@ -14,7 +14,7 @@ subject: Decepticon, an open-source autonomous red-team agent climbing GitHub
 image_subject: the Decepticon web workspace showing an agent's plan, terminal and findings on a sample engagement
 ---
 
-**Decepticon is an Apache-2.0 autonomous red-team agent from a GitHub organisation called BitterSecurity, and it carried the largest 24-hour star count on GitHub's daily trending list when we read it at 08:00 IST on 17 December: 2,614 stars in the day, against 2,118 for HeyGen's HyperFrames and 1,313 for mattpocock/skills ([GitHub trending, read 17 December](https://github.com/trending?since=daily)). The same page put the repository at 17,937 stars and 3,089 forks. Its benchmark result is the project's own.**
+**Decepticon is an AI red-team agent that runs autonomously: Apache-2.0 code from a GitHub organisation called BitterSecurity, and the largest 24-hour star count on GitHub's daily trending list when we read it at 08:00 IST on 17 December: 2,614 stars in the day, against 2,118 for HeyGen's HyperFrames and 1,313 for mattpocock/skills ([GitHub trending, read 17 December](https://github.com/trending?since=daily)). The same page put the repository at 17,937 stars and 3,089 forks. Its benchmark result is the project's own.**
 
 ![The Decepticon web workspace on a sample engagement: an agent transcript in the centre with a Plan, Red and Blue tab row above it, a terminal window at top right, and panels for the OPPLAN, specialists and findings down the right side.](https://raw.githubusercontent.com/BitterSecurity/Decepticon/main/assets/web-preview/01-workspace.png)
 
