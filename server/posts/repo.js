@@ -48,7 +48,7 @@ function normalize(record) {
   rec.userId = String(rec.userId);
   rec.blogId = rec.blogId == null ? '' : String(rec.blogId);
   rec.bloggerPostId = rec.bloggerPostId == null ? null : String(rec.bloggerPostId);
-  rec.title = rec.title == null ? '' : String(rec.title);
+  rec.title = rec.title == null ? '' : String(rec.title).trim();
   rec.html = rec.html == null ? '' : String(rec.html);
   rec.metaDescription = rec.metaDescription == null ? '' : String(rec.metaDescription);
   rec.focusKeyword = rec.focusKeyword == null ? '' : String(rec.focusKeyword);

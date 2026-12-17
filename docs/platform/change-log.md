@@ -347,3 +347,22 @@ has exactly one, carrying the title. No change made.
 h1, beacon, breadcrumb and hero image; so does the AI Pulse FTC piece. The Metroid page now passes
 `h1` and still fails `beacon` - it was published before the beacon was switched on, and is the last
 page on either blog without one.
+
+## 2026-12-17 - the ledger stops quoting a prediction as a result
+
+**Change.** The publish path now measures the page it just served: `verify.js` scores the HTML
+Blogger returns (title, meta description, canonical, one H1, sections, image alt, word count,
+structured data, internal links) and the ledger stores it as `live_seo_score`, with the check
+detail in `live_seo_json`. The analyzer's score stays where it was, in `seo_score`, and the report
+labels the two: `seoScoreLive` and `seoScorePredicted`, with `seoMeasuredAt`.
+
+**Why.** I gave two different answers in one day, which is how this got found. The ledger was
+storing the analyzer's number - computed before the post existed - and calling it the post's SEO
+score. That is a prediction, not a result, and a week-one report that quotes it is quoting a guess.
+
+**Also.** Titles are trimmed on the way in, at the route and in the draft record, so a stray
+leading or trailing space cannot reach a live page or a feed. (The Nvidia title turned out to be
+clean: the space was in my own message to main, not in the post.)
+
+**Verified.** Suite 374/374, including a case that scores a complete served page at 100 and a thin
+one below 40.

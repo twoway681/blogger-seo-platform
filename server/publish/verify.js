@@ -36,7 +36,7 @@ function one(html, re) {
   return m ? m[1] : null;
 }
 
-async function verifyRendered(url, { title = '', timeoutMs = 12000 } = {}) {
+async function verifyRendered(url, { title = '', focusKeyword = '', timeoutMs = 12000 } = {}) {
   const startedAt = new Date().toISOString();
   if (!url) return { ok: false, url: null, fetchedAt: startedAt, checks: [{ name: 'url', ok: false, detail: 'no URL to check' }] };
   let res; let html = '';
@@ -63,7 +63,50 @@ async function verifyRendered(url, { title = '', timeoutMs = 12000 } = {}) {
   const hero = one(html, /<img\b[^>]*\bsrc=["'](https?:[^"']+)["']/i);
   checks.push({ name: 'hero-image', ok: Boolean(hero), detail: hero || 'no image in the page' });
   const ok = checks.every((c) => c.ok);
-  return { ok, url, fetchedAt: startedAt, bytes: html.length, checks, title: pageTitle };
+  // The page score is measured here, on this HTML, so it describes what a reader got.
+  const pageScore = scorePage(html, { title, focusKeyword });
+  return { ok, url, fetchedAt: startedAt, bytes: html.length, checks, title: pageTitle, pageScore };
 }
 
-module.exports = { verifyRendered, decodeEntities };
+// A score for the page that is actually served, not for the payload we hoped to send. The
+// analyzer runs before the post exists; this runs on the HTML Blogger hands a reader. The two
+// are kept apart on purpose: one is a prediction, the other is the result, and a report that
+// quotes a prediction as if it were a result is quoting the wrong number.
+function scorePage(html, { title = '', focusKeyword = '' } = {}) {
+  const page = String(html || '');
+  const text = textOf(page);
+  const words = text ? text.split(/\s+/).length : 0;
+  const keyword = String(focusKeyword || '').trim().toLowerCase();
+  const head = page.slice(0, page.search(/<body/i) > 0 ? page.search(/<body/i) : Math.min(page.length, 60000));
+  const titleTag = textOf(one(page, /<title[^>]*>([\s\S]*?)<\/title>/i) || '');
+  const metaDesc = one(page, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)
+    || one(page, /<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i) || '';
+  const h2 = (page.match(/<h2\b/gi) || []).length;
+  const imgAlt = (page.match(/<img\b[^>]*\balt=["'][^"']+["']/gi) || []).length;
+  const imgs = (page.match(/<img\b/gi) || []).length;
+  const internal = (page.match(/href=["']\/?\d{4}\/\d{2}\/[^"']*["']/gi) || []).length;
+  const checks = [
+    { id: 'title-keyword', ok: Boolean(keyword) ? titleTag.toLowerCase().includes(keyword.split(' ')[0]) : Boolean(titleTag), weight: 2 },
+    { id: 'title-length', ok: titleTag.length > 15 && titleTag.length <= 70, weight: 1 },
+    { id: 'meta-description', ok: metaDesc.length >= 60 && metaDesc.length <= 170, weight: 2 },
+    { id: 'canonical', ok: /rel=["']canonical["']/i.test(page), weight: 1 },
+    { id: 'h1-title', ok: (page.match(/<h1\b/gi) || []).length === 1, weight: 2 },
+    { id: 'sections', ok: h2 >= 2, weight: 1 },
+    { id: 'image-alt', ok: imgs > 0 && imgAlt === imgs, weight: 1 },
+    { id: 'word-count', ok: words >= 600, weight: 2 },
+    { id: 'structured-data', ok: /application\/ld\+json/i.test(page), weight: 1 },
+    { id: 'internal-links', ok: internal >= 1, weight: 1 },
+  ];
+  const total = checks.reduce((n, c) => n + c.weight, 0);
+  const earned = checks.filter((c) => c.ok).reduce((n, c) => n + c.weight, 0);
+  return {
+    score: Math.round((earned / total) * 100),
+    measuredAt: new Date().toISOString(),
+    words,
+    h2,
+    images: imgs,
+    checks: checks.map((c) => ({ id: c.id, ok: c.ok, weight: c.weight })),
+  };
+}
+
+module.exports = { verifyRendered, decodeEntities, scorePage };

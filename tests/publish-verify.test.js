@@ -59,3 +59,19 @@ test('a title Blogger escaped still matches the title we sent', () => {
   assert.equal(decodeEntities('FTC&#39;s $1 Billion'), "FTC's $1 Billion");
   assert.equal(decodeEntities('R&amp;D &#x2014; Q&amp;A'), 'R&D — Q&A');
 });
+
+test('the page score measures the page that was served, not the payload', () => {
+  const { scorePage } = require('../server/publish/verify');
+  const good = '<html><head><title>Nvidia Halts China Chip Shipments It Was Allowed to Make</title>'
+    + '<meta name="description" content="' + 'x'.repeat(90) + '"><link rel="canonical" href="https://b.example/p.html">'
+    + '<script type="application/ld+json">{}</script></head><body><h1>Nvidia Halts China Chip Shipments It Was Allowed to Make</h1>'
+    + '<h2>One</h2><h2>Two</h2><img src="a.png" alt="a card"><a href="/2026/12/other.html">other</a>'
+    + '<p>' + 'word '.repeat(700) + '</p></body></html>';
+  const s = scorePage(good, { focusKeyword: 'nvidia china chip shipments' });
+  assert.equal(s.score, 100, JSON.stringify(s.checks.filter((c) => !c.ok)));
+  assert.ok(s.words >= 600, 'it counts the words it actually saw');
+
+  const thin = scorePage('<html><head><title>Short</title></head><body><p>two words</p></body></html>', {});
+  assert.ok(thin.score < 40, `a thin page should score low, got ${thin.score}`);
+  assert.ok(thin.checks.some((c) => !c.ok));
+});

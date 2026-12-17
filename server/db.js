@@ -170,6 +170,9 @@ CREATE TABLE IF NOT EXISTS publishes (
   revision_count INTEGER NOT NULL DEFAULT 0,
   last_revised_at TEXT,
   revisions_json TEXT,
+  -- The SEO score measured on the page that was served, next to the analyzer's prediction.
+  live_seo_score INTEGER,
+  live_seo_json TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS publishes_published_at ON publishes (published_at DESC);
@@ -194,6 +197,8 @@ for (const [col, decl] of [
   ['revision_count', 'INTEGER NOT NULL DEFAULT 0'],
   ['last_revised_at', 'TEXT'],
   ['revisions_json', 'TEXT'],
+  ['live_seo_score', 'INTEGER'],
+  ['live_seo_json', 'TEXT'],
 ]) {
   try { db.exec(`ALTER TABLE publishes ADD COLUMN ${col} ${decl}`); } catch { /* column already present */ }
 }

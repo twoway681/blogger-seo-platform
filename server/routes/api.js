@@ -908,7 +908,7 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   // can use, and this week the rendered page was wrong while the response looked perfect.
   let verification = null;
   if (postUrl && mode === 'publish' && !dryRun) {
-    verification = await verifyRendered(postUrl, { title: post.title });
+    verification = await verifyRendered(postUrl, { title: post.title, focusKeyword: post.focusKeyword });
     if (!verification.ok) {
       const failed = (verification.checks || []).filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`).join('; ');
       console.warn(`[verify] the live page did not verify: ${failed || verification.error}`);
@@ -981,7 +981,9 @@ router.post('/publish-now', requireAuth, async (req, res) => {
   const post = {
     id: null,
     blogId: String(blogId),
-    title,
+    // Trimmed here as well as in the payload: a title with a stray space is served that way,
+    // and in a feed reader it reads as carelessness.
+    title: String(title).trim(),
     html,
     metaDescription,
     focusKeyword,
@@ -1299,7 +1301,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   let verification = null;
   if (!dryRun) {
     await provider.updatePost(req.user, post.blogId, post.bloggerPostId, payload, saveTokens(req.user.id));
-    verification = await verifyRendered(post.publishedUrl, { title });
+    verification = await verifyRendered(post.publishedUrl, { title, focusKeyword: post.focusKeyword });
     if (!verification.ok) {
       const failed = (verification.checks || []).filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`).join('; ');
       console.warn(`[update] the live page did not verify after the update: ${failed || verification.error}`);

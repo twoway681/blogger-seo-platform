@@ -65,6 +65,8 @@ const FIELDS = [
   ['revision_count', 'revisionCount'],
   ['last_revised_at', 'lastRevisedAt'],
   ['revisions_json', 'revisionsJson'],
+  ['live_seo_score', 'liveSeoScore'],
+  ['live_seo_json', 'liveSeoJson'],
   ['created_at', 'createdAt'],
 ];
 
@@ -276,6 +278,10 @@ async function recordPublish(entry) {
     verified: entry.verification && entry.verification.ok ? 1 : 0,
     verifiedAt: entry.verification ? entry.verification.fetchedAt || null : null,
     verifyJson: entry.verification ? JSON.stringify(entry.verification) : null,
+    // Measured on the page that was served, after the publish. The analyzer's score in
+    // seo_score is a prediction made before the page existed; this one is the result.
+    liveSeoScore: entry.verification && entry.verification.pageScore ? entry.verification.pageScore.score : null,
+    liveSeoJson: entry.verification && entry.verification.pageScore ? JSON.stringify(entry.verification.pageScore) : null,
     renderScreenshot: entry.renderScreenshot || null,
     createdAt: entry.startedAt || new Date().toISOString(),
   });
@@ -725,6 +731,11 @@ function toReport(rows = [], { since = null, until = null, generatedAt = null } 
       title: r.title || '',
       focusKeyword: r.focusKeyword || null,
       seoScore: typeof r.seoScore === 'number' ? r.seoScore : null,
+      // Two numbers, labelled: the analyzer's before the page existed, and the one measured
+      // on the page itself. A report quotes the second and may show the first beside it.
+      seoScorePredicted: typeof r.seoScore === 'number' ? r.seoScore : null,
+      seoScoreLive: typeof r.liveSeoScore === 'number' ? r.liveSeoScore : null,
+      seoMeasuredAt: r.verification && r.verification.pageScore ? r.verification.pageScore.measuredAt : null,
       publishedAt: r.publishedAt || null,
       publishedAtEstimated: Boolean(r.publishedAtEstimated),
       sitemap: {
