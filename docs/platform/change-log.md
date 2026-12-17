@@ -111,3 +111,30 @@ edit today and still carried it after, through the same `provider.updatePost` pa
 
 **Verified.** All four Setve Guides posts now carry a block, checked in the stored content.
 No code changed, so the suite is unchanged at 330/330.
+
+## 2026-12-17 - a headline that asserts more than its body
+
+**Changed.** A new flag in the desk's standards runner (`head-2`): the title contains a
+completed-action verb (makes, pays, funds, ships, signs, settles and the rest) while the
+body's own text carries a hedge (proposed, would, awaits, pending, undrawn, not yet, has
+not, subject to, unless, alleged). It names both words so a person can judge it in ten
+seconds. A title that ends in a question is exempt: it asks rather than asserts. Three tests
+in `tests/desk-standards.test.js`, one that flags, one where the body agrees and must not
+flag, one for the question. Suite 333/333.
+
+**Problem.** Two headlines in one morning claimed more than the pieces under them. "FTC
+Makes Google Pay $1 Billion" sat over a lede saying nothing binds Google until the judge
+signs, and "Semafor Says Nvidia Funds the Build" over a 10-Q saying no borrowings were
+outstanding. Both passed every check: the title rules measure length and keyword
+visibility, and the claim gate reads the body. Nothing read the two against each other.
+
+**Why a flag and not a block.** A rule that blocks on the word "makes" will eventually stop
+a correct headline, and a desk that has been stopped by a wrong rule learns to write around
+the checker. A flag costs a person ten seconds and keeps the rule honest.
+
+**Where it lives.** The desk's checker, because the desk needs it today and that file is
+where a rule like this gets tested first. The app's publish path should carry the same check
+when the publish flow starts generating or accepting headlines; it does not yet.
+
+**Verified.** Suite 333/333. On the live drafts it flags the FTC title and nothing else; the
+Oracle title does not flag because it is a question.

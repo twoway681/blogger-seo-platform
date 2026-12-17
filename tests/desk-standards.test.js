@@ -194,3 +194,45 @@ test('a lane link on the same blog passes', () => {
   });
   assert.ok(!has(checkDraft(f), 'shape-8'));
 });
+
+// A headline can assert more than the body does. Both headlines that did this on 17
+// December passed every other rule: the title rules measure length, and the claim gate
+// reads the body. The rule flags and never blocks, because a rule that blocks on "makes"
+// will one day stop a correct headline.
+test('a headline that says a party acted, over a body that says it has not, is flagged', () => {
+  const f = draft({
+    meta: { title: 'FTC Makes Google Pay $1 Billion Over Gemini Defaults', subject: 'the FTC order', image_subject: 'a classroom' },
+    body: '<p>The FTC filed a complaint and a proposed order, and nothing binds Google until the judge signs it.</p>'
+      + '<h2>What the order requires</h2><p>The proposed order requires a search option without chatbot modes.</p>'
+      + '<p>Checked 17 December 2026 against the FTC release.</p><h2>Sources</h2><p><a href="https://example.com/a">FTC</a></p>',
+    sources: SOURCES,
+  });
+  const r = checkDraft(f);
+  assert.ok(has(r, 'head-2'), 'the mismatch is flagged');
+  const finding = r.findings.find((x) => x.rule === 'head-2');
+  assert.equal(finding.severity, 'FLAG', 'a flag, never a block');
+  assert.match(finding.message, /Makes/);
+  assert.match(finding.message, /proposed/);
+});
+
+test('a headline whose body agrees the thing happened is not flagged', () => {
+  const f = draft({
+    meta: { title: 'Google Makes Gemini Off by Default for Schools', subject: 'Google schools', image_subject: 'a classroom' },
+    body: '<p>Google said on 16 December that Gemini is off by default for schools, and administrators can turn the features back on in their own settings.</p>'
+      + '<h2>What schools can choose</h2><p>Administrators choose a Search experience for each group they define.</p>'
+      + '<p>Checked 17 December 2026 against Google\'s post.</p><h2>Sources</h2><p><a href="https://example.com/a">Google</a></p>',
+    sources: SOURCES,
+  });
+  assert.ok(!has(checkDraft(f), 'head-2'), 'the body agrees, so there is nothing to flag');
+});
+
+test('a question title is not flagged for asserting something', () => {
+  const f = draft({
+    meta: { title: 'Oracle AI Capex: Who Pays for a $90 Billion Build?', subject: 'Oracle capex', image_subject: 'a chart' },
+    body: '<p>The facility is committed and undrawn: no borrowings were outstanding at 30 November, so nobody has paid for it yet.</p>'
+      + '<h2>Who pays</h2><p>The release sets out three mechanisms.</p>'
+      + '<p>Checked 17 December 2026 against the 10-Q.</p><h2>Sources</h2><p><a href="https://example.com/a">10-Q</a></p>',
+    sources: SOURCES,
+  });
+  assert.ok(!has(checkDraft(f), 'head-2'), 'a question asks, it does not assert');
+});

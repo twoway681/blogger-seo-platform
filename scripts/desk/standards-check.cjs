@@ -315,6 +315,29 @@ function checkDraft(draftPath) {
   if (!freshLine) {
     add('shape-6', BLOCK, 'no freshness line ("Checked 17 December 2026" plus what was checked)', '');
   }
+  // A headline that asserts more than the body does. Not a judgement about words: a
+  // title saying a party did something, over a body that says the thing is proposed,
+  // pending, undrawn or not yet true. Two headlines in one morning did this - "FTC Makes
+  // Google Pay $1 Billion" over a lede saying nothing binds Google until a judge signs,
+  // and "Nvidia Funds the Build" over an undrawn facility - and both passed, because the
+  // title rules measure length and the claim gate reads the body.
+  //
+  // Flagged, never blocked: a rule that blocks on "makes" will one day stop a correct
+  // headline, and the desk will learn to write around the checker instead of reading it.
+  const ASSERT_RE = /\b(makes|made|pays|paid|funds|funded|ships|shipped|launches|launched|approves|approved|signs|signed|settles|settled|admits|confirms|wins|loses|buys|sells|axes|kills|drops|ends|stops|bans)\b/i;
+  const HEDGE_RE = /\b(proposed|proposal|would|awaits?|pending|undrawn|not yet|has not|have not|subject to|if approved|unless|alleged|alleges)\b/i;
+  const bodyBeforeSources = html.split(/<h2[^>]*>\s*(?:Sources|References)\s*<\/h2>/i)[0];
+  // A question does not assert anything: "Who Pays for a $90 Billion Build?" is asking,
+  // not claiming, and flagging it would teach the desk to avoid question titles.
+  const titleAsks = /\?\s*$/.test(textOf(title));
+  const assertWord = titleAsks ? null : (textOf(title).match(ASSERT_RE) || [])[0];
+  const hedgeWord = (bodyBeforeSources.match(HEDGE_RE) || [])[0];
+  if (assertWord && hedgeWord) {
+    add('head-2', FLAG,
+      `the title says "${assertWord}" while the body says "${hedgeWord}": does the body agree this already happened?`,
+      `title: "${textOf(title)}"`);
+  }
+
   const h2Texts = [...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)].map((m) => textOf(m[1]));
   const sourcesH2 = h2Texts.some((t) => /^(sources|references)$/i.test(t))
     || paras.some((t) => /^(sources|references)\s*:/i.test(t));
