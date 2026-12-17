@@ -54,3 +54,23 @@ would notice a mangled body.
 2. The backlog, a few per quiet run, same method.
 3. When all seventeen carry one, the live score's ceiling moves from 86 to 100 and the
    meta-description check stops being a permanent red line in every report.
+
+## How to set the field without wrecking the body
+
+Learned the hard way on 17 December: two posts ended up with the description sentence printed
+into the body, because the fill went to the wrong text box.
+
+The editor has two visible text boxes once the settings panel is open, and the wide one is the
+post body, not the description. The order that works:
+
+1. Open the post editor. Click **More options** (the ⋮ beside Preview) to open the settings
+   sidebar. Without it there is no Options section at all and the only visible text box is the
+   body.
+2. Click **Options** in the sidebar, then check `document.body.innerText` contains
+   "Search description" before going further. If it does not, stop: nothing you type will go
+   where you think.
+3. The description box is the narrow one, about 216px wide, in the sidebar. The body editor's
+   overlay is about 1000px wide. Fill the narrow one and re-read its length.
+4. Click **Update**, then prove it on the served page: `<meta name='description'>` must be in
+   the HTML. The Setve theme carries the tag (added 17 December); on AI Pulse Blogger emits it
+   itself. If the served page has no tag, the field did not save, whatever the editor showed.
