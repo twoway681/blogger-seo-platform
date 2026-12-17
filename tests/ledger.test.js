@@ -504,6 +504,20 @@ test('a test payload is kept in the log and counted nowhere', async () => {
   assert.equal(titledRow.testPayload, true, 'the title fallback covers payloads sent by hand with no flag');
 });
 
+test('a payload titled as a test is out of the counts even when its row predates the flag', async () => {
+  // The row that sat in the log on 16 December had no flag: the column did not exist.
+  // The title test has to catch it too, or the report counts a test as a post.
+  const before = await json(await call('GET', '/api/publish-log/summary'));
+  const blogId = 'blog-legacy-test';
+  insertPublishedRow({ id: 'pub_legacy_test', blogId, bloggerPostId: 'legacy-test', url: 'https://recon.example/test', testPayload: 0 });
+  db.prepare("UPDATE publishes SET title = 'Test lane audit payload' WHERE id = 'pub_legacy_test'").run();
+  const row = (await json(await call('GET', '/api/publish-log?limit=2000'))).rows.find((r) => r.id === 'pub_legacy_test');
+  assert.equal(row.testPayload, true, 'the title alone is enough');
+  assert.equal(row.live, false);
+  const after = await json(await call('GET', '/api/publish-log/summary'));
+  assert.equal(after.testPayloads, before.testPayloads + 1);
+});
+
 test('a publish records its own presence check, dated', async () => {
   const blogs = await json(await call('GET', '/api/blogs'));
   const res = await json(await call('POST', '/api/publish-now', { body: { blogId: blogs.items[0].id, ...FIELDS, mode: 'publish' } }));

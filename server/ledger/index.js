@@ -95,7 +95,10 @@ function fromDb(record) {
 // checked yet is `presenceUnverified` rather than live, and the report says so instead
 // of either counting it or writing it off.
 function decorate(row) {
-  row.testPayload = Boolean(row.testPayload);
+  // The column records what was explicit at write time; the title pattern is applied
+  // here too so a payload sent before the column existed is treated the same way. A
+  // row that has already been counted as a post is the one thing this must not miss.
+  row.testPayload = Boolean(row.testPayload) || TEST_TITLE.test(String(row.title || '').trim());
   row.live = row.provider === 'google' && !row.dryRun && !row.testPayload
     && ['published', 'scheduled'].includes(row.status)
     && row.presence === 'present';
