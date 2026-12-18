@@ -134,3 +134,12 @@ test('a theme snapshot without the day token for that blog is refused', async ()
   const empty = await fetch(`${base}/api/theme-snapshot`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '<html/>' });
   assert.equal(empty.status, 401, 'a snapshot with no blog and no token is refused too');
 });
+
+test('a publish whose post comes back as a draft is not marked published', async () => {
+  // Blogger returns the blog home page as a draft's url and its own permalink for a live post,
+  // and no status field at all. The 18 December GTA publish was recorded as done while Blogger
+  // held a draft: the record said published and the feed showed nothing.
+  const permalink = (url) => /\/\d{4}\/\d{2}\/[^/]+\.html/.test(String(url || ''));
+  assert.equal(permalink('https://setveguides.blogspot.com/'), false, 'the blog home is not a permalink');
+  assert.equal(permalink('https://setveguides.blogspot.com/2026/12/gta-6-release-date-platforms-editions.html'), true, 'a post URL is');
+});

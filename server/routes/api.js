@@ -802,8 +802,14 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   if (!dryRun && mode === 'publish' && provider.isGoogle() && result && result.id) {
     try {
       const live = await provider.getPost(user, post.blogId, result.id, saveTokens(user.id));
-      const state = String((live && live.status) || '').toUpperCase();
-      liveCheck = { id: String(result.id), status: state || 'unknown', url: (live && live.url) || result.url || null };
+      // Blogger's post resource does not carry a status field, so liveness is read from the URL:
+      // a draft comes back with the blog's home page, a live post with its own permalink. That is
+      // exactly how the 18 December publish went wrong - the row recorded the home page as the
+      // post's URL and called it published.
+      const url = String((live && live.url) || result.url || '');
+      const permalink = /\/\d{4}\/\d{2}\/[^/]+\.html/.test(url);
+      const state = permalink ? 'LIVE' : (url ? 'DRAFT' : 'unknown');
+      liveCheck = { id: String(result.id), status: state, url: url || null };
       if (state !== 'LIVE') {
         const err = new Error(state === 'SCHEDULED'
           ? 'Blogger holds this post as scheduled, not live. The publish has not happened.'
@@ -843,7 +849,11 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     };
     // Keep the ids already recorded when a re-publish returns no new ones.
     if (result.id) patch.bloggerPostId = result.id;
-    if (result.url) patch.publishedUrl = result.url;
+    // The URL the post is actually served at. A write that Blogger held as a draft came back
+    // with the blog's home page as its url, and the record then claimed a publish at a page that
+    // was never the post.
+    if (liveCheck && liveCheck.url) patch.publishedUrl = liveCheck.url;
+    else if (result.url) patch.publishedUrl = result.url;
     try {
       await drafts.update(user.id, post.id, patch);
     } catch (err) {
