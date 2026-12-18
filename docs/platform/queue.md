@@ -170,3 +170,8 @@ then 13.
     made end to end (source in hand, claim gate, live URL check), one real dated correction,
     and who publishes. Acceptance: both live About pages carry a publication count and a
     dated correction, read from the served page.
+
+20. **A source that disagrees with itself: prefer the precise figure.** Circana's own report says
+    "$7.14B" in its summary and $7,135 million in its table. When the platform generates a number
+    from a source like that, take the precise one and say the summary rounds it, rather than
+    copying whichever the writer happened to read first.

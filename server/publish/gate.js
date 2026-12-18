@@ -63,7 +63,9 @@ function checkImage({ html, imageSource = null, stockReason = '' } = {}) {
   if (!hero) return [{ rule: 'image-missing', message: 'No image in the body. Choose one and record where it came from.' }];
   const failures = [];
   if (!imageSource || !String(imageSource.url || '').trim()) {
-    failures.push({ rule: 'image-source-missing', message: `The hero image has no recorded source. Send imageSource: { url, credit, licence } for ${hero}.` });
+    // The requirement is the credit. Licence is recorded when someone has it, not asked for: the
+    // editor has no field for it, and a rule that demands what the tool cannot supply is a wall.
+    failures.push({ rule: 'image-source-missing', message: `The hero image has no recorded credit. Send imageSource: { url, credit } for ${hero} - the credit is what the rule needs; licence is optional.` });
   } else if (String(imageSource.url).trim() !== hero) {
     failures.push({ rule: 'image-source-mismatch', message: `imageSource.url (${imageSource.url}) is not the hero image (${hero}).` });
   } else if (!String(imageSource.credit || '').trim()) {
