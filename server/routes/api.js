@@ -1216,7 +1216,17 @@ const sha256 = (text) => require('crypto').createHash('sha256').update(String(te
 // that blog's posts reach us through the reconciler. The body comes from Blogger itself, so an
 // update is composed against what is actually served rather than against nothing.
 async function livePostForUpdate(req) {
-  const row = ledger.getPublish(req.user.id, req.params.id);
+  // The row may live only in the durable mirror: an instance that never served the publish
+  // has no local copy, and that is the normal case for a post the reconciler recorded.
+  let row = ledger.getPublish(req.user.id, req.params.id);
+  if (!row) {
+    try {
+      const rows = await ledger.listPublishes({ limit: 2000 });
+      row = (rows || []).find((r) => String(r.id) === String(req.params.id)) || null;
+    } catch (err) {
+      console.warn(`[update] could not read the durable ledger for ${req.params.id}: ${err.message}`);
+    }
+  }
   if (!row || !row.bloggerPostId || !row.url) return null;
   let content = '';
   let published = row.publishedAt || null;
