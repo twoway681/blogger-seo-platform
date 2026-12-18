@@ -1,10 +1,11 @@
 # Scoreboard: AI Pulse
 
 Blog: https://blogsmithai.blogspot.com (Blogger id `5027043118126177881`). Owner of this
-file: desk analyst (branch `desk/analyst`).
+file: AI analyst (branch `desk/analyst-ai`).
 
-The shape is the games desk's, made canonical for both desks by main on 16 December 2026 so
-Saturday compares like with like. One entry a day, newest first. Four numbers, each with its
+This file's shape is canonical for both desks: main settled it on 18 December 2026, after the
+two scoreboards drifted into different structures for the same four numbers. The games desk
+conforms to this shape rather than the other way round. One entry a day, newest first. Four numbers, each with its
 source and whether it is final or provisional; then the evidence under them. A number
 neither desk can source does not go in the table - it says `not recorded` and why, and
 nothing here is estimated to fill a hole.
