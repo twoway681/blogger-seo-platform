@@ -1399,10 +1399,12 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   // first and sends it back: the date on the page is the one it was published with, not the
   // one this update happens to run at.
   let livePublishedAt = post.publishedAt || null;
+  let liveUrl = null;
   if (provider.isGoogle()) {
     try {
       const live = await provider.getPost(req.user, post.blogId, post.bloggerPostId, saveTokens(req.user.id));
       if (live && live.published) livePublishedAt = live.published;
+      if (live && live.url) liveUrl = live.url;
     } catch (err) {
       console.warn(`[update] could not read the live publish date, falling back to the stored one: ${err.message}`);
     }
@@ -1416,7 +1418,10 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     metaDescription,
     labels,
     authorName: req.user.name,
-    canonicalUrl: post.publishedUrl,
+    // The canonical has to be the page the post is actually served at. A record whose publishedUrl
+    // is the blog home made compose skip the breadcrumb entirely, so the page went out with no
+    // BreadcrumbList - which is how the GTA post lost its structured data.
+    canonicalUrl: /\/\d{4}\/\d{2}\//.test(String(post.publishedUrl || '')) ? post.publishedUrl : (liveUrl || post.publishedUrl),
     publishedIso: publishedAt || livePublishedAt || undefined,
     measureEndpoint: config.measure.enabled ? config.measure.endpoint : null,
   });
