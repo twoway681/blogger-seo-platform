@@ -2,6 +2,7 @@
 slot: held - ready 17 Dec 2026, 08:55 IST; the editor's held queue assigns the slot
 title: Oracle AI Capex: Who Pays for the $110 Billion Deferral?
 focus_keyword: Oracle AI capex
+search_description: Oracle AI capex hit $31 billion in one quarter and free cash flow ran negative $24.4 billion. Customers, not Oracle, fund most of the build.
 labels: AI
 sources: 5 fetched 17 Dec 2026, passages pasted in oracle-customer-funded-capex.sources.json
 claim_gate: passes locally; every figure is quoted from a pasted passage
