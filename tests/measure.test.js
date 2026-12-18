@@ -297,3 +297,23 @@ test('the rollup splits the same numbers per blog, per day', async () => {
   assert.equal(setve.botHits, 1, 'and the crawler is counted as a bot on that blog, not as a reader');
   assert.deepEqual(setve.days, [{ day: '2026-12-14', views: 2, readers: 1 }], 'per day, inside the blog');
 });
+
+// A serverless instance is frozen the moment the response ends. The collector used to buffer a
+// reader event and flush it at 20 events or after 45 seconds, so a quiet reader was never
+// written: the timer could not fire and the buffer died with the instance. One event, one write.
+test('a single event is written before the response, not buffered for a timer', async () => {
+  const { record, status, __reset } = require('../server/stats/collector');
+  const written = [];
+  const blob = require('../server/stats/blob');
+  blob.__setClient(() => ({
+    put: async (pathname, body) => { written.push(JSON.parse(body)); return { url: 'https://example.com/' + pathname }; },
+    list: async () => ({ blobs: [], cursor: undefined }),
+  }));
+  __reset();
+  const event = { v: 1, at: new Date().toISOString(), day: new Date().toISOString().slice(0, 10), p: '/2026/12/a-post.html', h: 'example.blogspot.com' };
+  const out = await record(event);
+  assert.equal(out.written, 1, 'the event was written, not left in a buffer');
+  assert.equal(written.length, 1, 'exactly one write reached the store');
+  assert.equal(written[0].events.length, 1);
+  assert.equal(status().buffered, 0, 'nothing is left waiting for a timer that will never run');
+});

@@ -715,3 +715,24 @@ no post behind it.
 **Verified.** Three tests: the credit survives a save and comes back on reopen, a reconcile without a
 post id is refused and leaves the record alone, and a full reconcile records the post it went out as.
 Suite 396/396.
+
+## 2026-12-18 - the reader counter writes every event, because a frozen instance cannot flush
+
+**What went wrong.** The counter buffered a beacon event and flushed at 20 events or after 45
+seconds. On a serverless host the instance is frozen the moment the response ends, so the timer
+never fires and a quiet reader is dropped without an error. The analyst proved it rather than
+inferred it: a labelled `?desk=1` load of a post at 21:00 left no trace in `/api/readers` a minute
+later. The 35 objects in the store are one day's bursts, when our own testing pushed past 20 events
+on a single instance; every quiet reader since was lost. Batching saved writes at the cost of the
+only thing the counter exists for.
+
+**Changed.** `record()` writes the event before the response ends - one Blob object per event, which
+is what the store already did per batch. The failure path still keeps a bounded buffer for a retry.
+The flush constants are gone with the timer.
+
+**Verified.** A test asserts one event produces exactly one write, that nothing is left buffered for
+a timer, and that the stored batch holds the event. Suite 397/397. The live proof - a labelled
+`?desk=1` load appearing in `deskHits` - is the check that matters and is reported separately.
+
+**What this does not fix.** Anything read before this deploy was not counted. The week's report must
+say the reader number is unmeasurable before tonight rather than zero.
