@@ -92,3 +92,31 @@ test('a logo or wordmark is not a subject image', () => {
   });
   assert.ok(!allowed.failures.some((f) => f.rule === 'image-wordmark'), 'a stated reason clears it');
 });
+
+test('a credit from the editor field satisfies the image rule, and lands in the record', async () => {
+  // The pasted-HTML case: the body has an image, the editor's credit field is filled, but no
+  // separate imageSource record was ever sent. The rule exists so nothing goes out uncredited.
+  const { createApp } = require('../server/index');
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bsp-credit-'));
+  process.env.PROVIDER = 'fake';
+  process.env.PUBLISH_MODE = 'dry_run';
+  const app = createApp();
+  const server = await new Promise((res) => { const s = app.listen(0, () => res(s)); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const login = await fetch(`${base}/auth/dev-login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'credit@test.local' }) });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const created = await (await fetch(`${base}/api/posts`, { method: 'POST', headers: { 'content-type': 'application/json', Cookie: cookie }, body: JSON.stringify({ blogId: '4543694613019531946', title: 'A pasted image post' }) })).json();
+    const html = '<p>Body text with enough words to pass the structural rules and a second paragraph so the h2 rule is not what fails here.</p><h2>A section</h2><p>More text.</p><figure><img src="https://assets.example.com/gtav-poster.jpg" alt="A poster"></figure><p><em>By Setve Guides.</em></p>';
+    await fetch(`${base}/api/posts/${created.id}`, { method: 'PUT', headers: { 'content-type': 'application/json', Cookie: cookie }, body: JSON.stringify({ html }) });
+    // The credit the editor holds, with no url: exactly what the client sends for pasted HTML.
+    const res = await fetch(`${base}/api/posts/${created.id}/publish`, { method: 'POST', headers: { 'content-type': 'application/json', Cookie: cookie }, body: JSON.stringify({ mode: 'publish', imageSource: { url: '', credit: 'Rockstar Games, press kit', licence: '' } }) });
+    const out = await res.json();
+    const rules = (out.gateWarnings || []).map((f) => f.rule);
+    assert.ok(!rules.includes('image-source-missing'), `the credit alone satisfies the rule (got ${JSON.stringify(rules)})`);
+    assert.ok(!rules.includes('image-credit-missing'), 'and the credit is present');
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});

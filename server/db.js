@@ -199,6 +199,7 @@ for (const [col, decl] of [
   ['revisions_json', 'TEXT'],
   ['live_seo_score', 'INTEGER'],
   ['live_seo_json', 'TEXT'],
+  ['image_source_json', 'TEXT'],
 ]) {
   try { db.exec(`ALTER TABLE publishes ADD COLUMN ${col} ${decl}`); } catch { /* column already present */ }
 }

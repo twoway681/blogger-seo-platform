@@ -51,6 +51,7 @@ const FIELDS = [
   ['coverage_state', 'coverageState'],
   ['indexing_verdict', 'indexingVerdict'],
   ['related_links_json', 'relatedLinksJson'],
+  ['image_source_json', 'imageSourceJson'],
   ['error', 'error'],
   ['source', 'source'],
   ['durable', 'durable'],
@@ -265,6 +266,10 @@ async function recordPublish(entry) {
     coverageState: coverage,
     indexingVerdict: indexing && indexing.verdict ? indexing.verdict : null,
     relatedLinksJson: relatedLinks && relatedLinks.length ? JSON.stringify(relatedLinks) : null,
+    // Where the hero image came from, as recorded at publish. The credit can come from the
+    // editor's own field rather than a separate imageSource record, and either way the row
+    // has to carry what the page went out with.
+    imageSourceJson: entry.imageSource ? JSON.stringify(entry.imageSource) : null,
     error: entry.error || null,
     source: entry.source || 'publish',
     // Blogger handed back a post id and URL, so the post was on the blog at this

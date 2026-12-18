@@ -591,6 +591,7 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
       indexing: out.indexing,
       sitemap: out.sitemap,
       relatedLinks: out.relatedLinks,
+      imageSource: out.imageSource || null,
       scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
       publishedAt: out.status === 'published' ? startedAt : null,
     });
@@ -742,11 +743,16 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
 
   // The publish gate. Every rule the desk wrote down is checked here, against the body
   // Blogger is about to be given, and a failure stops the publish with the rule named.
+  const resolvedImageSource = resolveImageSource({
+    requested: opts.imageSource || null,
+    stored: post.imageSource || null,
+    html: post.html,
+  });
   const gate = runPublishGate({
     title: post.title,
     html: post.html,
     content: payload.content,
-    imageSource: opts.imageSource || post.imageSource || null,
+    imageSource: resolvedImageSource,
     stockReason: opts.stockReason || (opts.allowStockImage ? 'the caller declared the image choice deliberate' : ''),
     measurementOn: config.measure.enabled,
   });
@@ -799,6 +805,9 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
       status: newStatus,
       scheduledAt: mode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
       seoJson: JSON.stringify(analysis),
+      // The credit the page actually went out with, resolved from the editor's field when there
+      // was no separate imageSource record. Recorded here so the draft and the ledger agree.
+      imageSource: resolvedImageSource,
       // Keep the check's findings with the draft so the editor can show them later.
       claimsJson: JSON.stringify(claims),
       lastPayloadJson: JSON.stringify({
@@ -960,6 +969,8 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     // to say that rather than print a zero.
     measure: { instrumented: Boolean(readerInstrumented), endpoint: config.measure.enabled ? config.measure.endpoint : null },
     relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb,
+    // The credit resolved for this publish, so the ledger row can carry what the page went out with.
+    imageSource: resolvedImageSource,
     relatedError: related.error, relatedDbg: related.dbg,
     ...(draftSaveError ? { draftSaveError } : {}),
   };
@@ -1211,6 +1222,22 @@ function parseLabels(raw) {
 }
 
 const sha256 = (text) => require('crypto').createHash('sha256').update(String(text), 'utf8').digest('hex');
+
+// The credit a post actually carries, wherever it was given. The rule is that no image goes out
+// uncredited - not that a particular field was used - so a post whose picture arrived as pasted
+// HTML still passes when the editor's credit field holds the credit, and the resolved source is
+// written into the ledger so the record says what the page went out with.
+function resolveImageSource({ requested = null, stored = null, html = '' } = {}) {
+  const req = requested || {};
+  const kept = stored || {};
+  const credit = String(req.credit || kept.credit || '').trim();
+  if (!credit) return null;
+  const hero = (String(html || '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i) || [])[1] || '';
+  // A url that was supplied and does not match the body's hero is a real mismatch: keep it so the
+  // gate can say so. A missing url is filled from the body, which is the pasted-HTML case.
+  const url = String(req.url || '').trim() || String(kept.url || '').trim() || hero;
+  return { url, credit, licence: String(req.licence || kept.licence || '').trim() };
+}
 
 // A live post the ledger knows but this instance has no draft for - every AI Pulse post, since
 // that blog's posts reach us through the reconciler. The body comes from Blogger itself, so an
