@@ -3,6 +3,26 @@
 One line per change to a live surface, with the number that moved. The handover explains
 why; this file is what tomorrow's comparison reads.
 
+## 2026-12-18 - AI Pulse hero image weight
+
+Three heroes swapped to the lightest variant their own CDN serves, keeping the same
+image and the same caption link. Measured with a HEAD request carrying a blogspot
+referrer, which is how a reader's browser fetches them.
+
+| Post | Before | After | Change |
+|---|---|---|---|
+| OpenAI Skydive | 239 KB png (w=1200) | 9 KB webp (w=800) | -230 KB |
+| Fireworks Forge-cyber-1 | 363 KB png (w=1400) | 20 KB webp (w=900) | -343 KB |
+| California shutoff order | 1175 KB png (1280px) | 452 KB png (768x432) | -723 KB |
+
+Hero weight across the twelve posts: about 4.1 MB -> about 2.8 MB. Verified on the live
+pages at 360px: each still renders at 325px wide with its natural size intact.
+
+Still heavy, with no smaller variant offered by the source CDN: Gemini key art 946 KB,
+GPT-6.3 Astra art 570 KB, DeepSeek benchmark table 280 KB. A resized copy needs the
+re-host step (`server/images/storage.js` can already store one; nothing fetches and
+resizes a remote URL yet), which is the same gap the image picker has.
+
 ## 2026-12-17 - AI Pulse theme (blogsmithai.blogspot.com)
 
 Seven additive CSS blocks, applied in three saves, each verified on the rendered pages at
