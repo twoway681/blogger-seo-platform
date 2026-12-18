@@ -206,3 +206,11 @@ then 13.
     single item and h3 in a list, so a heading count is only meaningful with the view named. Any
     heading or outline finding states the URL it was measured on and whether that view is a list or a
     single item, and a theme rule for headings says which view it targets.
+
+24. **A structured-data check names the type it looked for.** On 18 December a post page was reported
+    as carrying BreadcrumbList and no Article JSON-LD. It carries a complete BlogPosting - headline,
+    description, datePublished, dateModified, a 1200x630 image, publisher and author - on both blogs,
+    desktop and `?m=1`. The block is `BlogPosting`, which is a subtype of Article but not the string
+    "Article", so a grep for `"@type":"Article"` finds nothing and reads as a missing block. Every
+    structured-data finding states which types it searched for and what it found, the way a heading
+    finding states the view (item 23).
