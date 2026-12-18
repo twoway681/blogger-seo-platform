@@ -197,3 +197,12 @@ then 13.
     happened to be the worse copy that lost, which was luck. Before any live edit, check the page
     for the change you are about to make; if it is already there, stop. The slot's owner edits; an
     agent outside the slot reports and waits.
+
+23. **A heading check names the view it measured.** On 18 December two correct pages were reported
+    as broken because a check read the list view and called the post page wrong: the design desk read
+    h3 post titles off the home page and concluded the story heading was broken, and the h1 outline
+    job was queued against a defect that did not exist - both post pages already carried the story as
+    their only h1, on desktop and on the mobile template. Blogger renders a post title as h1 on a
+    single item and h3 in a list, so a heading count is only meaningful with the view named. Any
+    heading or outline finding states the URL it was measured on and whether that view is a list or a
+    single item, and a theme rule for headings says which view it targets.
