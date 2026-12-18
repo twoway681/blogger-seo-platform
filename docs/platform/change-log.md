@@ -520,3 +520,24 @@ inspection has cleared.
 
 **No change to the platform.** Recorded so the next person reading that report does not chase a
 canonical fault that does not exist.
+
+## 2026-12-18 - one beacon per page, and the update path stops eating the one that was there
+
+**Two faults, one cause.** AI Pulse served two reader beacons on every post: the body's, which
+understands `?desk=1`, and an older copy sitting in the theme, which does not. Every AI Pulse read
+was counted twice and the desk flag could never reach the theme's copy. Separately, the update path
+was about to strip the beacon altogether: `sanitizeHtml` removes scripts but keeps comments, so a
+body read back from Blogger arrived as a bare `<!--blogsmith:measure-->` marker, `hasSnippet()` read
+the marker as "already instrumented", and the snippet was never re-added. A post updated through the
+route would have shipped unmeasured.
+
+**Changes.** Compose drops an orphan marker when the script it belongs to is gone, so the snippet is
+re-added (pinned by a test). The AI Pulse theme lost its 472-byte beacon block, nothing else:
+snapshot at `theme-snapshots/5027043118126177881/2026-12-18T01-32-14-117Z.xml`, copy at
+`/downloads/ai-pulse-theme-backup-20261218.xml`, editor 185,985 -> 185,513 bytes.
+
+**Verified live.** Post page: one occurrence of `/api/measure`, carrying the desk flag. Home: 200,
+header and posts, no beacon. Hub and all-posts pages: 200, 19 and 27 entries. 360px render checked.
+
+**What the numbers mean now.** Reads recorded before this change on AI Pulse are double-counted.
+Report them as such; do not halve them and present the result as clean.
