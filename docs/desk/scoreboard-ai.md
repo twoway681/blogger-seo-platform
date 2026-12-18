@@ -22,6 +22,234 @@ not an audience number, so it is never one of the four.
 
 ---
 
+## 2026-12-18 (Friday) - captured 20:58-21:05 IST
+
+### The four numbers
+
+| Number | Value | Source | Final or provisional |
+| --- | --- | --- | --- |
+| Posts published | **2** today; **12 of 12 due** for the week | live blog feed, counted 20:58 IST | final |
+| Share of URLs indexed | **8 of 14 = 57%** verified (per-URL inspection, 17 Dec 22:30); the two posts published today are **not recorded**; the site report still reads 6 of 17 at its 14 Dec update | per-URL URL Inspection of 17 Dec; Search Console Page indexing report | final for the 14 posts inspected; the two new ones are a gap, not a zero |
+| Impressions | **3**, clicks 0, average position 58.7 - unchanged for a fourth day | Search Console performance, Google's data now covers 11-16 Dec | provisional (16 Dec may still move) |
+| Reader-days | **0** for 18 Dec (`measured zero`), from the moment the counter started writing; every day before tonight is `not instrumented` | `/api/readers` read 22:57 IST after the one-write-per-event deploy, plus two labelled `?desk=1` loads | measured zero for 18 Dec only; earlier days cannot be counted either way |
+
+### Correction, 23:00 IST - the counter writes, and my first reading of it was wrong
+
+The 21:00 capture recorded reader-days as `not instrumented` on the strength of two things: a
+clean-window read that returned 0 events in 29.5 hours, and a labelled `?desk=1` load that left
+no trace. Both were real observations. Neither was the whole story.
+
+- **The counter writes now.** After the platform's one-write-per-event deploy, two labelled
+  `?desk=1` loads are recorded: `/api/readers` at 22:57 IST shows **deskHits 2** on AI Pulse and
+  **1** on the games blog. A post page opened with the flag leaves a desk hit within seconds, so
+  the instrument can be shown to work.
+- **There were no non-desk page loads today.** Views stayed at 47 and the per-day rows end on 17
+  December, so 18 December is a **`measured zero`**: no reader, and this time the instrument is
+  known to be able to say so. Everything before tonight stays `not instrumented` - the desk's own
+  testing and the lost-buffer bug make those days unmeasurable, and Saturday's number can only
+  speak for 18 December onward.
+- **And my 29.5-hour zero was partly a bug of ours, not the platform's.** `rollup()` compared
+  each event's date-only `day` (`2026-12-18`) against the clean window's full timestamp
+  (`2026-12-18T15:00:00Z`). As strings the date sorts first, so every event on the boundary day
+  was dropped - my own desk hit included. Fixed in `server/stats/rollup.js` with a test that
+  pins a timestamp bound to its own day; the fix is on this branch and does nothing until it is
+  deployed.
+
+### Posts published
+
+| Slot (IST) | Post | Lane | SEO at publish |
+| --- | --- | --- | --- |
+| 09:50 | [Decepticon: an AI red-team agent adds 2,614 stars in a day](https://blogsmithai.blogspot.com/2026/12/decepticon-ai-red-team-agent-adds-2614.html) | AI, Open source | 93 |
+| 19:28 | [GPU Kill Switch: Lutnick Wants Chips That Brick in China](https://blogsmithai.blogspot.com/2026/12/gpu-kill-switch-lutnick-wants-chips.html) | AI, Export controls | 79 |
+
+Twelve AI posts are due by the end of 18 December and twelve are live. Both ledger rows carry a
+publish-time score, which is the first day this week that is true of both slots.
+
+### Share of URLs indexed
+
+No new per-URL capture tonight: the app's `POST /api/searchconsole/<blogId>/inspect` answered
+`blog_not_found` for every URL again (its SQLite has no `blogs` row on the instance serving this
+session), and the Search Console UI inspects one URL at a time. The last per-URL state is 17
+December 22:30 for the fourteen posts then live: **8 indexed, 3 discovered not indexed (FTC,
+Britain's AI Plan, The Cheapest Model), 3 unknown to Google (Nvidia, Gemini Decision 2,
+Skydive)**.
+
+Today's two posts are `not recorded`, not guessed. The Page indexing report has not refreshed
+since 14 December (6 indexed, 11 not indexed of 17 known pages) and yesterday's evidence showed
+its reasons lag the live verdicts - the six "alternative page" URLs are mobile `?m=1` variants
+of indexed posts, and its "redirect error" no longer exists.
+
+Both sitemaps read Success on 18 Dec, submitted and read today: `sitemap.xml` 16 discovered
+pages, `sitemap-pages.xml` 5.
+
+### Impressions
+
+Search Console performance, read 21:00 IST: **3 impressions, 0 clicks, average position 58.7**.
+The chart now covers 11-16 Dec and 16 December carried 0 impressions; the last update was 3.5
+hours before the read. Unchanged for a fourth day. The only pages that have ever appeared in a
+result remain the California shutoff post (2) and the Nipah post (1).
+
+### Reader-days: not instrumented
+
+`/api/readers?since=2026-12-17T15:30:00Z` returned **0 events** at 20:59 IST, 29.5 hours after
+the clean window opened. That alone could mean nobody came. It does not:
+
+- **Proof of life, 21:00 IST.** The Decepticon post was opened with `?desk=1` in the cloud
+  browser. The beacon is in that page (one inline script, endpoint
+  `https://blogsmith-app.vercel.app/api/measure`, carrying the `?desk=1` check) and ran with no
+  console error. A minute later the counter still read **deskHits 0, views 0**.
+- **Why.** `server/stats/collector.js` buffers events and flushes at 20 events or after 45
+  seconds; on a serverless instance the process is frozen when the response ends, so the timer
+  never runs and a quiet post's event is never written. The store's 35 objects are yesterday's
+  bursts, when the desk's own testing pushed past 20 events in one instance.
+- **What the desk reports.** `not instrumented`, with this reason. Not 0. Saturday's
+  reader-days for AI Pulse is that word until the proof of life passes.
+
+### Recorded separately: Blogger's own view counter
+
+Not an audience number. Week view read 21:00 IST: 18 Dec **27**, 17 Dec **58**, 16 Dec **176**,
+15 Dec 43, 14 Dec 48, 13 Dec 69, 12 Dec 70 - week **491**. 17 December moved from 55 to 58
+between last night's read and tonight's, the same late attribution as before.
+
+Per post, all-time: Claude Agents 48, DeepSeek 35, Britain's 33, Four-Rung 27, California 26,
+Two AI Moves 19, LangChain 15, FTC 12, Forge-cyber-1 10, Nipah 9. Pages: AI hub 41, All posts
+36, Contact 7, About 5. Tonight's GPU Kill Switch post: 2 views.
+
+### Capture log
+
+| Read | How | At (IST) |
+| --- | --- | --- |
+| Blog feed, sitemap, pages sitemap, beacon presence on both new posts | `curl` on the live blog | 20:58 |
+| Reader counter (all and clean window), publish ledger, provider | `/api/readers`, `/api/readers?since=...`, `/api/publish-log?format=report`, `/api/me` in the signed-in app | 20:59 |
+| Search Console Page indexing | UI (still its 14 Dec update) | 20:59 |
+| Search Console performance, QUERIES | UI | 21:00 |
+| Search Console Sitemaps | UI | 21:00 |
+| Blogger per-day and per-post views | UI, Stats > week | 21:00 |
+| Per-URL URL Inspection | attempted through the app's inspect route; `blog_not_found` on every URL | 20:59 |
+| Proof of life | Decepticon post opened with `?desk=1`, counter read back | 21:00 |
+
+## 2026-12-17 (Thursday) - captured 22:12-22:17 IST
+
+### The four numbers
+
+| Number | Value | Source | Final or provisional |
+| --- | --- | --- | --- |
+| Posts published | **2** today; **10 of 10 due** for the week | live blog feed, counted 22:12 IST | final |
+| Share of URLs indexed | **8 of 14 post URLs = 57%**, corrected 22:35 IST; the 22:12 capture had 6 of 12 from 16 Dec and the report's stale 6 of 17 known pages | per-URL URL Inspection of all 14 posts, 22:30 IST (see the correction below) | final for 22:30 IST |
+| Impressions | **3**, clicks 0, average position 58.7 - unchanged for a third day | Search Console performance; Google has reported 11-15 Dec and nothing later | provisional |
+| Reader-days | **0 clean.** The 47 views and 6 readers the counter holds are the desk's own instrumentation, not readers | `/api/stats/readers` read 22:12 IST, plus the platform's change log for 17 Dec | `not instrumented` before 21:00 IST today; `measured zero` for the clean window since |
+
+### Correction, 22:35 IST - the canonical question answered, and the index share with it
+
+The 22:12 capture could not inspect URLs and the Page indexing report was three days stale.
+Main resolved both with a full inspection of all 14 posts at 22:30 IST:
+
+- The six "Alternative page with proper canonical tag" URLs are **mobile `?m=1` variants of
+  posts that are indexed**; Google follows each canonical to the desktop URL. No post is being
+  canonicalised out of the index, and the "Redirect error" the report still shows is stale for
+  the same reason - its last update was 14 December.
+- All 14 posts: **8 indexed; 3 discovered but not indexed** (FTC, Britain's AI Plan, The
+  Cheapest Model); **3 unknown to Google** (Nvidia, Gemini Decision 2, Skydive).
+- Reader-days: the clean window from 2026-12-17T15:30Z held **0 views and 0 readers** through
+  22:27 IST.
+
+The honest line for the day: no readers yet, 8 of 14 indexed, 3 impressions all week, and the
+constraint is authority and query shape rather than crawl access. Tomorrow's capture reads the
+clean window directly with `/api/readers?since=2026-12-17T15:30:00Z`.
+
+### Posts published
+
+| Slot (IST) | Post | Lane | SEO at publish |
+| --- | --- | --- | --- |
+| 09:59 | [Gemini on by Default: FTC's $1 Billion Google Settlement](https://blogsmithai.blogspot.com/2026/12/ftc-makes-google-pay-1-billion-over.html) | AI | 79 |
+| 19:28 | [Nvidia Halts China Chip Shipments It Was Allowed to Make](https://blogsmithai.blogspot.com/2026/12/nvidia-halts-china-chip-shipments-it.html) | AI, Export controls, Nvidia | not recorded (the ledger row carries no score) |
+
+Ten AI posts are due by the end of 17 December and ten are live. The slots landed at 09:59 and
+19:28 rather than the 10:11 and 20:08 the desk had measured for four days; recorded as they
+landed. The feed's timestamps now carry `+05:30` because the blog's timezone was changed to
+IST, so the Pacific-date trap in `docs/blogger-api-gotchas.md` is closed.
+
+### Share of URLs indexed
+
+Site-wide, from the Page indexing report (read 22:15 IST, its own last update 14 Dec 2026):
+**6 indexed, 11 not indexed of 17 known pages.**
+
+| Reason | Pages |
+| --- | --- |
+| Alternative page with proper canonical tag | 6 |
+| Discovered - currently not indexed | 4 |
+| Redirect error | 1 |
+
+Which six URLs are the "alternative page with proper canonical tag" ones is **not recorded**:
+the report names the reason, not the URLs, and tonight's per-URL capture failed (below). That
+is the first thing to open tomorrow, because if those six are post URLs then six posts are
+being canonicalised out of the index rather than simply waiting.
+
+Per-URL, the last capture is 16 December 22:47-22:48 IST: six of the twelve posts then live
+carried `Submitted and indexed` and six did not. Today's two posts were **not inspected**: the
+app's `POST /api/searchconsole/<blogId>/inspect` answered `blog_not_found` on the instance
+serving this session (its SQLite has no `blogs` row), and the Search Console UI inspects one
+URL at a time. Their verdicts are `not recorded`, not guessed.
+
+Both sitemaps read Success on 17 Dec: `sitemap.xml` 14 discovered pages, `sitemap-pages.xml`
+5. Google has read the list; discovery is not indexing. No post published since 14 December
+has been indexed, and the last new crawl of an AI Pulse post was 15 December.
+
+### Impressions
+
+Search Console performance, read 22:13 IST. The report's chart covers 11-15 Dec 2026 and its
+last update was 4 hours before the read; a custom 11-17 Dec range was set in the date dialog
+and the page did not re-render, so the totals are for the range Google holds data for, which
+is every day it has reported. **3 impressions, 0 clicks, average position 58.7**, unchanged
+from yesterday. Per page over the seven days: California shutoff 2, Nipah 1. The ten posts
+published from 14 December onwards have never appeared in a Search result.
+
+### Reader-days
+
+The rollup read **47 views, 6 readers, 1 bot hit, 0 desk hits** at 22:12 IST, across both
+blogs: 46 views on AI Pulse posts, 1 on `setveguides.blogspot.com`.
+
+**None of that is an audience.** The platform's change log for 17 December records that the
+beacon only started pointing at this app at 19:00 IST today, that earlier events came from a
+page whose beacon went to the blog's own host and never arrived, and that the country on every
+event is where the cloud browser runs rather than where a reader would be. The clean count
+starts at **2026-12-17T15:30Z**. So:
+
+- reader-days for AI Pulse today: **0**, `measured zero` inside the clean window;
+- reader-days reported for 15 and 16 December (2 and 2): **void**, `not instrumented` - they
+  were instrumentation calls, not page loads;
+- the 5 reader-days this file carried for the week before today: withdrawn, with this entry as
+  the record of why.
+
+The `?desk=1` change from yesterday is live (`deskHits` is reported and read 0) but no desk
+check used the flag, so desk page loads would still count as views. Section 6b of
+`docs/desk/editor-standards.md` and the new section 12 are what close that.
+
+### Recorded separately: Blogger's own view counter
+
+Not an audience number. Week view read 22:16 IST: 17 Dec **55**, 16 Dec **176**, 15 Dec 43,
+14 Dec 48, 13 Dec 69, 12 Dec 70, 11 Dec 0 - week **461**. 16 December moved from 136 to 176
+between yesterday's read and today's while 12-15 December did not move at all: Blogger
+attributes views late, so a day's number is not final on the day it happens.
+
+Per post, all-time: Claude Agents 48, DeepSeek 35, Four-Rung 27, Britain's 26, California 25,
+Two AI Moves 19, LangChain's 42% Cut 15, Gemini on by Default (new today) 12, Nipah 9,
+Forge-cyber-1 9. Pages: AI hub 41, All posts 36, Contact 6, About 5. Several titles changed
+since yesterday (the Patcher post, the Cheapest Model post, Two AI Moves) and are recorded as
+they read today.
+
+### Capture log
+
+| Read | How | At (IST) |
+| --- | --- | --- |
+| Blog feed, sitemap, pages sitemap | `curl` on the live blog | 22:12 |
+| Reader counter, publish ledger, blog list, SC property row | `/api/stats/readers`, `/api/publish-log?format=report`, `/api/me`, `/api/blogs`, `/api/searchconsole/<id>` in the signed-in app | 22:12 |
+| Search Console performance, QUERIES and PAGES | UI | 22:13 |
+| Search Console Page indexing | UI (its last update 14 Dec) | 22:15 |
+| Search Console Sitemaps | UI | 22:15 |
+| Blogger per-day and per-post views | UI, Stats > week | 22:16 |
+| Per-URL URL Inspection | attempted through the app's inspect route; answered `blog_not_found` | 22:16 |
+
 ## 2026-12-16 (Wednesday) - captured 22:39-22:49 IST
 
 ### The four numbers

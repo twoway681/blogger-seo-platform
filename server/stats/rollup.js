@@ -29,7 +29,18 @@ function bump(target, key) {
   target[k] = (target[k] || 0) + 1;
 }
 
+// A day is a date, not an instant: an event stores `day` as YYYY-MM-DD, so a window given as
+// a full timestamp (the clean-window read does exactly that) has to be cut down to its date.
+// Compared as strings, '2026-12-18' sorts before '2026-12-18T15:00:00Z', which silently
+// dropped every event on the boundary day.
+function dayBound(value) {
+  if (!value) return null;
+  return String(value).slice(0, 10);
+}
+
 async function rollup({ since = null, until = null, maxObjects = 4000 } = {}) {
+  const sinceDay = dayBound(since);
+  const untilDay = dayBound(until);
   if (!blob.enabled()) {
     return empty({ since, until, note: 'no Blob store is configured, so the counter has nowhere to write. Set MEASURE_BLOB_READ_WRITE_TOKEN (or the project\'s BLOB_READ_WRITE_TOKEN) on the deployment.' });
   }
@@ -38,8 +49,8 @@ async function rollup({ since = null, until = null, maxObjects = 4000 } = {}) {
   for (const obj of objects) {
     for (const ev of (obj && obj.events) || []) {
       if (!ev || !ev.p) continue;
-      if (since && ev.day < since) continue;
-      if (until && ev.day > until) continue;
+      if (sinceDay && ev.day < sinceDay) continue;
+      if (untilDay && ev.day > untilDay) continue;
       events.push(ev);
     }
   }
