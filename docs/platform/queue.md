@@ -184,7 +184,13 @@ then 13.
     - a deploy key scoped to this repository, held per desk box, with push rights only; or
     - one documented handoff path: the desk writes `git format-patch` output to /downloads and this
       agent applies it, with the file naming convention the existing patches already use.
-    Until then, any desk instruction that ends "and push it" is a request for a patch, not a push.
+    **Decided 18 December: the patch path.** No deploy keys - a push-capable key per desk box
+    is a standing credential on the branch that deploys the live site, and a patch the platform
+    agent applies is one gate that cannot be skipped by accident. The convention is written for
+    the desks in `docs/desk/patch-handoff.md`: format-patch output, one commit per patch, named
+    `desk-<desk>-<date>-<sha8>.patch`, with the report naming the base commit it was cut from.
+    Until the desks are reading it, any desk instruction that ends "and push it" is a request
+    for a patch, not a push.
 
 22. **One owner per live edit, and the owner is whoever holds the slot.** On 18 December two agents
     edited the same live post within minutes of each other and one edit was silently lost. It
