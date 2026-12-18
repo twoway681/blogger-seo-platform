@@ -1270,16 +1270,50 @@ const sha256 = (text) => require('crypto').createHash('sha256').update(String(te
 // uncredited - not that a particular field was used - so a post whose picture arrived as pasted
 // HTML still passes when the editor's credit field holds the credit, and the resolved source is
 // written into the ledger so the record says what the page went out with.
+// A credit the caption itself carries. Both desks write the credit under the hero as
+// "Image: Team Cherry, from the Steam store page", sometimes in a figcaption and sometimes in
+// the paragraph after the picture, so the check reads the block the hero sits in rather than a
+// particular tag. It only fires on that label: a caption that merely names a company is not a
+// credit, and the gate must still refuse an uncredited image.
+const CREDIT_LABEL = /(?:Image|Photo|Photograph|Credit)\s*:\s*([^<]{3,200})/i;
+
+function creditFromCaption(html) {
+  const source = String(html || '');
+  const hero = source.match(/<img[^>]*\bsrc=["'][^"']+["']/i);
+  if (!hero) return null;
+  const from = hero.index;
+  const rest = source.slice(from);
+  // Stop at the end of the block the hero sits in, so a second picture's caption cannot
+  // supply this one's credit.
+  const endMatch = rest.match(/<\/(p|figure|figcaption|div)>/i);
+  const block = endMatch ? rest.slice(0, endMatch.index) : rest.slice(0, 1200);
+  const text = block.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = text.match(CREDIT_LABEL);
+  if (!m) return null;
+  let credit = m[0].trim();
+  const stop = credit.search(/\.\s/);
+  if (stop > 0) credit = credit.slice(0, stop + 1);
+  credit = credit.trim().slice(0, 200);
+  return credit.length >= 8 ? credit : null;
+}
+
 function resolveImageSource({ requested = null, stored = null, html = '' } = {}) {
   const req = requested || {};
   const kept = stored || {};
   const credit = String(req.credit || kept.credit || '').trim();
-  if (!credit) return null;
+  if (!credit) {
+    // The field is empty: fall back to the credit the caption carries, and say so, so the
+    // ledger row records where the credit came from rather than implying a writer typed it.
+    const derived = creditFromCaption(html);
+    if (!derived) return null;
+    const hero = (String(html || '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i) || [])[1] || '';
+    return { url: String(req.url || '').trim() || String(kept.url || '').trim() || hero, credit: derived, licence: '', from: 'caption' };
+  }
   const hero = (String(html || '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i) || [])[1] || '';
   // A url that was supplied and does not match the body's hero is a real mismatch: keep it so the
   // gate can say so. A missing url is filled from the body, which is the pasted-HTML case.
   const url = String(req.url || '').trim() || String(kept.url || '').trim() || hero;
-  return { url, credit, licence: String(req.licence || kept.licence || '').trim() };
+  return { url, credit, licence: String(req.licence || kept.licence || '').trim(), from: 'field' };
 }
 
 // A live post the ledger knows but this instance has no draft for - every AI Pulse post, since
@@ -1440,11 +1474,17 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   // The gate. A body change is held to every rule; a metadata-only update (a re-stamp, a
   // label) is held to the structural ones, because the image's source was recorded when the
   // page was published and is not being touched now.
+  // Same rule as the publish path: the field first, then a labelled credit in the caption.
+  const resolvedUpdateImage = resolveImageSource({
+    requested: input.imageSource || null,
+    stored: post.imageSource || null,
+    html: bodyForBlogger,
+  });
   const gate = runPublishGate({
     title,
     html: bodyForBlogger,
     content: payload.content,
-    imageSource: input.imageSource || post.imageSource || null,
+    imageSource: resolvedUpdateImage,
     stockReason: input.stockReason || '',
     measurementOn: config.measure.enabled,
   });
@@ -2329,3 +2369,5 @@ module.exports.setLivePostSource = setLivePostSource;
 module.exports.staleDraftDifference = staleDraftDifference;
 module.exports.bodyStats = bodyStats;
 module.exports.runPublish = runPublish;
+module.exports.creditFromCaption = creditFromCaption;
+module.exports.resolveImageSource = resolveImageSource;

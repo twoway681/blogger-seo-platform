@@ -656,3 +656,26 @@ and this field's absence is invisible until a real publish is refused.
 field will still be refused, correctly. The editor's route is to fill the credit, or for the app to
 derive it from the figure caption the body already carries; that second option is a design decision,
 not a bug fix.
+
+## 2026-12-18 - the credit the caption already carries
+
+**Decided by the owner, 19:32.** The image rule stays blocking, but a writer should not have to type
+the same credit twice. When the credit field is empty, the app now reads the block the hero image
+sits in - a figcaption, or the paragraph after the picture, which is where both desks actually put
+it - and uses the credit only when it is labelled `Image:`, `Photo:`, `Photograph:` or `Credit:`. A
+caption that merely names a company is not a credit. No labelled credit anywhere still refuses,
+exactly as before.
+
+**Recorded.** The resolved source carries `from: "caption"` or `from: "field"`, and the ledger row's
+`image_source_json` keeps it, so the record says where a credit came from rather than implying the
+writer typed it. The same resolution now runs on the update path, which previously took the stored
+value or nothing.
+
+**Verified.** Seven tests: paragraph credit, figcaption credit, a bare company name refused, the
+field winning over the caption, an empty field falling back with `from: "caption"`, no credit
+anywhere still refused, and a second picture not lending its credit to the first. Suite 392/392.
+
+**What this does not do.** It does not credit an image whose caption carries no label. Both of
+tonight's posts are in that state in their served HTML - the kill-switch caption reads "NVIDIA, from
+its Fleet Intelligence technical blog" with no "Image:" in front - so the rule fires on the drafts
+as the editors write them, not on what the compose step left on the page.
