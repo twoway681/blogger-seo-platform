@@ -221,6 +221,27 @@ test('the rollup adds up views, reader-days and per-post rows across batches', a
   assert.equal(windowed.totals.views, 1);
 });
 
+test('a window given as a timestamp still includes its own day', async () => {
+  stats.__reset();
+  objects.clear();
+  const mk = (day, p) => stats.buildEvent({
+    path: p, referrer: '', ip: '8.8.8.8', ua: DESKTOP_UA, country: 'IN', host: 'blogsmithai.blogspot.com', at: new Date(`${day}T16:00:00Z`),
+  });
+  await blob.putBatch('2026-12-17', { v: 1, day: '2026-12-17', events: [mk('2026-12-17', '/2026/12/a.html')] });
+  await blob.putBatch('2026-12-18', { v: 1, day: '2026-12-18', events: [mk('2026-12-18', '/2026/12/b.html')] });
+
+  // The clean-window read passes a full instant. '2026-12-18' < '2026-12-18T15:00:00Z' as
+  // strings, so an uncut bound dropped the whole boundary day.
+  const out = await stats.rollup({ since: '2026-12-18T15:00:00Z' });
+  assert.equal(out.totals.views, 1, 'the boundary day is inside the window');
+  assert.equal(out.days.length, 1);
+  assert.equal(out.days[0].day, '2026-12-18');
+
+  const before = await stats.rollup({ until: '2026-12-17T23:00:00Z' });
+  assert.equal(before.totals.views, 1, 'and a timestamp upper bound includes its own day too');
+  assert.equal(before.days[0].day, '2026-12-17');
+});
+
 test('with no store the rollup says so instead of reporting zeros', async () => {
   const saved = process.env.MEASURE_BLOB_READ_WRITE_TOKEN;
   delete process.env.MEASURE_BLOB_READ_WRITE_TOKEN;

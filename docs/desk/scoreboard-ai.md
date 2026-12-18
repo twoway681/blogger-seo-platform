@@ -30,7 +30,29 @@ not an audience number, so it is never one of the four.
 | Posts published | **2** today; **12 of 12 due** for the week | live blog feed, counted 20:58 IST | final |
 | Share of URLs indexed | **8 of 14 = 57%** verified (per-URL inspection, 17 Dec 22:30); the two posts published today are **not recorded**; the site report still reads 6 of 17 at its 14 Dec update | per-URL URL Inspection of 17 Dec; Search Console Page indexing report | final for the 14 posts inspected; the two new ones are a gap, not a zero |
 | Impressions | **3**, clicks 0, average position 58.7 - unchanged for a fourth day | Search Console performance, Google's data now covers 11-16 Dec | provisional (16 Dec may still move) |
-| Reader-days | **`not instrumented`** - the counter cannot be shown to write at all | `/api/readers?since=2026-12-17T15:30:00Z` plus tonight's proof of life | not a zero, and not counted for Saturday until it passes |
+| Reader-days | **0** for 18 Dec (`measured zero`), from the moment the counter started writing; every day before tonight is `not instrumented` | `/api/readers` read 22:57 IST after the one-write-per-event deploy, plus two labelled `?desk=1` loads | measured zero for 18 Dec only; earlier days cannot be counted either way |
+
+### Correction, 23:00 IST - the counter writes, and my first reading of it was wrong
+
+The 21:00 capture recorded reader-days as `not instrumented` on the strength of two things: a
+clean-window read that returned 0 events in 29.5 hours, and a labelled `?desk=1` load that left
+no trace. Both were real observations. Neither was the whole story.
+
+- **The counter writes now.** After the platform's one-write-per-event deploy, two labelled
+  `?desk=1` loads are recorded: `/api/readers` at 22:57 IST shows **deskHits 2** on AI Pulse and
+  **1** on the games blog. A post page opened with the flag leaves a desk hit within seconds, so
+  the instrument can be shown to work.
+- **There were no non-desk page loads today.** Views stayed at 47 and the per-day rows end on 17
+  December, so 18 December is a **`measured zero`**: no reader, and this time the instrument is
+  known to be able to say so. Everything before tonight stays `not instrumented` - the desk's own
+  testing and the lost-buffer bug make those days unmeasurable, and Saturday's number can only
+  speak for 18 December onward.
+- **And my 29.5-hour zero was partly a bug of ours, not the platform's.** `rollup()` compared
+  each event's date-only `day` (`2026-12-18`) against the clean window's full timestamp
+  (`2026-12-18T15:00:00Z`). As strings the date sorts first, so every event on the boundary day
+  was dropped - my own desk hit included. Fixed in `server/stats/rollup.js` with a test that
+  pins a timestamp bound to its own day; the fix is on this branch and does nothing until it is
+  deployed.
 
 ### Posts published
 
