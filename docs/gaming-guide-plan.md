@@ -156,6 +156,18 @@ usually wrong for the reader's machine.
 - GamersNexus game benchmarks, for the settings that hit the CPU.
 - One AMD-side source, so the page is not written entirely from NVIDIA's numbers.
 
+### Status, 18 December 2026
+
+Drafted: `docs/desk/drafts/which-graphics-settings-affect-performance.md`. Runner exit 0,
+claim gate clear with four pasted sources, 1,556 words, SEO analyzer 98. The table carries
+fourteen rows across four TechSpot articles (Forza Horizon 6, Crimson Desert, Cyberpunk 2.0,
+and the 36-game ray tracing investigation), each row naming the outlet, the card, the
+resolution and the date.
+
+The rule that allowed it, from main on 18 December: a reference table can be built from named
+outlets, a causal claim needs our own measurement. That is also why the shader guide is
+parked: its claim is causal.
+
 ### Why it is not a morning page
 
 Every percentage has to arrive with the test that produced it, so the research is six to ten
