@@ -57,7 +57,10 @@ function convert(md) {
       let j = i + 1;
       while (j < lines.length && !lines[j].trim()) j++;
       if (j < lines.length && /^Image:\s*/i.test(lines[j].trim())) {
-        caption = lines[j].trim().replace(/^Image:\s*/i, '');
+        // The label is part of the caption: a reader cannot tell "NVIDIA, from its blog"
+        // from a description, and dropping it here silently changed published pages.
+        // A caption the writer types is the caption that appears.
+        caption = lines[j].trim();
         i = j;
       }
       out.push('<figure>' + `<img src="${img[2]}" alt="${esc(img[1])}" loading="eager">` +
