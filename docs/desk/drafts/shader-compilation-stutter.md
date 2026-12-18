@@ -1,5 +1,9 @@
 ---
-slot: 2026-12-18T09:00+05:30
+slot: none
+slot_note: parked on 18 December. The live stutter guide already carries a shader H2 and a shader step,
+  so this draft and that page compete for one query (standards section 6, the hub condition). No slot
+  until the guides handover names what to cut and which lane-registry row moves; a queue that reads a
+  date here would put a competing page live at 09:00 and the older page would lose.
 title: What is shader compilation stutter, and why it hits PC
 focus_keyword: shader compilation stutter
 labels: Gaming, Guide, Hardware

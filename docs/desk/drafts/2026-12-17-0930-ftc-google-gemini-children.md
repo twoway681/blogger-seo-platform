@@ -1,5 +1,8 @@
 ---
-slot: 2026-12-17T09:30+05:30
+slot: none
+slot_note: published 17 December 2026 at 09:59 IST as "Gemini on by Default: FTC's $1 Billion Google
+  Settlement" (https://blogsmithai.blogspot.com/2026/12/ftc-makes-google-pay-1-billion-over.html).
+  The slot is cleared so a stale date cannot be read as a pending assignment.
 title: Gemini on by Default: FTC's $1 Billion Google Settlement
 title_note: published as "FTC Makes Google Pay $1 Billion Over Gemini Defaults", retitled at 10:11 IST to "Gemini on by Default: FTC Makes Google Pay $1 Billion", then corrected at 10:23 IST to "Gemini on by Default: FTC's $1 Billion Google Settlement" because the order is stipulated and awaits the judge - URL unchanged throughout; see the SEO handover
 focus_keyword: Gemini on by default

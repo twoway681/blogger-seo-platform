@@ -292,9 +292,10 @@ gather. A mismatch blocks until the note and the calendar agree.
 **Correction, 17 December 2026, second run.** The first-run entry above says "the games
 calendar has it at 18 December 09:00". There is no such file in the repo: `docs/desk/calendar.md`
 holds January and February dates and the standing rules, and `docs/desk/publishing-cadence.md`
-holds the morning slot at 09:00. The shader guide's note now says `2026-12-18T09:00+05:30`,
-which agrees with the cadence on the next day the gaming lane has free, and that is all it
-agrees with. Read the cadence as the calendar for slot times until a dated games calendar
+holds the morning slot at 09:00. **Correction, 18 December 2026.** The shader guide's note no
+longer carries a date at all: it is parked at `slot: none` with the reason, because the live
+stutter guide already covers the query. Everything above about which date the note held is
+history; the note now says why it holds none. Read the cadence as the calendar for slot times until a dated games calendar
 exists, and do not write "the calendar" for a rule that comes from the cadence.
 
 ## 5. The block log
@@ -377,7 +378,8 @@ found, in the order to fix them.
 2. `read-2`: "readings from 13 to 16 December" becomes "three-hourly windows from 13 to 16
    December", because the tracker's daily row for 16 December is flat and partial.
 
-**Shader guide (draft, slot 18 Dec 09:00).** No block. Two conditions.
+**Shader guide (draft, parked at slot: none on 18 December).** No block. Two conditions, and the
+park is the first of them: the guide does not take a slot until the competing page is resolved.
 
 1. `img-4`: drop "published by Activision" from the caption, or move the publisher into the
    body with a source.

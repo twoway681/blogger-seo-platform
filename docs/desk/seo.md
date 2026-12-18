@@ -98,7 +98,7 @@ stronger than "Semafor says". Two edits, both one line:
 
 ### 1.4 The shader draft is the games desk's, not this one
 
-`shader-compilation-stutter.md` is a Setve Guides piece (slot 18 December 09:00). It fits
+`shader-compilation-stutter.md` is a Setve Guides piece, parked on 18 December with no slot. It fits
 the result line; its keyword is in the title and the lede but in no H2, and
 `docs/desk/2026-12-17-standards-handover.md` already flags it as competing with the live
 stutter guide for the same query. Left to the games desk.
