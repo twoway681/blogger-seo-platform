@@ -131,17 +131,13 @@ then 13.
     General rule from the same evening: where a fetch disagrees with a report that carries a
     timestamp, believe the report.
 
-16. **The post-page header prints the Blogger profile name, not the publication name.**
-    Read from the served pages on 18 December: the header of a live AI Pulse post says
-    `blogsmith` and the header of a live Setve Guides post says `setveguides`, while the same
-    AI Pulse post signs off in the body as "By AI Pulse". The 16 December decision above is
-    explicit - the publication name in the author slot, never the Blogger profile name, never
-    an invented person - so this is a theme defect, not a content one.
-    Evidence: `blogsmithai.blogspot.com/2026/12/britains-ai-plan-buys-in-and-guardrails.html`
-    and `setveguides.blogspot.com/2026/12/metroid-ravenous-release-date-platforms.html`,
-    both read 18 December 2026.
-    Work: fix the author includable in the applied theme on both blogs, then read both post
-    pages again and record the header text verbatim.
+16. **WITHDRAWN - the header wordmark is a design decision, not a defect.** This item claimed the
+    post-page header was leaking the Blogger profile name, because it reads `blogsmith` on AI Pulse
+    and `setveguides` on Setve Guides. It is not: on 16 December the desk owner asked for the address
+    name without the trailing "ai", set small and quiet like Medium's wordmark, and approved the
+    result on a screenshot. The theme hardcodes it deliberately. Do not reopen this, and do not
+    replace it with `data:blog.title` - that would undo a decision the owner made and checked.
+    The byline is separate and is fine: every live post serves "By <publication>" in the body.
 
 17. **The publish path must block a post with no "The short answer" block.**
     `editor-standards.md` §12.2 now requires the block on both desks. The 15 December AI Pulse
