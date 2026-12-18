@@ -314,3 +314,11 @@ rules, not preferences:
   at 19:00 that day, so the events were instrumentation calls, not page loads. Reader-days is
   one of the four Saturday numbers and it has to mean a person.
 
+### The proof of life, every evening
+
+Before the evening review records a reader-days number, open one live post with `?desk=1` in a
+real browser and read `deskHits` back from `/api/readers` within a minute. A desk hit is the
+instrument proving it can write. If it does not appear, the counter is not measuring anything
+and the review says `not instrumented` with that reason - never `0`. On 18 December a labelled
+load left no event: the collector buffers and flushes at 20 events or after 45 seconds, and the
+instance is frozen before the timer runs, so a quiet post's view is never stored.
