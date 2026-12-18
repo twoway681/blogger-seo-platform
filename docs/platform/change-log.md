@@ -599,3 +599,18 @@ post was then deleted (204, read-back 404, URL 404) and its draft record removed
 
 **Audited.** Both blogs hold 20 live posts and zero drafts, and the 09:02 attempt left a
 `status: failed` row, not a false published one. No ledger row needed correcting.
+
+## 2026-12-18 - the morning slot's wake was told the answer before it looked
+
+**What went wrong.** The 09:30 AI Pulse slot published nothing and the blog sat at 14 posts until a
+human asked why. The cron fired on time. Its prompt said: "Today's 17 December post is published
+already: <FTC url> - if that is the newest post, do NOT publish another; just verify it." That
+sentence was true on the 17th and false on the 18th, and the wake followed it: it found the FTC
+post as the newest, verified it, and left the slot empty.
+
+**Change.** The prompt now refuses to carry a date's worth of state. It reads the blog, publishes
+only if no post carries today's date, and if a publish is refused it names the refusing rule in the
+first line of its report.
+
+**The lesson.** A scheduled prompt that states today's condition is a stale fact with a schedule
+attached. The wake should be told what to check, never what the check will find.
