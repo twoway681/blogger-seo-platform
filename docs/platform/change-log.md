@@ -541,3 +541,22 @@ header and posts, no beacon. Hub and all-posts pages: 200, 19 and 27 entries. 36
 
 **What the numbers mean now.** Reads recorded before this change on AI Pulse are double-counted.
 Report them as such; do not halve them and present the result as clean.
+
+## 2026-12-18 - a logo is not an image of the subject
+
+**Change.** The publish gate refuses a hero that looks like a wordmark: the file name, the credit or
+the alt text matching `logo`, `wordmark`, `brandmark`, `brand-mark` or `lockup` produces
+`image-wordmark`, and it blocks the way a missing image blocks. A page that genuinely needs the mark
+passes `imageSource.logoReason` saying why the mark is the subject.
+
+**Why.** The Nvidia post shipped with `01-nvidia-logo-vert-500x200-2c50-d.png`, alt text "Nvidia's
+corporate mark on a white background", as its hero. It passed every check we had, because a logo is
+an image with a credit. It tells the reader nothing about four halted chips, and it makes a finished
+page look machine-assembled. The same failure as the stock photograph of a call-centre headset on
+the Skydive post, wearing a different file name.
+
+**Also.** That post's hero is now NVIDIA's own product image of the RTX PRO 5000 Blackwell, from the
+card's product page, captioned and linked. datePublished unchanged at 2026-12-17T19:28, live score
+100, one beacon, one breadcrumb.
+
+**Verified.** Suite 381/381, including that the wordmark is refused and that a stated reason clears it.
