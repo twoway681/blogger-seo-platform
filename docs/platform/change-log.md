@@ -560,3 +560,21 @@ card's product page, captioned and linked. datePublished unchanged at 2026-12-17
 100, one beacon, one breadcrumb.
 
 **Verified.** Suite 381/381, including that the wordmark is refused and that a stated reason clears it.
+
+## 2026-12-18 - the image rule reads the credit, not the field name
+
+**What went wrong.** A post whose picture arrived as pasted HTML had no `imageSource` record, so the
+gate refused it as uncredited even though the editor's IMAGE CREDIT field was filled in correctly.
+The rule was written to make sure nothing goes out uncredited; it had become a test of which field
+was used.
+
+**Change.** The publish path resolves the credit from the request or the draft's own
+`imageSource.credit`, fills the url from the body's hero image when none was supplied, and passes
+that to the gate. The resolved source is written onto the draft and into a new
+`image_source_json` column on the ledger row. It still refuses when no credit exists anywhere, and
+a supplied url that disagrees with the body's hero is still a named mismatch.
+
+**Why it matters now.** The games desk had a finished draft waiting on the 09:00 slot that would
+have failed for a credit it had already given.
+
+**Verified.** Suite 382/382, including a publish of a pasted-HTML draft carrying only a credit.
