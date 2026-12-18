@@ -578,3 +578,24 @@ a supplied url that disagrees with the body's hero is still a named mismatch.
 have failed for a credit it had already given.
 
 **Verified.** Suite 382/382, including a publish of a pasted-HTML draft carrying only a credit.
+
+## 2026-12-18 - a write to Blogger is not a publish
+
+**What went wrong.** The 09:02 GTA 6 publish was reported complete and its draft record was marked
+`status: published`, while Blogger held the post as a draft waiting on a "Publish post?"
+confirmation. The feed showed nothing; the editor finished it by hand in Blogger's own editor. The
+record's `publishedUrl` was the blog's home page, which is the tell: a draft comes back with the
+blog home, a live post with its own permalink.
+
+**Change.** After the write, the publish path reads the post back and requires a permalink. Anything
+else fails with `not_live_after_publish`, and nothing is marked and no published row is written. The
+draft's `publishedUrl` now comes from that read-back rather than from the write's response. Blogger's
+post resource carries no status field, so the URL is the signal - checked against both a live post
+and the draft that caused this.
+
+**Verified end to end.** A throwaway draft was published through the route with the test flag:
+`liveCheck {status: "LIVE", url: .../test-publish-confirmation-check.html}`, status published. The
+post was then deleted (204, read-back 404, URL 404) and its draft record removed. Suite 383/383.
+
+**Audited.** Both blogs hold 20 live posts and zero drafts, and the 09:02 attempt left a
+`status: failed` row, not a false published one. No ledger row needed correcting.
