@@ -679,3 +679,21 @@ anywhere still refused, and a second picture not lending its credit to the first
 tonight's posts are in that state in their served HTML - the kill-switch caption reads "NVIDIA, from
 its Fleet Intelligence technical blog" with no "Image:" in front - so the rule fires on the drafts
 as the editors write them, not on what the compose step left on the page.
+
+## 2026-12-18 - the caption keeps the word that makes it a credit
+
+**Decision, owner, 19:35.** A served caption read "NVIDIA, from its Fleet Intelligence technical
+blog". That is a description, not a credit: the word that tells a reader who the picture belongs to
+was gone. Compose keeps the caption exactly as the writer wrote it, on every post from here.
+
+**Checked before changing anything.** Compose was not the thing dropping it. The Silksong body went
+out tonight with "Image: Team Cherry, from the Steam store page" intact from the editor's HTML to
+the served page; the kill-switch draft's own HTML had no label in its figcaption, because the label
+was lost when the markdown was turned into HTML before the draft reached the app. So the code
+already preserves it, and one live page was missing it.
+
+**Changed.** A test pins the behaviour - a figcaption labelled "Image: ..." survives compose - so a
+future sanitiser change cannot drop it silently. The kill-switch page's caption was corrected in
+place through the update route: it now reads "Image: NVIDIA, from its Fleet Intelligence technical
+blog", verified on the served page with the beacon, the breadcrumb, the single H1 and the 19:28
+publish date all unchanged. Suite 393/393.

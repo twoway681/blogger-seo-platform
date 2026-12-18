@@ -88,3 +88,15 @@ test('a body whose beacon script was stripped gets the snippet back, not an orph
   assert.equal((out.payload.content.match(/<script/g) || []).length, 1, 'and only one copy of it');
   assert.ok(out.measured, 'the payload reports itself as instrumented');
 });
+
+// The caption is the writer's sentence, and the word that makes it a credit is part of it.
+// On 18 December a served page read "NVIDIA, from its Fleet Intelligence technical blog",
+// which a reader cannot tell from a description. The label is preserved on the way out; this
+// pins that, so a future sanitiser change cannot quietly drop it.
+test('a caption keeps the label that makes it a credit', () => {
+  const { composePostPayload } = require('../server/seo/compose');
+  const html = '<p>Body.</p><figure><img src="https://example.com/a.jpg" alt="A" />'
+    + '<figcaption>Image: Team Cherry, from the Steam store page.</figcaption></figure>';
+  const out = composePostPayload({ blogId: 'b', blogUrl: 'https://example.blogspot.com', title: 'T', html });
+  assert.match(out.payload.content, /Image: Team Cherry, from the Steam store page\./);
+});
