@@ -3,10 +3,26 @@
 Owner: design editor, branch `desk/design`. Blog: https://setveguides.blogspot.com
 (Contempo/Indie stock theme, blog id `4543694613019531946`).
 
-**State: built and measured locally, not yet applied to the live theme.** The blocks
-are in `reports/theme/setve-blocks-20261217.css`. The live theme still carries the
-`bs-*` blocks copied from AI Pulse (saved at `reports/theme/setve-blocks-20261216.css`).
-Applying is one paste pass; the procedure and the rollback are at the bottom.
+**State: live and verified, 18 December 2026.** The blocks are in
+`reports/theme/setve-blocks-20261217.css` and they are in the theme (the old `bs-*`
+blocks copied from AI Pulse are gone; they are saved at
+`reports/theme/setve-blocks-20261216.css` if the old look has to come back).
+
+Checked on the live pages in the signed-in browser at 360x740 and 1280x900: header 52px,
+lead headline 25px on a phone, `.post-title` 29px over `h2` 20px on a post, body
+`system-ui` 17px, grid areas live, no horizontal overflow at either width. Screenshots
+of the live pages: `reports/renders/design-setve-2026-12-17/` is the local harness; the
+live captures are the ones the run on 18 December took through the browser.
+
+### The trap that bit this theme once: escaped quotes
+
+When the blocks were first pasted, six of the eight arrived in the theme with `"`
+stored as `&quot;` (they had gone through a path that HTML-escaped them). Blogger stores
+that way and **decodes on output**, so the live CSS was fine - `content:""` and
+`grid-template-areas:"title thumb"` both computed correctly on the live page. Do not
+"fix" `&quot;` in the theme editor without checking the live page first: what matters is
+whether the served page carries the raw quote, and it does. What would break it is a
+double escape (`&amp;quot;`), which is worth grepping for after any paste.
 
 Screenshots, all from the live pages rendered locally with the new blocks swapped in
 (`reports/renders/design-setve-2026-12-17/`):
@@ -74,35 +90,49 @@ Paste in this order. Each `<style>` block is independent.
 2. **The excerpt still carries a caption.** Clamping to 3 lines (2 on a laptop) hides
    the cut-off tail on these posts, but the caption text is in Blogger's snippet
    itself. The real fix is the theme's snippet includable, which is markup, not CSS.
-3. **A post is split mid-sentence around its hero image.** On
-   `metroid-ravenous-release-date-platforms.html` the source has `…carries the platform
-   and th` / [image + caption] / `e date together: "Releases 1/28/27"…`. That is in the
-   post body, so it needs the editor, not the theme. Worth a content fix.
+3. **A post was split mid-sentence around its hero image.** On
+   `metroid-ravenous-release-date-platforms.html` the source had `…carries the platform
+   and th` / [image + caption] / `e date together: "Releases 1/28/27"…`. The editor fixed
+   it on 18 December (the page now reads "carries the platform and the date together") and
+   added a "The short answer:" standfirst, so the lede is no longer one bold block. Worth
+   a standards rule: an image goes after a paragraph break, never inside one.
 4. **The h1 is still the theme's markup.** The post title renders as `h3.post-title`;
    CSS cannot promote a heading. Queue item 2 in `docs/platform/queue.md`.
+5. **The mobile header carries Blogger's own menu button.** On a phone the bar reads
+   [menu] [wordmark] … [search]. The button is the only route to the pages, so it stays
+   even though `sv-chrome` would rather have the wordmark at the left edge. When the Pages
+   widget gets the hub and the footer pages, the nav row in `sv-chrome` takes over and the
+   menu button can be hidden.
 
-## Applying it to the live theme
+## How it was applied (for the next change)
 
-The Blogger API cannot write a theme; this is the UI. Same procedure the AI Pulse pass
-used, and the reason it is written down is that a half-applied theme is worse than the
-old one.
+The Blogger API cannot write a theme; this is the UI, and the route in is not guessable:
+`blogger.com/blog/theme/...` and `.../themes/<id>/edit` both 404. The working path is
+Theme (`blogger.com/blog/themes/<blogId>`) > **More actions** > *Edit the source code for
+your current theme*, which opens `blogger.com/blog/themes/edit/<blogId>`.
 
-1. Blogger > Theme > Edit HTML. Read the whole CodeMirror value
-   (`document.querySelector('.CodeMirror').CodeMirror.getValue()`), save it as
-   `reports/theme/setve-theme-<date>-before.xml`. Chunk the read at ~25KB and check the
-   chunk count against the string length before trusting the file.
-2. In that same editor: delete the seven `bs-*` blocks (they are saved verbatim in
-   `reports/theme/setve-blocks-20261216.css`) and paste the eight `sv-*` blocks in the
-   order above, at the same place: after the last `bs-` block, before
-   `<meta content='max-image-preview:large' name='robots'/>`.
-3. Keep the `a.bs-wordmark` anchor in the blog-name block. `sv-chrome` styles it; it is
-   the only markup the design depends on.
-4. Save, then load the home page and a post at 360 and at 1280 and compare with the
-   `after-*` screenshots. Re-run the measurements below.
+1. Read the editor value in the page (`document.querySelector('.CodeMirror').CodeMirror`)
+   and keep it in a window variable as the undo copy before touching anything.
+2. Do the edit in the page and write it back with `CodeMirror.setValue()`. Pasting 28KB
+   through the UI is what produced the escaped quotes; a script that sets the value from
+   a file keeps the quotes intact. The blocks go immediately before `</head>`, after the
+   `b:skin` CSS, so they win the cascade.
+3. Click **Save** (top right). Blogger re-serialises the theme, which is why the stored
+   copy shows `&quot;` - see the note above.
+4. Verify on the live pages, not the editor: 360x740 and 1280x900, home and a post. The
+   sandbox's own `curl` gets a reCAPTCHA from Blogger, so the browser is the only way to
+   see the served HTML.
 5. Release the browser lease as soon as the check passes, before writing the report.
 
 Rollback: re-apply `reports/theme/setve-blocks-20261216.css` in place of the `sv-*`
-blocks, or restore the saved XML.
+blocks, or restore the theme from Blogger's own Restore menu.
+
+### One change that is not mine
+
+`sv-shell` as it sits in the theme shows the footer again (`#footer` with the Blogger
+attribution, muted, 12.5px) instead of hiding it. Whoever applied the blocks made that
+call; it is kept, because hiding "Powered by Blogger" was my choice, not the blog's.
+The stock photo credit ("Theme images by Michael Elkan") stays hidden.
 
 ## The numbers to re-check after applying (360x740)
 
