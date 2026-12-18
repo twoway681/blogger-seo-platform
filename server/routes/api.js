@@ -794,6 +794,33 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     result = await provider.insertPost(user, post.blogId, payload, saveTokens(user.id));
   }
 
+  // A write to Blogger is not a publish. On 18 December a post was reported published and given a
+  // ledger row while Blogger held it as a draft, waiting on a "Publish post?" confirmation - the
+  // record said done and the feed showed nothing. So the post is read back and its status checked
+  // before anything is marked: a draft means the publish has not happened.
+  let liveCheck = null;
+  if (!dryRun && mode === 'publish' && provider.isGoogle() && result && result.id) {
+    try {
+      const live = await provider.getPost(user, post.blogId, result.id, saveTokens(user.id));
+      const state = String((live && live.status) || '').toUpperCase();
+      liveCheck = { id: String(result.id), status: state || 'unknown', url: (live && live.url) || result.url || null };
+      if (state !== 'LIVE') {
+        const err = new Error(state === 'SCHEDULED'
+          ? 'Blogger holds this post as scheduled, not live. The publish has not happened.'
+          : `Blogger holds this post as ${state || 'not live'}, not published. The publish has not happened - the post is on the blog as a draft and needs publishing there.`);
+        err.code = 'not_live_after_publish';
+        err.status = 502;
+        err.live = liveCheck;
+        throw err;
+      }
+    } catch (err) {
+      if (err.code === 'not_live_after_publish') throw err;
+      // A read that fails is not proof either way. Say so rather than claiming a publish.
+      console.warn(`[publish] could not read the post back to confirm it is live: ${err.message}`);
+      liveCheck = { id: String(result.id), status: 'unverified', url: result.url || null, error: err.message };
+    }
+  }
+
   const newStatus = dryRun ? 'live_dry_run' : mode === 'draft' ? 'draft' : mode === 'schedule' ? 'scheduled' : 'published';
   // /publish-now publishes a post that has no stored draft (post.id is null);
   // every stored draft gets its publish result written back to the store.
@@ -968,6 +995,7 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     // because a post without it can never show a reader number, and the report has
     // to say that rather than print a zero.
     measure: { instrumented: Boolean(readerInstrumented), endpoint: config.measure.enabled ? config.measure.endpoint : null },
+    liveCheck,
     relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb,
     // The credit resolved for this publish, so the ledger row can carry what the page went out with.
     imageSource: resolvedImageSource,
