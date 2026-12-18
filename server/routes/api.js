@@ -539,7 +539,11 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
   const startedAt = new Date().toISOString();
   // `test` marks a payload that exists to prove the pipeline works. The ledger keeps
   // the row and leaves it out of every count (server/ledger isTestPayload).
-  const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt, test: opts.test === true };
+  const base = {
+    userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt, test: opts.test === true,
+    // Kept with the page so a later edit is checked against the same evidence.
+    sourcesJson: JSON.stringify(Array.isArray(post.sources) ? post.sources : []),
+  };
   try {
     const out = await runPublish(user, post, mode, scheduledAt, opts);
     // A re-publish of a page that was already on the blog is a revision of that page, not a
@@ -552,6 +556,7 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
           post,
           bloggerPostId: post.bloggerPostId,
           url: out.result && out.result.url,
+          sources: Array.isArray(post.sources) ? post.sources : [],
           revision: {
             at: new Date().toISOString(),
             by: user.email || String(user.id),
@@ -1317,7 +1322,9 @@ async function livePostForUpdate(req) {
     metaDescription: '',
     focusKeyword: row.focusKeyword || '',
     labels: '[]',
-    sources: [],
+    // The evidence this page was last checked against. Without it an update is checked
+    // against nothing, and every figure already on the page comes back unverifiable.
+    sources: Array.isArray(row.sources) ? row.sources : [],
     revisions: [],
     publishedAt: published,
     liveOnly: true,
@@ -1371,7 +1378,10 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   const claims = checkClaims({ title, html, sources, acknowledgement: claimReview });
   logClaimBlock({ where: 'update-published', title, result: claims, sourceCount: sources.length });
   if (claims.blocking && !dryRun) {
-    const err = new Error(`Update blocked: ${claims.blockingCount} claim(s) failed the pre-publish check.`);
+    const noSources = !sources.length
+      ? ' This page has no stored sources, so the figures already on it cannot be checked: supply the sources for the sentences this edit touches.'
+      : '';
+    const err = new Error(`Update blocked: ${claims.blockingCount} claim(s) failed the pre-publish check.${noSources}`);
     err.code = 'claims_blocked';
     err.status = 409;
     err.check = claims;
@@ -1449,6 +1459,14 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
 
   let verification = null;
   let publishedAtCheck = null;
+  // The page this revision is verified at and recorded against. A row for a post published
+  // outside this app can carry the blog home as its url, and checking that reads the wrong
+  // page: the update is then reported as unverified ("0 H1, missing beacon") when it landed.
+  // Same rule as the canonical above - the stored post URL if it is one, else the URL
+  // Blogger gave us for this post.
+  let postUrlForVerify = /\/\d{4}\/\d{2}\//.test(String(post.publishedUrl || ''))
+    ? post.publishedUrl
+    : (liveUrl || post.publishedUrl);
   if (!dryRun) {
     await provider.updatePost(req.user, post.blogId, post.bloggerPostId, payload, saveTokens(req.user.id));
     // The assertion, the same shape as the body check: read the post back and prove the
@@ -1472,7 +1490,10 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
         publishedAtCheck = { before: livePublishedAt, after: null, moved: null, error: err.message };
       }
     }
-    verification = await verifyRendered(post.publishedUrl, { title, focusKeyword: post.focusKeyword });
+    if (liveUrl) postUrlForVerify = /\/\d{4}\/\d{2}\//.test(String(post.publishedUrl || ''))
+      ? post.publishedUrl
+      : liveUrl;
+    verification = await verifyRendered(postUrlForVerify, { title, focusKeyword: post.focusKeyword });
     if (!verification.ok) {
       const failed = (verification.checks || []).filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`).join('; ');
       console.warn(`[update] the live page did not verify after the update: ${failed || verification.error}`);
@@ -1526,7 +1547,8 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
         userId: req.user.id,
         post: { ...post, title, publishedAt: publishedAt || post.publishedAt || null },
         bloggerPostId: post.bloggerPostId,
-        url: post.publishedUrl,
+        url: postUrlForVerify,
+        sources,
         revision,
         seoScore: typeof analysis.score === 'number' ? analysis.score : null,
         verification,

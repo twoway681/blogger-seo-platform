@@ -68,10 +68,13 @@ const FIELDS = [
   ['revisions_json', 'revisionsJson'],
   ['live_seo_score', 'liveSeoScore'],
   ['live_seo_json', 'liveSeoJson'],
+  ['sources_json', 'sourcesJson'],
   ['created_at', 'createdAt'],
 ];
 
-const LIST_COLUMNS = FIELDS.filter(([, key]) => !['seoJson', 'relatedLinksJson'].includes(key)).map(([col]) => col).join(', ');
+// sources_json is left out of the list query: it carries pasted source text, and the log
+// is a list, not a document. getPublish still reads it whole.
+const LIST_COLUMNS = FIELDS.filter(([, key]) => !['seoJson', 'relatedLinksJson', 'sourcesJson'].includes(key)).map(([col]) => col).join(', ');
 
 function newId() {
   // Time prefix keeps ids and Blob pathnames in publish order.
@@ -101,6 +104,10 @@ function fromDb(record) {
   }
   if (record.verify_json) {
     try { out.verification = JSON.parse(record.verify_json); } catch (err) { out.verification = null; }
+  }
+  out.sources = [];
+  if (record.sources_json) {
+    try { out.sources = JSON.parse(record.sources_json) || []; } catch (err) { out.sources = []; }
   }
   if (record.seo_json) {
     try { out.seo = JSON.parse(record.seo_json); } catch (err) { out.seo = null; }
@@ -300,7 +307,9 @@ async function recordPublish(entry) {
 // gains a revision: what changed, when, by whom, the digest of the body that was sent, and
 // the note. The body itself is not copied here; the draft record holds it and the digest
 // proves the revision against what is live.
-async function recordRevision({ userId, post = {}, bloggerPostId = null, url = null, revision = {}, seoScore = null, verification = null } = {}) {
+// sources: the evidence the update was checked against. Kept on the row so the next edit of
+// the same page is checked against it rather than against nothing.
+async function recordRevision({ userId, post = {}, bloggerPostId = null, url = null, revision = {}, seoScore = null, verification = null, sources = null } = {}) {
   const existing = db.prepare(
     `SELECT * FROM publishes WHERE user_id = ? AND (post_id = ? OR (blogger_post_id = ? AND blogger_post_id IS NOT NULL))
      ORDER BY created_at DESC LIMIT 1`
@@ -319,9 +328,11 @@ async function recordRevision({ userId, post = {}, bloggerPostId = null, url = n
   if (existing) {
     db.prepare(`UPDATE publishes SET revision_count = ?, last_revised_at = ?, revisions_json = ?,
       seo_score = COALESCE(?, seo_score), verified = ?, verified_at = ?, verify_json = ?,
+      sources_json = COALESCE(?, sources_json),
       presence = COALESCE(presence, 'present'), presence_checked_at = COALESCE(presence_checked_at, ?)
       WHERE id = ?`).run(revisions.length, at, JSON.stringify(revisions),
-      typeof seoScore === 'number' ? seoScore : null, verifiedFlag, verifiedAt, verifyJson, at, existing.id);
+      typeof seoScore === 'number' ? seoScore : null, verifiedFlag, verifiedAt, verifyJson,
+      Array.isArray(sources) && sources.length ? JSON.stringify(sources) : null, at, existing.id);
     const row = fromDb(db.prepare('SELECT * FROM publishes WHERE id = ?').get(existing.id));
     decorate(row);
     await mirror(row);
@@ -358,6 +369,7 @@ async function recordRevision({ userId, post = {}, bloggerPostId = null, url = n
     revisionCount: revisions.length,
     lastRevisedAt: at,
     revisionsJson: JSON.stringify(revisions),
+    sourcesJson: Array.isArray(sources) && sources.length ? JSON.stringify(sources) : null,
     source: 'update',
     createdAt: at,
   });

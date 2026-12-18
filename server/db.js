@@ -200,6 +200,9 @@ for (const [col, decl] of [
   ['live_seo_score', 'INTEGER'],
   ['live_seo_json', 'TEXT'],
   ['image_source_json', 'TEXT'],
+  // The sources an editor supplied for a page, kept with the page so a later edit is checked
+  // against the same evidence instead of against nothing.
+  ['sources_json', 'TEXT'],
 ]) {
   try { db.exec(`ALTER TABLE publishes ADD COLUMN ${col} ${decl}`); } catch { /* column already present */ }
 }

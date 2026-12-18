@@ -614,3 +614,26 @@ first line of its report.
 
 **The lesson.** A scheduled prompt that states today's condition is a stale fact with a schedule
 attached. The wake should be told what to check, never what the check will find.
+
+## 2026-12-18 - an update is checked against the page, and against the sources it had
+
+**What went wrong.** Two things, both found while applying the games desk's three one-line fixes.
+The update route verified its own write by fetching the ledger row's URL, and the GTA 6 row carries
+the blog home there, so a correct page came back as "0 H1, missing beacon, missing BreadcrumbList".
+A check that reports failure for a page that is right trains everyone to ignore it. Separately, an
+update supplied no sources for a post it reads only from the ledger, so the claim gate refused the
+Metroid page over its own pre-existing $59.99: the figure was the vendor's, but there was no passage
+to check it against.
+
+**Changed.** `verifyRendered` now reads the page the post is actually served at - the stored post
+URL when it is one, otherwise the URL Blogger returns for that post - and the revision records that
+URL. The sources an update is checked against are kept on the ledger row (`sources_json`, added to
+the schema migration), carried into the next update of the same page, and written at publish time.
+A body edit to a page with no stored sources now says so in the refusal, instead of returning a
+generic blocked-claims message. The gate itself is unchanged: no narrowing to "only the sentences
+that changed", because a figure nobody checked is how a wrong number reaches a reader.
+
+**Verified.** Metroid Ravenous was the live case: the gate refused, Nintendo's own pages supplied
+"Regular Price: $59.99" and the Direct sentence with "roughly 15 minutes", both figures then cleared
+as quoted, and the page went out with its date and permalink intact. All three desk fixes are on the
+served pages; the desk's check flags 0 of 6. Suite 383/383.
