@@ -48,16 +48,35 @@ function isStockHost(url) {
 // `imageSource` is the record a person supplies when they choose a picture: where it came from
 // and who to credit. A stock photo is allowed only with a named reason, which is what turns
 // "the picker had something" into "a person chose this".
+// What a wordmark looks like in the data we hold: the file name, the alt text or the credit says
+// so. Deliberately narrow - it flags the obvious cases and leaves a judgement call to the person,
+// who can answer with imageSource.logoReason.
+const WORDMARK_RE = /(?:^|[/_.-])(logo|wordmark|brandmark|brand-mark|lockup)(?:[/_.-]|$)|corporate[-_]logo/i;
+
+function looksLikeWordmark(hero, imageSource) {
+  const bits = [String(hero || ''), String((imageSource && imageSource.credit) || ''), String((imageSource && imageSource.alt) || '')];
+  return bits.some((b) => WORDMARK_RE.test(b));
+}
+
 function checkImage({ html, imageSource = null, stockReason = '' } = {}) {
   const hero = heroImage(html);
   if (!hero) return [{ rule: 'image-missing', message: 'No image in the body. Choose one and record where it came from.' }];
   const failures = [];
   if (!imageSource || !String(imageSource.url || '').trim()) {
-    failures.push({ rule: 'image-source-missing', message: `The hero image has no recorded source. Send imageSource: { url, credit, licence } for ${hero}.` });
+    // The requirement is the credit. Licence is recorded when someone has it, not asked for: the
+    // editor has no field for it, and a rule that demands what the tool cannot supply is a wall.
+    failures.push({ rule: 'image-source-missing', message: `The hero image has no recorded credit. Send imageSource: { url, credit } for ${hero} - the credit is what the rule needs; licence is optional.` });
   } else if (String(imageSource.url).trim() !== hero) {
     failures.push({ rule: 'image-source-mismatch', message: `imageSource.url (${imageSource.url}) is not the hero image (${hero}).` });
   } else if (!String(imageSource.credit || '').trim()) {
     failures.push({ rule: 'image-credit-missing', message: 'imageSource.credit is empty. A picture without a credit is not usable.' });
+  }
+  // A corporate wordmark is a placeholder wearing a logo: the story is the thing the company
+  // makes, not its name in a box. It fails the same way a missing image does, because the page
+  // then looks finished while telling the reader nothing about the subject.
+  const logoReason = String(imageSource && imageSource.logoReason || '').trim();
+  if (looksLikeWordmark(hero, imageSource) && !logoReason) {
+    failures.push({ rule: 'image-wordmark', message: `The hero image looks like a logo or wordmark (${hero}). A logo is not an image of the subject: use the subject's own product or scene, or send imageSource.logoReason saying why the mark is the subject here.` });
   }
   if (isStockHost(hero) && !String(stockReason || '').trim()) {
     failures.push({ rule: 'image-stock', message: `The hero image is a stock photograph (${hostOf(hero)}). A stock photo is not an image of the subject: choose one of the actual subject, or send stockReason saying why this one is right.` });

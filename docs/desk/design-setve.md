@@ -1,0 +1,156 @@
+# Setve Guides: the look, 17 December 2026
+
+Owner: design editor, branch `desk/design`. Blog: https://setveguides.blogspot.com
+(Contempo/Indie stock theme, blog id `4543694613019531946`).
+
+**State: live and verified, 18 December 2026.** The blocks are in
+`reports/theme/setve-blocks-20261217.css` and they are in the theme (the old `bs-*`
+blocks copied from AI Pulse are gone; they are saved at
+`reports/theme/setve-blocks-20261216.css` if the old look has to come back).
+
+Checked on the live pages in the signed-in browser at 360x740 and 1280x900: header 52px,
+lead headline 25px on a phone, `.post-title` 29px over `h2` 20px on a post, body
+`system-ui` 17px, grid areas live, no horizontal overflow at either width. Screenshots
+of the live pages: `reports/renders/design-setve-2026-12-17/` is the local harness; the
+live captures are the ones the run on 18 December took through the browser.
+
+### The trap that bit this theme once: escaped quotes
+
+When the blocks were first pasted, six of the eight arrived in the theme with `"`
+stored as `&quot;` (they had gone through a path that HTML-escaped them). Blogger stores
+that way and **decodes on output**, so the live CSS was fine - `content:""` and
+`grid-template-areas:"title thumb"` both computed correctly on the live page. Do not
+"fix" `&quot;` in the theme editor without checking the live page first: what matters is
+whether the served page carries the raw quote, and it does. What would break it is a
+double escape (`&amp;quot;`), which is worth grepping for after any paste.
+
+Screenshots, all from the live pages rendered locally with the new blocks swapped in
+(`reports/renders/design-setve-2026-12-17/`):
+
+| | before | after |
+| --- | --- | --- |
+| home 360 | `before-home-360.png` | `after-home-360.png` |
+| home 1280 | `before-home-1280.png` | `after-home-1280.png` |
+| post 360 | `before-post-360.png` | `after-post-360.png` |
+| post 1280 | `before-post-1280.png` | `after-post-1280.png` |
+
+## What the blog looked like (measured at 360x740, live pages)
+
+It was AI Pulse's look copied onto a different blog: Georgia body copy, a black band
+with a floating wordmark, no navigation, and the stock theme's furniture underneath.
+
+| # | Defect | Measured | Why it read as a template |
+| --- | --- | --- | --- |
+| 1 | Section heads beat the headline | `h2` 26.16px, `.post-title` 22.4px | The page says every section is more important than the story |
+| 2 | Headline wrapped narrower than its body | title `w=280`, body `w=328` | A 24px share icon stole the headline's width |
+| 3 | Stray hyphen before the date | `post-timestamp` text was `- December 16, 2026` | An empty byline slot rendered its separator |
+| 4 | No navigation at all | `PageList` `display:none` on phones, `.tabs` 0x0 | Four posts and five pages, no way between them |
+| 5 | Excerpt cut mid-word | "…carries the platform and th Metroid Ravenous key art. Image: Nintendo. from the" | Blogger's snippet flattens the image caption into the text and cuts at N characters |
+| 6 | Material blue, no underline | links `#2196f3`, `text-decoration:none` | Stock-theme default, indistinguishable from body text |
+| 7 | Grey pill chips for labels | `.post-labels a` `background:#f7f7f7` | Reads as a widget, not as editorial furniture |
+| 8 | Popular Posts as a grey panel | `#eee` panel, 3 thumbnails, no heading | On a four-post blog it repeats the home page |
+| 9 | Header jumped between page types | home 94px, post 53px (prior measurement) | The wordmark moved 41px between page types |
+| 10 | Desktop was 760px in 1280px | `.centered` `max-width:760px` | Nothing to read on the right of a laptop screen |
+| 11 | Footer credited stock photos | "Theme images by Michael Elkan" | Credits photos the blog does not use |
+
+## What it looks like now
+
+A gaming desk, not a magazine column: a near-black masthead with one accent colour
+(vermilion `#c81e0f`), heavy sans headlines on a tight scale, square accent marks for
+meta and list items, hairlines instead of cards, and a two-column home page on a
+laptop. Body copy is `system-ui` 17px/1.62 on a phone and 18px/1.66 on a desktop, in a
+720px reading column.
+
+No web font is loaded. The theme already ships Roboto (Android's own UI font) and the
+old Georgia body was fighting it; one system sans removes the 56KB of font files the
+performance pass measured and the serif/sans clash with it.
+
+## The blocks (additive, one concern each, removable on its own)
+
+Paste in this order. Each `<style>` block is independent.
+
+| Block | What it owns | Delete it and… |
+| --- | --- | --- |
+| `sv-tokens` | palette, type scale, widths | everything else loses its variables; delete last |
+| `sv-shell` | page shell, hides sidebar/ads/attribution, reading column | the stock sidebar and footer come back |
+| `sv-chrome` | the masthead bar, wordmark, search, page links | the centred stock wordmark band comes back |
+| `sv-type` | body copy, h2/h3, links, lists, quotes, images, captions | Georgia and Material blue come back |
+| `sv-home` | lead story, compact rows, clamped excerpts | the card list with READ MORE comes back |
+| `sv-post` | headline, date line, labels line, comments frame | the 22.4px headline and pill chips come back |
+| `sv-widgets` | hides Popular Posts, restyles the pager | the grey panel comes back |
+| `sv-wide` | the >=900px layout: two-column home, 42px headline | the phone layout runs at every width |
+
+## What is still open
+
+1. **The page links are one item.** The Pages widget holds only `Home`. Gaming hub,
+   All posts, About, Contact and Privacy exist as pages but are not in the widget, so
+   the nav row is hidden rather than shipped with one item. Add them in Layout > Pages
+   and the styled row appears (`.tabs` styling is already in `sv-chrome`). This is the
+   user decision from 16 December, "each blog's hub is in the nav".
+2. **The excerpt still carries a caption.** Clamping to 3 lines (2 on a laptop) hides
+   the cut-off tail on these posts, but the caption text is in Blogger's snippet
+   itself. The real fix is the theme's snippet includable, which is markup, not CSS.
+3. **A post was split mid-sentence around its hero image.** On
+   `metroid-ravenous-release-date-platforms.html` the source had `…carries the platform
+   and th` / [image + caption] / `e date together: "Releases 1/28/27"…`. The editor fixed
+   it on 18 December (the page now reads "carries the platform and the date together") and
+   added a "The short answer:" standfirst, so the lede is no longer one bold block. Worth
+   a standards rule: an image goes after a paragraph break, never inside one.
+4. **The h1 is still the theme's markup.** The post title renders as `h3.post-title`;
+   CSS cannot promote a heading. Queue item 2 in `docs/platform/queue.md`.
+5. **The mobile header carries Blogger's own menu button.** On a phone the bar reads
+   [menu] [wordmark] … [search]. The button is the only route to the pages, so it stays
+   even though `sv-chrome` would rather have the wordmark at the left edge. When the Pages
+   widget gets the hub and the footer pages, the nav row in `sv-chrome` takes over and the
+   menu button can be hidden.
+
+## How it was applied (for the next change)
+
+The Blogger API cannot write a theme; this is the UI, and the route in is not guessable:
+`blogger.com/blog/theme/...` and `.../themes/<id>/edit` both 404. The working path is
+Theme (`blogger.com/blog/themes/<blogId>`) > **More actions** > *Edit the source code for
+your current theme*, which opens `blogger.com/blog/themes/edit/<blogId>`.
+
+1. Read the editor value in the page (`document.querySelector('.CodeMirror').CodeMirror`)
+   and keep it in a window variable as the undo copy before touching anything.
+2. Do the edit in the page and write it back with `CodeMirror.setValue()`. Pasting 28KB
+   through the UI is what produced the escaped quotes; a script that sets the value from
+   a file keeps the quotes intact. The blocks go immediately before `</head>`, after the
+   `b:skin` CSS, so they win the cascade.
+3. Click **Save** (top right). Blogger re-serialises the theme, which is why the stored
+   copy shows `&quot;` - see the note above.
+4. Verify on the live pages, not the editor: 360x740 and 1280x900, home and a post. The
+   sandbox's own `curl` gets a reCAPTCHA from Blogger, so the browser is the only way to
+   see the served HTML.
+5. Release the browser lease as soon as the check passes, before writing the report.
+
+Rollback: re-apply `reports/theme/setve-blocks-20261216.css` in place of the `sv-*`
+blocks, or restore the theme from Blogger's own Restore menu.
+
+### One change that is not mine
+
+`sv-shell` as it sits in the theme shows the footer again (`#footer` with the Blogger
+attribution, muted, 12.5px) instead of hiding it. Whoever applied the blocks made that
+call; it is kept, because hiding "Powered by Blogger" was my choice, not the blog's.
+The stock photo credit ("Theme images by Michael Elkan") stays hidden.
+
+## The numbers to re-check after applying (360x740)
+
+| | before | target |
+| --- | --- | --- |
+| `.post-title` font-size | 22.4px | 29px (title > h2 20px) |
+| `.post-title` width | 280px | 324px (full column) |
+| `.post-body p` | Georgia 17.44px/30 | system-ui 17px/27.54 |
+| header height | 62px | 52px, one row |
+| home rows | card + excerpt | lead + 92px-thumbnail rows |
+| horizontal overflow | none | none |
+
+At 1280: `.post-title` 42px, body 18px/1.66, home is `1.6fr / 1fr` with the lead's
+right rule at the column break.
+
+## Method
+
+Live HTML captured with `curl` at a mobile user agent, the `bs-*` blocks stripped and
+the `sv-*` blocks injected by a script, then rendered in headless Chrome at 360x740
+(DPR 2, Android UA) and 1280x900, with geometry and computed styles read back from the
+DOM. The numbers in the table above are from that harness, not from a screenshot.

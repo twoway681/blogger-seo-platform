@@ -38,6 +38,16 @@ Two things the gate does not do, which the rest of this file exists for:
 - It checks figures against pasted source text. If the pasted text is thin, the figure
   passes on a weak match.
 
+**Paste the whole release, not the paragraphs with numbers in them (18 December 2026).** A
+claim whose sentence is absent from the paste does not look like an unsourced claim to the
+gate. It looks like a sentence with no figure in it, so there is nothing to match and the
+gate stays quiet. The FTC piece passed with four of its specific claims missing from its
+sources file and all four present in the live pages: the April 2025 notice update, the
+order's requirement to implement a program to comply with the COPPA Rule, the author's job
+title, and a product detail. The copy was right and the file could not prove it. The rule is
+the whole source, or the whole section the claims come from, pasted in. A sources file at
+half the length of the page it cites is a warning, not a saving.
+
 ## 2. The image rule (blocking, from 16 December 2026)
 
 **Every post and every evergreen page carries at least one real image of its actual
@@ -171,6 +181,12 @@ than having no checker. Every rule below was fixed after it caught a good piece:
 - The quote check fired on any straight quote, so 46 normal inline quotations read as a
   defect. It fires only on quoted text set as link text.
 
+`voice-1` and a long quotation. On the GPU kill switch piece the check fired four times and
+every one was Lutnick saying "I think" inside quoted testimony. A quoted speaker keeps their
+I (§4.16), so the check is meant to skip quoted spans and does not. Until it does, a `voice-1`
+flag on a piece built on direct quotation is read by a person rather than obeyed, and the
+person should say which instances were quoted and which were the writer's.
+
 `img-2` and an apostrophe in the alt. Re-verified on 17 December with a synthetic draft whose
 alt reads "Oracle's funding bridge chart, showing vendor financing and prepayments": the
 attribute parses as one value and does not block, so the fix from 16 December holds. A writer
@@ -292,10 +308,13 @@ gather. A mismatch blocks until the note and the calendar agree.
 **Correction, 17 December 2026, second run.** The first-run entry above says "the games
 calendar has it at 18 December 09:00". There is no such file in the repo: `docs/desk/calendar.md`
 holds January and February dates and the standing rules, and `docs/desk/publishing-cadence.md`
-holds the morning slot at 09:00. The shader guide's note now says `2026-12-18T09:00+05:30`,
-which agrees with the cadence on the next day the gaming lane has free, and that is all it
-agrees with. Read the cadence as the calendar for slot times until a dated games calendar
-exists, and do not write "the calendar" for a rule that comes from the cadence.
+holds the morning slot at 09:00. Read the cadence as the calendar for slot times until a dated
+games calendar exists, and do not write "the calendar" for a rule that comes from the cadence.
+
+**Correction, 18 December 2026.** The shader guide's note no longer carries a date at all: it
+is parked at `slot: none` with the reason, because the live stutter guide already covers the
+query. Everything above about which date the note held is history; the note now says why it
+holds none.
 
 ## 5. The block log
 
@@ -323,6 +342,15 @@ being read.
 | 17 Dec 2026, second run | Decepticon (held draft) | `voice-1` | Five first-person singulars, the same ones logged yesterday and still there: "when I read it", "I found no other technical account", "I found no independent test", "I did not find that line in the README I read". |
 | 17 Dec 2026, second run | Decepticon (held draft) | `read-2` | "Its readings from 13 to 16 December all show a gain" against the tracker's own daily row for 16 December, which reads "+0 ... partial". Its three-hourly windows all gain; the daily reading does not. Say which reading is meant. |
 | 17 Dec 2026, second run | Shader guide (draft) | `img-4` | The caption says the game is "published by Activision". The Microsoft post that supplies the screenshot and the Modern Warfare 4 identification does not name a publisher. |
+| 18 Dec 2026 | Oracle capex (held draft) | `head-1` | Title: "Oracle AI Capex: Who Pays for a $90 Billion Build?" The $90 billion is the floor of the fiscal 2027 capex guidance, which the body prints as "$90 billion to $95 billion", and it is smaller than the $110 billion deferral the piece is about and a fraction of the ~$220 billion the release's own chart puts on the remaining buildout. The headline states a figure the body's arithmetic contradicts: a reader who adds the deferral to the build finds more deferred than built. |
+| 18 Dec 2026 | Oracle capex (held draft) | `head-1` | The lede sentence logged yesterday is unchanged: "vendor financing that Semafor reported comes from Nvidia", and "the chipmaker behind it are both financing the build". Semafor reported a $15.7 billion equipment facility, undrawn at 30 November per the 10-Q; Oracle's $25 billion of contracted vendor financing is not attributed to Nvidia by anyone. The headline was rewritten, the sentence the headline rests on was not. |
+| 18 Dec 2026 | Shader guide (parked) | `img-4` | The caption still reads "published by Activision", the fix logged yesterday. The draft is parked on the hub condition, so this is the thing to do while it waits. |
+| 18 Dec 2026 | FTC Google settlement (live, 17 Dec 09:59 IST) | 4.14 | "In November we wrote about California's executive order on an AI emergency shutoff". That post is dated 12 December 2026 and opens by saying Newsom signed the order on 11 December 2026. Nothing we published on it was in November. The link is right and the date in front of it is wrong. |
+| 18 Dec 2026 | FTC Google settlement (live) | sources file | Four of the article's specific claims are not in the pasted passages: the April 2025 notice update, the order's requirement to "implement a program" to comply with the COPPA Rule, Chris Phillips' title, and Guided Learning running "in AI Overviews and AI Mode". All four are in the live pages, which were fetched and read, so the copy is right and the sources file is about half the release (3,301 characters pasted against 6,772 live). A clean gate over a partial paste is not a cleared piece. |
+| 18 Dec 2026 | GPU kill switch (published 19:30) | attribution | McGuire was quoted as saying the technology "may not be reliable" and "cannot substitute for export controls". Those are Reuters' words for his point; his own sentence is the "eggs into the chip tracking basket" one. Fixed before the slot by unquoting the paraphrase and naming it as Reuters'. A quotation mark is a claim about who said the words. |
+| 18 Dec 2026 | GPU kill switch (published 19:30) | `img-2` | The alt said "total rack power of 1.30 megawatts"; the overlay in the picture reads "Total Superpod Power". One word, and the alt otherwise matched the image: the racks, the BMC/GPU/SWITCH tabs, the workload ring, 1.30 MW. |
+| 18 Dec 2026 | GPU kill switch (published 19:30) | editor-standards 3 | The focus keyword "GPU kill switch" was in the title and the labels but not the lede or an H2. Fixed with one clause in the lede; the keyword check is still not in the runner. |
+| 18 Dec 2026 | GPU kill switch (published 19:30) | `slot-1` | The slot line read "this is tonight's slot and it is live", before it was live. A queue that reads the slot field could take that as already published and skip it. Now "the slot is confirmed". |
 
 ## 6. What the Editor must change
 
@@ -377,14 +405,48 @@ found, in the order to fix them.
 2. `read-2`: "readings from 13 to 16 December" becomes "three-hourly windows from 13 to 16
    December", because the tracker's daily row for 16 December is flat and partial.
 
-**Shader guide (draft, slot 18 Dec 09:00).** No block. Two conditions.
+**Shader guide (draft, parked at slot: none on 18 December).** No block. Two conditions, and the
+park is the first of them: the guide does not take a slot until the competing page is resolved.
 
 1. `img-4`: drop "published by Activision" from the caption, or move the publisher into the
    body with a source.
 2. The hub condition, which belongs to the editor and the guides reporter: the live stutter
    guide already carries a shader H2 and a shader step, so this guide and that page compete
    for one query. The guides handover names what to cut and which lane-registry row moves, and
-   that change has to land with the publish rather than after it.
+      that change has to land with the publish rather than after it.
+
+### 18 December: what the editor did, and what is left
+
+**Cleared. The Decepticon draft can run.** The five first-person singulars are gone, the
+tracker sentence now says "every three-hour window" and notes the flat partial daily row, and
+a new paragraph reconciles the two readings of 16 December (16,759 from the tracker against
+The Terminal's 17,201) instead of leaving a reader to find the disagreement. Every figure was
+re-checked against its pasted passage on 17 December and nothing else changed.
+
+**Oracle capex. Still blocked, on the headline and the lede.** The caption clause and the
+lane-link description were fixed, and the headline no longer says Nvidia funds the build, but
+the replacement headline puts a new figure in front of the reader: $90 billion is the floor of
+the fiscal 2027 guidance, while the piece's own numbers defer $110 billion of a build the
+chart sizes at ~$220 billion. "Oracle AI Capex: Customers and Vendors Defer $110 Billion" is
+57 characters, keeps the focus keyword, and is the figure the body actually establishes; a
+headline with no figure in it also works. The lede sentence from yesterday's block is
+unchanged and still needs its scope: Semafor has a $15.7 billion facility, not Oracle's $25
+billion of contracted vendor financing, and the 10-Q says the facility is undrawn.
+
+**Shader guide. Parked correctly, one fix outstanding.** The slot is cleared, which is what
+the hub condition asked for. Two things while it waits: the caption still says "published by
+Activision", and the parking note says no slot until "the guides handover names what to cut",
+which it already does (section 3, the stutter guide's shader H2 and the lane-registry row).
+The condition is really that the editor makes that cut and moves that row.
+
+**Both held drafts carry a ready date of 17 December.** On 18 December that reads as a stale
+assignment to anything that reads the slot field. Say "held since 17 Dec", or give today's
+readiness, so the queue cannot mistake it for a date.
+
+**The FTC piece is live and needs two corrections.** "In November we wrote about California's
+executive order" is wrong twice over: our post is dated 12 December and the order was signed
+on 11 December. And its sources file should carry the passages the article leans on, so a
+refresh does not have to re-fetch to prove them.
 
 ## 7. Open questions
 

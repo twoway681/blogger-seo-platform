@@ -480,3 +480,238 @@ one could not get the file back to the machine that would need it.
 
 **Verified.** Suite 379/379, including that a snapshot with a wrong token, or with no blog and no
 token, is refused.
+
+## 2026-12-17 - a text box that was not the field, and four pages that showed it
+
+**What went wrong.** Setting a post's search description through the Blogger editor put the
+sentence into the post body instead, twice, on the Metroid page and on the FTC page. The editor
+shows two text boxes once the settings panel is open, the body's is about 1000px wide and the
+description's is about 216px, and a fill aimed at "the visible textarea" took the wide one. The
+screenshots and the reported "it saved" were both wrong: what looked like a saved description was
+`og:description` falling back to the body's first paragraph, which by then was the sentence.
+
+**The repair.** Both bodies were restored from their stored content and re-verified (six publish
+checks, publish date unchanged). An audit of all nineteen live posts followed: text before the
+first script block, a repeated opening paragraph, and any of the five description sentences inside
+a body. It found the two pages above plus two 12 December AI Pulse pages carrying a stray ~290
+character lede before the body - not from tonight, and removed the same way.
+
+**The change.** `docs/desk/search-descriptions.md` now carries the order that works: open the
+settings panel, confirm the panel shows "Search description" before typing, fill the narrow box,
+then prove it in the served HTML. The Setve theme also gained the description meta tag it never
+had, conditional on `data:blog.metaDescription`, so the field has something to render into.
+
+**The lesson worth keeping.** A field is not set until the served page shows it. The editor's own
+state is not evidence, and neither is a screenshot of a text box with text in it.
+
+## 2026-12-17 - the six "alternative canonical" pages are our own mobile copies
+
+**Checked.** The Page indexing report lists six URLs under "Alternative page with proper canonical
+tag", which reads like six posts being pushed out of the index. They are not posts: all six are
+`?m=1` mobile variants of desktop URLs that are indexed, each crawled 13-15 December. All 14 AI
+Pulse posts were inspected through the URL Inspection API: none carries that state, and every
+indexed post's googleCanonical is itself. The result of the run is kept at
+`reports/sc-canonical-check-2026-12-17.json`.
+
+**Why it matters anyway.** The report's "6 indexed of 17 known pages" counts URL forms, not posts.
+Read properly it is 8 posts indexed, 3 discovered but not indexed, 3 unknown to Google - and the
+report's own data was three days stale, which is why it still showed a redirect error that today's
+inspection has cleared.
+
+**No change to the platform.** Recorded so the next person reading that report does not chase a
+canonical fault that does not exist.
+
+## 2026-12-18 - one beacon per page, and the update path stops eating the one that was there
+
+**Two faults, one cause.** AI Pulse served two reader beacons on every post: the body's, which
+understands `?desk=1`, and an older copy sitting in the theme, which does not. Every AI Pulse read
+was counted twice and the desk flag could never reach the theme's copy. Separately, the update path
+was about to strip the beacon altogether: `sanitizeHtml` removes scripts but keeps comments, so a
+body read back from Blogger arrived as a bare `<!--blogsmith:measure-->` marker, `hasSnippet()` read
+the marker as "already instrumented", and the snippet was never re-added. A post updated through the
+route would have shipped unmeasured.
+
+**Changes.** Compose drops an orphan marker when the script it belongs to is gone, so the snippet is
+re-added (pinned by a test). The AI Pulse theme lost its 472-byte beacon block, nothing else:
+snapshot at `theme-snapshots/5027043118126177881/2026-12-18T01-32-14-117Z.xml`, copy at
+`/downloads/ai-pulse-theme-backup-20261218.xml`, editor 185,985 -> 185,513 bytes.
+
+**Verified live.** Post page: one occurrence of `/api/measure`, carrying the desk flag. Home: 200,
+header and posts, no beacon. Hub and all-posts pages: 200, 19 and 27 entries. 360px render checked.
+
+**What the numbers mean now.** Reads recorded before this change on AI Pulse are double-counted.
+Report them as such; do not halve them and present the result as clean.
+
+## 2026-12-18 - a logo is not an image of the subject
+
+**Change.** The publish gate refuses a hero that looks like a wordmark: the file name, the credit or
+the alt text matching `logo`, `wordmark`, `brandmark`, `brand-mark` or `lockup` produces
+`image-wordmark`, and it blocks the way a missing image blocks. A page that genuinely needs the mark
+passes `imageSource.logoReason` saying why the mark is the subject.
+
+**Why.** The Nvidia post shipped with `01-nvidia-logo-vert-500x200-2c50-d.png`, alt text "Nvidia's
+corporate mark on a white background", as its hero. It passed every check we had, because a logo is
+an image with a credit. It tells the reader nothing about four halted chips, and it makes a finished
+page look machine-assembled. The same failure as the stock photograph of a call-centre headset on
+the Skydive post, wearing a different file name.
+
+**Also.** That post's hero is now NVIDIA's own product image of the RTX PRO 5000 Blackwell, from the
+card's product page, captioned and linked. datePublished unchanged at 2026-12-17T19:28, live score
+100, one beacon, one breadcrumb.
+
+**Verified.** Suite 381/381, including that the wordmark is refused and that a stated reason clears it.
+
+## 2026-12-18 - the image rule reads the credit, not the field name
+
+**What went wrong.** A post whose picture arrived as pasted HTML had no `imageSource` record, so the
+gate refused it as uncredited even though the editor's IMAGE CREDIT field was filled in correctly.
+The rule was written to make sure nothing goes out uncredited; it had become a test of which field
+was used.
+
+**Change.** The publish path resolves the credit from the request or the draft's own
+`imageSource.credit`, fills the url from the body's hero image when none was supplied, and passes
+that to the gate. The resolved source is written onto the draft and into a new
+`image_source_json` column on the ledger row. It still refuses when no credit exists anywhere, and
+a supplied url that disagrees with the body's hero is still a named mismatch.
+
+**Why it matters now.** The games desk had a finished draft waiting on the 09:00 slot that would
+have failed for a credit it had already given.
+
+**Verified.** Suite 382/382, including a publish of a pasted-HTML draft carrying only a credit.
+
+## 2026-12-18 - a write to Blogger is not a publish
+
+**What went wrong.** The 09:02 GTA 6 publish was reported complete and its draft record was marked
+`status: published`, while Blogger held the post as a draft waiting on a "Publish post?"
+confirmation. The feed showed nothing; the editor finished it by hand in Blogger's own editor. The
+record's `publishedUrl` was the blog's home page, which is the tell: a draft comes back with the
+blog home, a live post with its own permalink.
+
+**Change.** After the write, the publish path reads the post back and requires a permalink. Anything
+else fails with `not_live_after_publish`, and nothing is marked and no published row is written. The
+draft's `publishedUrl` now comes from that read-back rather than from the write's response. Blogger's
+post resource carries no status field, so the URL is the signal - checked against both a live post
+and the draft that caused this.
+
+**Verified end to end.** A throwaway draft was published through the route with the test flag:
+`liveCheck {status: "LIVE", url: .../test-publish-confirmation-check.html}`, status published. The
+post was then deleted (204, read-back 404, URL 404) and its draft record removed. Suite 383/383.
+
+**Audited.** Both blogs hold 20 live posts and zero drafts, and the 09:02 attempt left a
+`status: failed` row, not a false published one. No ledger row needed correcting.
+
+## 2026-12-18 - the morning slot's wake was told the answer before it looked
+
+**What went wrong.** The 09:30 AI Pulse slot published nothing and the blog sat at 14 posts until a
+human asked why. The cron fired on time. Its prompt said: "Today's 17 December post is published
+already: <FTC url> - if that is the newest post, do NOT publish another; just verify it." That
+sentence was true on the 17th and false on the 18th, and the wake followed it: it found the FTC
+post as the newest, verified it, and left the slot empty.
+
+**Change.** The prompt now refuses to carry a date's worth of state. It reads the blog, publishes
+only if no post carries today's date, and if a publish is refused it names the refusing rule in the
+first line of its report.
+
+**The lesson.** A scheduled prompt that states today's condition is a stale fact with a schedule
+attached. The wake should be told what to check, never what the check will find.
+
+## 2026-12-18 - an update is checked against the page, and against the sources it had
+
+**What went wrong.** Two things, both found while applying the games desk's three one-line fixes.
+The update route verified its own write by fetching the ledger row's URL, and the GTA 6 row carries
+the blog home there, so a correct page came back as "0 H1, missing beacon, missing BreadcrumbList".
+A check that reports failure for a page that is right trains everyone to ignore it. Separately, an
+update supplied no sources for a post it reads only from the ledger, so the claim gate refused the
+Metroid page over its own pre-existing $59.99: the figure was the vendor's, but there was no passage
+to check it against.
+
+**Changed.** `verifyRendered` now reads the page the post is actually served at - the stored post
+URL when it is one, otherwise the URL Blogger returns for that post - and the revision records that
+URL. The sources an update is checked against are kept on the ledger row (`sources_json`, added to
+the schema migration), carried into the next update of the same page, and written at publish time.
+A body edit to a page with no stored sources now says so in the refusal, instead of returning a
+generic blocked-claims message. The gate itself is unchanged: no narrowing to "only the sentences
+that changed", because a figure nobody checked is how a wrong number reaches a reader.
+
+**Verified.** Metroid Ravenous was the live case: the gate refused, Nintendo's own pages supplied
+"Regular Price: $59.99" and the Direct sentence with "roughly 15 minutes", both figures then cleared
+as quoted, and the page went out with its date and permalink intact. All three desk fixes are on the
+served pages; the desk's check flags 0 of 6. Suite 383/383.
+
+## 2026-12-18 - the retry that could never succeed
+
+**What went wrong.** The games editor's Publish now did nothing twice on the Silksong piece. The
+draft record shows why the app refused: `imageSource` is null on it, and the publish gate blocks a
+body whose hero image has no recorded credit - "The hero image has no recorded credit. Send
+imageSource: { url, credit }". The refusal is correct. What made it look like nothing happened is
+the retry: when the saved draft cannot be used, the client posts straight to `/api/publish-now`, and
+that fallback built its payload without the image source at all, so the retry was refused for the
+same reason by a path the editor never asked for.
+
+**Changed.** The fallback payload carries `imageSource: editorImageSource()`, the same field the
+primary path sends. Two source-level tests pin both payloads, because the client has no DOM harness
+and this field's absence is invisible until a real publish is refused.
+
+**Not fixed, and named so it is not mistaken for fixed.** A draft saved with an empty image-credit
+field will still be refused, correctly. The editor's route is to fill the credit, or for the app to
+derive it from the figure caption the body already carries; that second option is a design decision,
+not a bug fix.
+
+## 2026-12-18 - the credit the caption already carries
+
+**Decided by the owner, 19:32.** The image rule stays blocking, but a writer should not have to type
+the same credit twice. When the credit field is empty, the app now reads the block the hero image
+sits in - a figcaption, or the paragraph after the picture, which is where both desks actually put
+it - and uses the credit only when it is labelled `Image:`, `Photo:`, `Photograph:` or `Credit:`. A
+caption that merely names a company is not a credit. No labelled credit anywhere still refuses,
+exactly as before.
+
+**Recorded.** The resolved source carries `from: "caption"` or `from: "field"`, and the ledger row's
+`image_source_json` keeps it, so the record says where a credit came from rather than implying the
+writer typed it. The same resolution now runs on the update path, which previously took the stored
+value or nothing.
+
+**Verified.** Seven tests: paragraph credit, figcaption credit, a bare company name refused, the
+field winning over the caption, an empty field falling back with `from: "caption"`, no credit
+anywhere still refused, and a second picture not lending its credit to the first. Suite 392/392.
+
+**What this does not do.** It does not credit an image whose caption carries no label. Both of
+tonight's posts are in that state in their served HTML - the kill-switch caption reads "NVIDIA, from
+its Fleet Intelligence technical blog" with no "Image:" in front - so the rule fires on the drafts
+as the editors write them, not on what the compose step left on the page.
+
+## 2026-12-18 - the caption keeps the word that makes it a credit
+
+**Decision, owner, 19:35.** A served caption read "NVIDIA, from its Fleet Intelligence technical
+blog". That is a description, not a credit: the word that tells a reader who the picture belongs to
+was gone. Compose keeps the caption exactly as the writer wrote it, on every post from here.
+
+**Checked before changing anything.** Compose was not the thing dropping it. The Silksong body went
+out tonight with "Image: Team Cherry, from the Steam store page" intact from the editor's HTML to
+the served page; the kill-switch draft's own HTML had no label in its figcaption, because the label
+was lost when the markdown was turned into HTML before the draft reached the app. So the code
+already preserves it, and one live page was missing it.
+
+**Changed.** A test pins the behaviour - a figcaption labelled "Image: ..." survives compose - so a
+future sanitiser change cannot drop it silently. The kill-switch page's caption was corrected in
+place through the update route: it now reads "Image: NVIDIA, from its Fleet Intelligence technical
+blog", verified on the served page with the beacon, the breadcrumb, the single H1 and the 19:28
+publish date all unchanged. Suite 393/393.
+
+## 2026-12-18 - the credit field emptied itself, and a published piece still read "draft"
+
+**What went wrong.** Two record-keeping faults, both visible from the games editor's four retries.
+The image credit was in the record's writable fields and in the client's save payload, but
+`PUT /api/posts/:id` never accepted it, so a writer typed a credit, the app said it saved, and the
+field read back empty with the placeholder showing - the same blank that made the publish gate
+refuse. And a piece published outside the app's own button kept its record at `status: draft`, so
+the record sat one click away from publishing a second copy on a live URL.
+
+**Changed.** The PUT route accepts `imageSource` (url, credit, licence) and stores it on the record.
+It also accepts a reconcile - `status: "published"` with `bloggerPostId` and `publishedUrl` - and
+refuses that with a 400 when either is missing, so a stray save cannot mark a draft published with
+no post behind it.
+
+**Verified.** Three tests: the credit survives a save and comes back on reopen, a reconcile without a
+post id is refused and leaves the record alone, and a full reconcile records the post it went out as.
+Suite 396/396.

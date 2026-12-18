@@ -4,7 +4,7 @@
 // + canonical tag. Pure functions so tests can assert the exact payload.
 
 const { buildArticleSchema, buildBreadcrumbSchema, schemaScriptTag } = require('./schema');
-const { measureSnippet, hasSnippet } = require('../stats/snippet');
+const { measureSnippet, hasSnippet, MARKER, ENDPOINT_RE } = require('../stats/snippet');
 
 // Minimal HTML sanitizer for editor output: keep a semantic allowlist, strip scripts,
 // event handlers and javascript: URLs. The editor (TipTap) already outputs clean HTML;
@@ -82,7 +82,12 @@ function resolveCanonical({ blogUrl, publishedUrl }) {
 function composePostPayload({ blogId, blogUrl, title, html, metaDescription, labels = [], authorName, blogName, canonicalUrl, publishedIso, isDraft = false, scheduledAtIso, measureEndpoint = null } = {}) {
   const now = new Date().toISOString();
   const canonical = resolveCanonical({ blogUrl, publishedUrl: canonicalUrl });
-  const cleanHtml = normalizeImages(sanitizeHtml(html));
+  let cleanHtml = normalizeImages(sanitizeHtml(html));
+  // sanitizeHtml strips scripts but keeps comments, so a body that already carried the beacon
+  // arrives here as a bare marker. hasSnippet() reads either signal as "already instrumented",
+  // so the orphan marker would stop the snippet being re-added and the post would ship
+  // unmeasured. Drop the marker when the script it belongs to is gone.
+  if (!ENDPOINT_RE.test(cleanHtml)) cleanHtml = cleanHtml.split(MARKER).join('');
 
   const schema = buildArticleSchema({
     title, html: cleanHtml, metaDescription, canonicalUrl: canonical, authorName, blogName,

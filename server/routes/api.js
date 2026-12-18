@@ -216,6 +216,30 @@ router.put('/posts/:id', requireAuth, async (req, res) => {
   // The cited sources live with the draft, because the pre-publish check reads
   // them from the record at publish time.
   if (Array.isArray(sources)) patch.sources = sources;
+  // The image credit is part of the record for the same reason: the publish gate refuses a
+  // hero with no recorded credit. It was writable on the record but not accepted here, so the
+  // editor typed a credit, the app saved, and the field read back empty on reopen.
+  if (req.body && req.body.imageSource && typeof req.body.imageSource === 'object') {
+    const src = req.body.imageSource;
+    patch.imageSource = {
+      url: String(src.url || '').trim(),
+      credit: String(src.credit || '').trim(),
+      licence: String(src.licence || '').trim(),
+    };
+  }
+  // Reconciling a draft against a post that already exists: a piece published outside the
+  // app's own publish button must not leave its record reading 'draft', or the next click
+  // publishes it a second time on a live URL. Only forward, and only with a real post id.
+  if (req.body && req.body.status === 'published') {
+    const bloggerPostId = String(req.body.bloggerPostId || '').trim();
+    const publishedUrl = String(req.body.publishedUrl || '').trim();
+    if (!bloggerPostId || !publishedUrl) {
+      return res.status(400).json({ error: 'reconcile_needs_post', message: 'Marking a draft published needs the Blogger post id and the URL it is served at.' });
+    }
+    patch.status = 'published';
+    patch.bloggerPostId = bloggerPostId;
+    patch.publishedUrl = publishedUrl;
+  }
   const next = await drafts.update(req.user.id, post.id, patch);
   res.json(drafts.toApi(next || post));
 });
@@ -539,7 +563,11 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
   const startedAt = new Date().toISOString();
   // `test` marks a payload that exists to prove the pipeline works. The ledger keeps
   // the row and leaves it out of every count (server/ledger isTestPayload).
-  const base = { userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt, test: opts.test === true };
+  const base = {
+    userId: user.id, blogId: String(post.blogId), postId: post.id || null, mode, startedAt, test: opts.test === true,
+    // Kept with the page so a later edit is checked against the same evidence.
+    sourcesJson: JSON.stringify(Array.isArray(post.sources) ? post.sources : []),
+  };
   try {
     const out = await runPublish(user, post, mode, scheduledAt, opts);
     // A re-publish of a page that was already on the blog is a revision of that page, not a
@@ -552,6 +580,7 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
           post,
           bloggerPostId: post.bloggerPostId,
           url: out.result && out.result.url,
+          sources: Array.isArray(post.sources) ? post.sources : [],
           revision: {
             at: new Date().toISOString(),
             by: user.email || String(user.id),
@@ -591,6 +620,7 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
       indexing: out.indexing,
       sitemap: out.sitemap,
       relatedLinks: out.relatedLinks,
+      imageSource: out.imageSource || null,
       scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
       publishedAt: out.status === 'published' ? startedAt : null,
     });
@@ -742,11 +772,16 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
 
   // The publish gate. Every rule the desk wrote down is checked here, against the body
   // Blogger is about to be given, and a failure stops the publish with the rule named.
+  const resolvedImageSource = resolveImageSource({
+    requested: opts.imageSource || null,
+    stored: post.imageSource || null,
+    html: post.html,
+  });
   const gate = runPublishGate({
     title: post.title,
     html: post.html,
     content: payload.content,
-    imageSource: opts.imageSource || post.imageSource || null,
+    imageSource: resolvedImageSource,
     stockReason: opts.stockReason || (opts.allowStockImage ? 'the caller declared the image choice deliberate' : ''),
     measurementOn: config.measure.enabled,
   });
@@ -788,6 +823,39 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     result = await provider.insertPost(user, post.blogId, payload, saveTokens(user.id));
   }
 
+  // A write to Blogger is not a publish. On 18 December a post was reported published and given a
+  // ledger row while Blogger held it as a draft, waiting on a "Publish post?" confirmation - the
+  // record said done and the feed showed nothing. So the post is read back and its status checked
+  // before anything is marked: a draft means the publish has not happened.
+  let liveCheck = null;
+  if (!dryRun && mode === 'publish' && provider.isGoogle() && result && result.id) {
+    try {
+      const live = await provider.getPost(user, post.blogId, result.id, saveTokens(user.id));
+      // Blogger's post resource does not carry a status field, so liveness is read from the URL:
+      // a draft comes back with the blog's home page, a live post with its own permalink. That is
+      // exactly how the 18 December publish went wrong - the row recorded the home page as the
+      // post's URL and called it published.
+      const url = String((live && live.url) || result.url || '');
+      const permalink = /\/\d{4}\/\d{2}\/[^/]+\.html/.test(url);
+      const state = permalink ? 'LIVE' : (url ? 'DRAFT' : 'unknown');
+      liveCheck = { id: String(result.id), status: state, url: url || null };
+      if (state !== 'LIVE') {
+        const err = new Error(state === 'SCHEDULED'
+          ? 'Blogger holds this post as scheduled, not live. The publish has not happened.'
+          : `Blogger holds this post as ${state || 'not live'}, not published. The publish has not happened - the post is on the blog as a draft and needs publishing there.`);
+        err.code = 'not_live_after_publish';
+        err.status = 502;
+        err.live = liveCheck;
+        throw err;
+      }
+    } catch (err) {
+      if (err.code === 'not_live_after_publish') throw err;
+      // A read that fails is not proof either way. Say so rather than claiming a publish.
+      console.warn(`[publish] could not read the post back to confirm it is live: ${err.message}`);
+      liveCheck = { id: String(result.id), status: 'unverified', url: result.url || null, error: err.message };
+    }
+  }
+
   const newStatus = dryRun ? 'live_dry_run' : mode === 'draft' ? 'draft' : mode === 'schedule' ? 'scheduled' : 'published';
   // /publish-now publishes a post that has no stored draft (post.id is null);
   // every stored draft gets its publish result written back to the store.
@@ -799,6 +867,9 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
       status: newStatus,
       scheduledAt: mode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
       seoJson: JSON.stringify(analysis),
+      // The credit the page actually went out with, resolved from the editor's field when there
+      // was no separate imageSource record. Recorded here so the draft and the ledger agree.
+      imageSource: resolvedImageSource,
       // Keep the check's findings with the draft so the editor can show them later.
       claimsJson: JSON.stringify(claims),
       lastPayloadJson: JSON.stringify({
@@ -807,7 +878,11 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     };
     // Keep the ids already recorded when a re-publish returns no new ones.
     if (result.id) patch.bloggerPostId = result.id;
-    if (result.url) patch.publishedUrl = result.url;
+    // The URL the post is actually served at. A write that Blogger held as a draft came back
+    // with the blog's home page as its url, and the record then claimed a publish at a page that
+    // was never the post.
+    if (liveCheck && liveCheck.url) patch.publishedUrl = liveCheck.url;
+    else if (result.url) patch.publishedUrl = result.url;
     try {
       await drafts.update(user.id, post.id, patch);
     } catch (err) {
@@ -959,7 +1034,10 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     // because a post without it can never show a reader number, and the report has
     // to say that rather than print a zero.
     measure: { instrumented: Boolean(readerInstrumented), endpoint: config.measure.enabled ? config.measure.endpoint : null },
+    liveCheck,
     relatedLinks: related.added, relatedLane: related.lane || null, breadcrumb,
+    // The credit resolved for this publish, so the ledger row can carry what the page went out with.
+    imageSource: resolvedImageSource,
     relatedError: related.error, relatedDbg: related.dbg,
     ...(draftSaveError ? { draftSaveError } : {}),
   };
@@ -1212,9 +1290,108 @@ function parseLabels(raw) {
 
 const sha256 = (text) => require('crypto').createHash('sha256').update(String(text), 'utf8').digest('hex');
 
+// The credit a post actually carries, wherever it was given. The rule is that no image goes out
+// uncredited - not that a particular field was used - so a post whose picture arrived as pasted
+// HTML still passes when the editor's credit field holds the credit, and the resolved source is
+// written into the ledger so the record says what the page went out with.
+// A credit the caption itself carries. Both desks write the credit under the hero as
+// "Image: Team Cherry, from the Steam store page", sometimes in a figcaption and sometimes in
+// the paragraph after the picture, so the check reads the block the hero sits in rather than a
+// particular tag. It only fires on that label: a caption that merely names a company is not a
+// credit, and the gate must still refuse an uncredited image.
+const CREDIT_LABEL = /(?:Image|Photo|Photograph|Credit)\s*:\s*([^<]{3,200})/i;
+
+function creditFromCaption(html) {
+  const source = String(html || '');
+  const hero = source.match(/<img[^>]*\bsrc=["'][^"']+["']/i);
+  if (!hero) return null;
+  const from = hero.index;
+  const rest = source.slice(from);
+  // Stop at the end of the block the hero sits in, so a second picture's caption cannot
+  // supply this one's credit.
+  const endMatch = rest.match(/<\/(p|figure|figcaption|div)>/i);
+  const block = endMatch ? rest.slice(0, endMatch.index) : rest.slice(0, 1200);
+  const text = block.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = text.match(CREDIT_LABEL);
+  if (!m) return null;
+  let credit = m[0].trim();
+  const stop = credit.search(/\.\s/);
+  if (stop > 0) credit = credit.slice(0, stop + 1);
+  credit = credit.trim().slice(0, 200);
+  return credit.length >= 8 ? credit : null;
+}
+
+function resolveImageSource({ requested = null, stored = null, html = '' } = {}) {
+  const req = requested || {};
+  const kept = stored || {};
+  const credit = String(req.credit || kept.credit || '').trim();
+  if (!credit) {
+    // The field is empty: fall back to the credit the caption carries, and say so, so the
+    // ledger row records where the credit came from rather than implying a writer typed it.
+    const derived = creditFromCaption(html);
+    if (!derived) return null;
+    const hero = (String(html || '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i) || [])[1] || '';
+    return { url: String(req.url || '').trim() || String(kept.url || '').trim() || hero, credit: derived, licence: '', from: 'caption' };
+  }
+  const hero = (String(html || '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i) || [])[1] || '';
+  // A url that was supplied and does not match the body's hero is a real mismatch: keep it so the
+  // gate can say so. A missing url is filled from the body, which is the pasted-HTML case.
+  const url = String(req.url || '').trim() || String(kept.url || '').trim() || hero;
+  return { url, credit, licence: String(req.licence || kept.licence || '').trim(), from: 'field' };
+}
+
+// A live post the ledger knows but this instance has no draft for - every AI Pulse post, since
+// that blog's posts reach us through the reconciler. The body comes from Blogger itself, so an
+// update is composed against what is actually served rather than against nothing.
+async function livePostForUpdate(req) {
+  // The row may live only in the durable mirror: an instance that never served the publish
+  // has no local copy, and that is the normal case for a post the reconciler recorded.
+  let row = ledger.getPublish(req.user.id, req.params.id);
+  if (!row) {
+    try {
+      const rows = await ledger.listPublishes({ limit: 2000 });
+      row = (rows || []).find((r) => String(r.id) === String(req.params.id)) || null;
+    } catch (err) {
+      console.warn(`[update] could not read the durable ledger for ${req.params.id}: ${err.message}`);
+    }
+  }
+  if (!row || !row.bloggerPostId || !row.url) return null;
+  let content = '';
+  let published = row.publishedAt || null;
+  try {
+    const live = await provider.getPost(req.user, row.blogId, row.bloggerPostId, saveTokens(req.user.id));
+    if (live) {
+      content = String(live.content || '');
+      published = live.published || published;
+    }
+  } catch (err) {
+    console.warn(`[update] could not read the live post ${row.bloggerPostId}: ${err.message}`);
+    return null;
+  }
+  if (!content) return null;
+  return {
+    id: null,
+    userId: req.user.id,
+    blogId: row.blogId,
+    bloggerPostId: String(row.bloggerPostId),
+    publishedUrl: row.url,
+    title: row.title || '',
+    html: content,
+    metaDescription: '',
+    focusKeyword: row.focusKeyword || '',
+    labels: '[]',
+    // The evidence this page was last checked against. Without it an update is checked
+    // against nothing, and every figure already on the page comes back unverifiable.
+    sources: Array.isArray(row.sources) ? row.sources : [],
+    revisions: [],
+    publishedAt: published,
+    liveOnly: true,
+  };
+}
+
 router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
-  const post = await getPost(req, res);
-  if (!post) return;
+  const post = (await drafts.get(req.user.id, req.params.id)) || (await livePostForUpdate(req));
+  if (!post) return res.status(404).json({ error: 'post_not_found' });
   const input = req.body || {};
   const note = String(input.note || '').trim();
   if (!note) {
@@ -1259,7 +1436,10 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   const claims = checkClaims({ title, html, sources, acknowledgement: claimReview });
   logClaimBlock({ where: 'update-published', title, result: claims, sourceCount: sources.length });
   if (claims.blocking && !dryRun) {
-    const err = new Error(`Update blocked: ${claims.blockingCount} claim(s) failed the pre-publish check.`);
+    const noSources = !sources.length
+      ? ' This page has no stored sources, so the figures already on it cannot be checked: supply the sources for the sentences this edit touches.'
+      : '';
+    const err = new Error(`Update blocked: ${claims.blockingCount} claim(s) failed the pre-publish check.${noSources}`);
     err.code = 'claims_blocked';
     err.status = 409;
     err.check = claims;
@@ -1287,10 +1467,12 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   // first and sends it back: the date on the page is the one it was published with, not the
   // one this update happens to run at.
   let livePublishedAt = post.publishedAt || null;
+  let liveUrl = null;
   if (provider.isGoogle()) {
     try {
       const live = await provider.getPost(req.user, post.blogId, post.bloggerPostId, saveTokens(req.user.id));
       if (live && live.published) livePublishedAt = live.published;
+      if (live && live.url) liveUrl = live.url;
     } catch (err) {
       console.warn(`[update] could not read the live publish date, falling back to the stored one: ${err.message}`);
     }
@@ -1304,7 +1486,10 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     metaDescription,
     labels,
     authorName: req.user.name,
-    canonicalUrl: post.publishedUrl,
+    // The canonical has to be the page the post is actually served at. A record whose publishedUrl
+    // is the blog home made compose skip the breadcrumb entirely, so the page went out with no
+    // BreadcrumbList - which is how the GTA post lost its structured data.
+    canonicalUrl: /\/\d{4}\/\d{2}\//.test(String(post.publishedUrl || '')) ? post.publishedUrl : (liveUrl || post.publishedUrl),
     publishedIso: publishedAt || livePublishedAt || undefined,
     measureEndpoint: config.measure.enabled ? config.measure.endpoint : null,
   });
@@ -1313,11 +1498,17 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   // The gate. A body change is held to every rule; a metadata-only update (a re-stamp, a
   // label) is held to the structural ones, because the image's source was recorded when the
   // page was published and is not being touched now.
+  // Same rule as the publish path: the field first, then a labelled credit in the caption.
+  const resolvedUpdateImage = resolveImageSource({
+    requested: input.imageSource || null,
+    stored: post.imageSource || null,
+    html: bodyForBlogger,
+  });
   const gate = runPublishGate({
     title,
     html: bodyForBlogger,
     content: payload.content,
-    imageSource: input.imageSource || post.imageSource || null,
+    imageSource: resolvedUpdateImage,
     stockReason: input.stockReason || '',
     measurementOn: config.measure.enabled,
   });
@@ -1332,6 +1523,14 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
 
   let verification = null;
   let publishedAtCheck = null;
+  // The page this revision is verified at and recorded against. A row for a post published
+  // outside this app can carry the blog home as its url, and checking that reads the wrong
+  // page: the update is then reported as unverified ("0 H1, missing beacon") when it landed.
+  // Same rule as the canonical above - the stored post URL if it is one, else the URL
+  // Blogger gave us for this post.
+  let postUrlForVerify = /\/\d{4}\/\d{2}\//.test(String(post.publishedUrl || ''))
+    ? post.publishedUrl
+    : (liveUrl || post.publishedUrl);
   if (!dryRun) {
     await provider.updatePost(req.user, post.blogId, post.bloggerPostId, payload, saveTokens(req.user.id));
     // The assertion, the same shape as the body check: read the post back and prove the
@@ -1355,7 +1554,10 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
         publishedAtCheck = { before: livePublishedAt, after: null, moved: null, error: err.message };
       }
     }
-    verification = await verifyRendered(post.publishedUrl, { title, focusKeyword: post.focusKeyword });
+    if (liveUrl) postUrlForVerify = /\/\d{4}\/\d{2}\//.test(String(post.publishedUrl || ''))
+      ? post.publishedUrl
+      : liveUrl;
+    verification = await verifyRendered(postUrlForVerify, { title, focusKeyword: post.focusKeyword });
     if (!verification.ok) {
       const failed = (verification.checks || []).filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`).join('; ');
       console.warn(`[update] the live page did not verify after the update: ${failed || verification.error}`);
@@ -1390,7 +1592,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   if (!dryRun) {
     const revisions = (Array.isArray(post.revisions) ? post.revisions : []).concat([revision]);
     try {
-      await drafts.update(req.user.id, post.id, {
+      if (post.id) await drafts.update(req.user.id, post.id, {
         title,
         html,
         labels: JSON.stringify(labels),
@@ -1409,7 +1611,8 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
         userId: req.user.id,
         post: { ...post, title, publishedAt: publishedAt || post.publishedAt || null },
         bloggerPostId: post.bloggerPostId,
-        url: post.publishedUrl,
+        url: postUrlForVerify,
+        sources,
         revision,
         seoScore: typeof analysis.score === 'number' ? analysis.score : null,
         verification,
@@ -2190,3 +2393,5 @@ module.exports.setLivePostSource = setLivePostSource;
 module.exports.staleDraftDifference = staleDraftDifference;
 module.exports.bodyStats = bodyStats;
 module.exports.runPublish = runPublish;
+module.exports.creditFromCaption = creditFromCaption;
+module.exports.resolveImageSource = resolveImageSource;

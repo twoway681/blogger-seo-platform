@@ -86,3 +86,131 @@ Decisions from the user, 16 December, so this is finished in one pass:
    a caption that claims a screenshot as ours while the file is hosted on someone else's
    CDN is a blocking finding in the desk's checker, and the app should refuse that
    combination too if it ever writes the caption itself.
+
+10. **robots.txt blocks the label archives, and the games blog has none at all.** Checked live
+    on 17 December:
+    - `blogsmithai.blogspot.com/robots.txt` serves ours: `User-agent: *`, `Allow: /search?updated-max=`,
+      `Disallow: /search`, `Disallow: /share-widget`, `Allow: /`, plus both sitemaps. So it is our
+      file answering, and `Disallow: /search` does block `/search/label/<name>` - the archives the
+      research flagged. The narrow fix is an `Allow: /search/label/` line above the Disallow.
+    - `setveguides.blogspot.com/robots.txt` returns Google's 404: there is no file. Harmless in
+      itself (nothing means everything allowed) but there is no sitemap declaration and the two
+      blogs do not match. Write one modelled on the AI Pulse file with its own sitemaps.
+    In both cases verify by fetching the live URL afterwards, not by trusting the save.
+
+11. **Three page-level verifications, each a view-source on a live post** (report what the page
+    serves, not what the template should produce): does `og:image` point at the real post image;
+    is `max-image-preview:large` served; is the canonical the desktop URL rather than a `?m=1`
+    variant.
+
+12. **Bing Webmaster Tools for both blogs**, alongside Search Console. No new account needed if
+    the existing one can verify; do not create a Microsoft account for this.
+
+13. **Email capture on the post template, and a recommendation slot at the end of every post**
+    where the two blogs recommend each other. A build, not a fix.
+
+Order from the desk owner, 17 December: the search descriptions first, then 10 and 11, then 12,
+then 13.
+
+14. **Beacon coverage on setveguides is 2 of 5.** Measured 17 December: Metroid and Path of Exile 2
+    carry `/api/measure`; the stutter guide, the Oblivion post and Squadron 42 do not. Squadron 42
+    published 09:09 that day without one and Path of Exile 2 at 19:21 with one, through the same
+    app - so something differed between the two publishes rather than MEASURE being off. Backfill
+    the three, and find the difference rather than re-inserting by hand and moving on.
+
+15. **The label-archive fix applies to both blogs, and Google still holds an old copy.**
+    Search Console's robots.txt report says Google fetched setve's file on 16 December at 21:38 and
+    keeps a 166-byte copy with `Disallow: /search`, no `Allow: /search?updated-max=` line and one
+    sitemap. The file serving on 17 December is 251 bytes and already has the updated-max allow and
+    both sitemaps, so the newer file exists and is propagating unevenly across Blogger's edge -
+    two fetches minutes apart gave different answers.
+    Work: add `Allow: /search/label/` above the `Disallow: /search` on both blogs, confirm both
+    serve the 251-byte shape, then request a recrawl of robots.txt in Search Console for each
+    property so Google replaces its 16 December copy. Verify by reading Search Console's robots.txt
+    report again, not by fetching the URL once - one fetch is one edge's answer.
+    General rule from the same evening: where a fetch disagrees with a report that carries a
+    timestamp, believe the report.
+
+16. **WITHDRAWN - the header wordmark is a design decision, not a defect.** This item claimed the
+    post-page header was leaking the Blogger profile name, because it reads `blogsmith` on AI Pulse
+    and `setveguides` on Setve Guides. It is not: on 16 December the desk owner asked for the address
+    name without the trailing "ai", set small and quiet like Medium's wordmark, and approved the
+    result on a screenshot. The theme hardcodes it deliberately. Do not reopen this, and do not
+    replace it with `data:blog.title` - that would undo a decision the owner made and checked.
+    The byline is separate and is fine: every live post serves "By <publication>" in the body.
+
+17. **The publish path must block a post with no "The short answer" block.**
+    `editor-standards.md` §12.2 now requires the block on both desks. The 15 December AI Pulse
+    post is live without one while its neighbours have it, and no Setve Guides post has one -
+    the rule is currently kept by whoever remembers it. This is the same class as the beacon
+    (item 7) and the image source (item 5): a check in the publish path, not a line in a
+    document. Acceptance: a payload with no short-answer block returns a 409 the way a claim
+    gate failure does, and the message names the missing block.
+
+18. **A capture we made has nowhere to live in the image pipeline.**
+    `editor-standards.md` §12.3 puts a capture of the artifact first, ahead of stock and ahead
+    of the publisher's newsroom file, because it is the only image a reader can check. The
+    picker today offers Wikimedia stock or an editor upload; nothing records who captured it,
+    from which URL, on what date, and item 8 means an upload sits on one instance's disk.
+    Work: an image record with `source_kind: capture`, `capture_url`, `captured_at`, the
+    caption generated from those three fields, and the file stored through the same path item
+    8 builds. Until then the desks record the URL and date in the draft note by hand.
+
+19. **The About page generator should write the comprehensive About, not the short one.**
+    Both blogs have an About page (written 16 December) and both are about 200 words: no
+    publication history, no corrections log, no "who publishes" on AI Pulse, and the page title
+    is `About` rather than `About AI Pulse`. Edward Sturm's 15 December video quotes Lily Ray
+    saying a brand's About page is the most-cited page on its site in AI Overviews, and an X
+    reply from Mike Hawley saying he tested it and the About page was cited more than an AI
+    instructions page. That is his evidence, not ours, and we have not tested it; the reason to
+    act anyway is that a thin About page costs us nothing to fix and is the page a reader uses
+    to decide whether to trust a byline they have never seen.
+    Work: page title and H1 `About <publication name>`, slug `/about/`, and sections for what
+    the blog has published (count and date range, generated from the ledger), how a piece is
+    made end to end (source in hand, claim gate, live URL check), one real dated correction,
+    and who publishes. Acceptance: both live About pages carry a publication count and a
+    dated correction, read from the served page.
+
+20. **A source that disagrees with itself: prefer the precise figure.** Circana's own report says
+    "$7.14B" in its summary and $7,135 million in its table. When the platform generates a number
+    from a source like that, take the precise one and say the summary rounds it, rather than
+    copying whichever the writer happened to read first.
+
+21. **Desks cannot push, and every morning is spent rediscovering it.** The desk boxes have no
+    GitHub credentials, so their commits sit on a local main and reach the repository only if
+    somebody with the token applies them. Tonight two of those commits had to be re-made by hand
+    here (the shader guide's slot and the FTC draft's slot), and a third desk's commit was never
+    seen at all. Solve it once, either way:
+    - a deploy key scoped to this repository, held per desk box, with push rights only; or
+    - one documented handoff path: the desk writes `git format-patch` output to /downloads and this
+      agent applies it, with the file naming convention the existing patches already use.
+    **Decided 18 December: the patch path.** No deploy keys - a push-capable key per desk box
+    is a standing credential on the branch that deploys the live site, and a patch the platform
+    agent applies is one gate that cannot be skipped by accident. The convention is written for
+    the desks in `docs/desk/patch-handoff.md`: format-patch output, one commit per patch, named
+    `desk-<desk>-<date>-<sha8>.patch`, with the report naming the base commit it was cut from.
+    Until the desks are reading it, any desk instruction that ends "and push it" is a request
+    for a patch, not a push.
+
+22. **One owner per live edit, and the owner is whoever holds the slot.** On 18 December two agents
+    edited the same live post within minutes of each other and one edit was silently lost. It
+    happened to be the worse copy that lost, which was luck. Before any live edit, check the page
+    for the change you are about to make; if it is already there, stop. The slot's owner edits; an
+    agent outside the slot reports and waits.
+
+23. **A heading check names the view it measured.** On 18 December two correct pages were reported
+    as broken because a check read the list view and called the post page wrong: the design desk read
+    h3 post titles off the home page and concluded the story heading was broken, and the h1 outline
+    job was queued against a defect that did not exist - both post pages already carried the story as
+    their only h1, on desktop and on the mobile template. Blogger renders a post title as h1 on a
+    single item and h3 in a list, so a heading count is only meaningful with the view named. Any
+    heading or outline finding states the URL it was measured on and whether that view is a list or a
+    single item, and a theme rule for headings says which view it targets.
+
+24. **A structured-data check names the type it looked for.** On 18 December a post page was reported
+    as carrying BreadcrumbList and no Article JSON-LD. It carries a complete BlogPosting - headline,
+    description, datePublished, dateModified, a 1200x630 image, publisher and author - on both blogs,
+    desktop and `?m=1`. The block is `BlogPosting`, which is a subtype of Article but not the string
+    "Article", so a grep for `"@type":"Article"` finds nothing and reads as a missing block. Every
+    structured-data finding states which types it searched for and what it found, the way a heading
+    finding states the view (item 23).

@@ -1719,6 +1719,11 @@ async function publishOnce(mode, when, claimReview) {
           mode,
           sources,
           claimReview,
+          // The image credit travels with the fallback too. Without it this route refused
+          // every post with a hero image for having no recorded credit, so a retry through
+          // here could never succeed - the same refusal as the first attempt, from a path
+          // the editor did not ask for.
+          imageSource: editorImageSource(),
         },
       });
     }

@@ -34,6 +34,8 @@ const FEED = `${BLOG}/feeds/posts/default?alt=json&max-results=60`;
 // Target query per live post, keyed by the post's slug. Sources and the date each was
 // read are in docs/desk/seo-setve.md; this is only what the check needs.
 const TARGETS = {
+  'gta-6-release-date-platforms-editions': 'gta 6 release date',
+  'path-of-exile-2-player-count-why-it-is': 'path of exile 2 player count',
   'squadron-42-release-date-30-june-2027': 'squadron 42 release date',
   'metroid-ravenous-release-date-platforms': 'metroid ravenous release date',
   'the-oblivion-remastered-performance-fix': 'oblivion remastered performance fix',
