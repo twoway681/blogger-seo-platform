@@ -1,5 +1,5 @@
 ---
-slot: 2026-12-18T19:30+05:30 - moved from Saturday by the editor on 18 Dec after the Lyria 4 draft missed its 15:00 cutoff; this is tonight's slot and it is live
+slot: 2026-12-18T19:30+05:30 - moved from Saturday by the editor on 18 Dec after the Lyria 4 draft missed its 15:00 cutoff; the slot is confirmed
 title: GPU Kill Switch: Lutnick Wants Chips That Brick in China
 focus_keyword: GPU kill switch
 labels: AI, Export controls
@@ -13,9 +13,9 @@ subject: Lutnick's proposed rule requiring location verification and remote disa
 image_subject: NVIDIA's GPUs in a rendered datacenter row, with the Fleet Intelligence dashboard overlay showing rack power and workload state
 ---
 
-**Commerce Secretary Howard Lutnick told the Senate Banking Committee on 17 December that his department is drafting a rule requiring chipmakers to put location verification into their chips, which would disable them if they reach China. He described software "like the equivalent of a GPS" that "bricks and shuts down" a chip. No rule text has been published. If it takes the shape he described, where a rack sits becomes a licence condition for buyers of restricted silicon.**
+**Commerce Secretary Howard Lutnick told the Senate Banking Committee on 17 December that his department is drafting a rule requiring chipmakers to put location verification into their chips, which would disable them if they reach China. He described software "like the equivalent of a GPS" that "bricks and shuts down" a chip. No rule text has been published. If it takes the shape he described, a GPU kill switch written into software, where a rack sits becomes a licence condition for buyers of restricted silicon.**
 
-![NVIDIA's rendering of a row of GPU racks with the Fleet Intelligence dashboard overlaid at the right, showing a rack view, a workload distribution ring chart and total rack power of 1.30 megawatts.](https://developer-blogs.nvidia.com/wp-content/uploads/2026/05/data-center-2-1024x576.png)
+![NVIDIA's rendering of a row of GPU racks with the Fleet Intelligence dashboard overlaid at the right, showing a rack view, a workload distribution ring chart and total superpod power of 1.30 megawatts.](https://developer-blogs.nvidia.com/wp-content/uploads/2026/05/data-center-2-1024x576.png)
 
 Image: NVIDIA, from its [Fleet Intelligence technical blog](https://developer.nvidia.com/blog/introducing-nvidia-fleet-intelligence-for-real-time-gpu-fleet-visibility-and-optimization/). The software on screen reports where GPUs are and what state they are in. It does not disable them; the rule Lutnick described would go further.
 
@@ -53,7 +53,7 @@ Our 17 December post on [Nvidia halting shipments of the chips it was still allo
 
 The rule text, when it appears, will answer four questions the hearing left open. Does it require attestation, which reports location, or disablement, which acts on it? Does it cover new exports only, or hardware already installed? Which destinations trigger it, since the rule as described fires on China and the export rules reach further than that? And who carries the liability for a false positive: the chipmaker that built the check, or the customer whose rack went dark.
 
-Then there is the legislative track. If the Chip Security Act passes on its own, the requirement becomes law rather than departmental discretion, and the assessment Commerce must make of "additional chip security mechanisms" becomes the next place to look. Chris McGuire, a former official Reuters describes as a frequent critic of Lutnick's export-control record, told Reuters the technology "may not be reliable" and "cannot substitute for export controls": "We should not put all our eggs into the chip tracking basket if that technology is not 100 percent foolproof."
+Then there is the legislative track. If the Chip Security Act passes on its own, the requirement becomes law rather than departmental discretion, and the assessment Commerce must make of "additional chip security mechanisms" becomes the next place to look. Chris McGuire, a former official Reuters describes as a frequent critic of Lutnick's handling of export controls, cautioned that chip tracking may not be reliable and cannot substitute for export controls; those are Reuters' words for his point, not his. His own words were: "We should not put all our eggs into the chip tracking basket if that technology is not 100 percent foolproof."
 
 Checked 18 December 2026: the Senate Banking Committee's hearing page and Lutnick's written testimony, Reuters' and TechCrunch's accounts of the hearing, Business Insider's report, NVIDIA's Fleet Intelligence blog and the Chip Security Act's page on Congress.gov.
 
