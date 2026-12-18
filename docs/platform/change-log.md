@@ -637,3 +637,22 @@ that changed", because a figure nobody checked is how a wrong number reaches a r
 "Regular Price: $59.99" and the Direct sentence with "roughly 15 minutes", both figures then cleared
 as quoted, and the page went out with its date and permalink intact. All three desk fixes are on the
 served pages; the desk's check flags 0 of 6. Suite 383/383.
+
+## 2026-12-18 - the retry that could never succeed
+
+**What went wrong.** The games editor's Publish now did nothing twice on the Silksong piece. The
+draft record shows why the app refused: `imageSource` is null on it, and the publish gate blocks a
+body whose hero image has no recorded credit - "The hero image has no recorded credit. Send
+imageSource: { url, credit }". The refusal is correct. What made it look like nothing happened is
+the retry: when the saved draft cannot be used, the client posts straight to `/api/publish-now`, and
+that fallback built its payload without the image source at all, so the retry was refused for the
+same reason by a path the editor never asked for.
+
+**Changed.** The fallback payload carries `imageSource: editorImageSource()`, the same field the
+primary path sends. Two source-level tests pin both payloads, because the client has no DOM harness
+and this field's absence is invisible until a real publish is refused.
+
+**Not fixed, and named so it is not mistaken for fixed.** A draft saved with an empty image-credit
+field will still be refused, correctly. The editor's route is to fill the credit, or for the app to
+derive it from the figure caption the body already carries; that second option is a design decision,
+not a bug fix.
