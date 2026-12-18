@@ -216,6 +216,30 @@ router.put('/posts/:id', requireAuth, async (req, res) => {
   // The cited sources live with the draft, because the pre-publish check reads
   // them from the record at publish time.
   if (Array.isArray(sources)) patch.sources = sources;
+  // The image credit is part of the record for the same reason: the publish gate refuses a
+  // hero with no recorded credit. It was writable on the record but not accepted here, so the
+  // editor typed a credit, the app saved, and the field read back empty on reopen.
+  if (req.body && req.body.imageSource && typeof req.body.imageSource === 'object') {
+    const src = req.body.imageSource;
+    patch.imageSource = {
+      url: String(src.url || '').trim(),
+      credit: String(src.credit || '').trim(),
+      licence: String(src.licence || '').trim(),
+    };
+  }
+  // Reconciling a draft against a post that already exists: a piece published outside the
+  // app's own publish button must not leave its record reading 'draft', or the next click
+  // publishes it a second time on a live URL. Only forward, and only with a real post id.
+  if (req.body && req.body.status === 'published') {
+    const bloggerPostId = String(req.body.bloggerPostId || '').trim();
+    const publishedUrl = String(req.body.publishedUrl || '').trim();
+    if (!bloggerPostId || !publishedUrl) {
+      return res.status(400).json({ error: 'reconcile_needs_post', message: 'Marking a draft published needs the Blogger post id and the URL it is served at.' });
+    }
+    patch.status = 'published';
+    patch.bloggerPostId = bloggerPostId;
+    patch.publishedUrl = publishedUrl;
+  }
   const next = await drafts.update(req.user.id, post.id, patch);
   res.json(drafts.toApi(next || post));
 });

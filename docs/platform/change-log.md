@@ -697,3 +697,21 @@ future sanitiser change cannot drop it silently. The kill-switch page's caption 
 place through the update route: it now reads "Image: NVIDIA, from its Fleet Intelligence technical
 blog", verified on the served page with the beacon, the breadcrumb, the single H1 and the 19:28
 publish date all unchanged. Suite 393/393.
+
+## 2026-12-18 - the credit field emptied itself, and a published piece still read "draft"
+
+**What went wrong.** Two record-keeping faults, both visible from the games editor's four retries.
+The image credit was in the record's writable fields and in the client's save payload, but
+`PUT /api/posts/:id` never accepted it, so a writer typed a credit, the app said it saved, and the
+field read back empty with the placeholder showing - the same blank that made the publish gate
+refuse. And a piece published outside the app's own button kept its record at `status: draft`, so
+the record sat one click away from publishing a second copy on a live URL.
+
+**Changed.** The PUT route accepts `imageSource` (url, credit, licence) and stores it on the record.
+It also accepts a reconcile - `status: "published"` with `bloggerPostId` and `publishedUrl` - and
+refuses that with a 400 when either is missing, so a stray save cannot mark a draft published with
+no post behind it.
+
+**Verified.** Three tests: the credit survives a save and comes back on reopen, a reconcile without a
+post id is refused and leaves the record alone, and a full reconcile records the post it went out as.
+Suite 396/396.
