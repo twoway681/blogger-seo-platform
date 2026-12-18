@@ -175,3 +175,13 @@ then 13.
     "$7.14B" in its summary and $7,135 million in its table. When the platform generates a number
     from a source like that, take the precise one and say the summary rounds it, rather than
     copying whichever the writer happened to read first.
+
+21. **Desks cannot push, and every morning is spent rediscovering it.** The desk boxes have no
+    GitHub credentials, so their commits sit on a local main and reach the repository only if
+    somebody with the token applies them. Tonight two of those commits had to be re-made by hand
+    here (the shader guide's slot and the FTC draft's slot), and a third desk's commit was never
+    seen at all. Solve it once, either way:
+    - a deploy key scoped to this repository, held per desk box, with push rights only; or
+    - one documented handoff path: the desk writes `git format-patch` output to /downloads and this
+      agent applies it, with the file naming convention the existing patches already use.
+    Until then, any desk instruction that ends "and push it" is a request for a patch, not a push.
