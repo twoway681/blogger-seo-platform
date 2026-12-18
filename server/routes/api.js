@@ -134,9 +134,9 @@ router.get('/readers', requireAuth, readersHandler);
 router.get('/stats/readers', requireAuth, readersHandler);
 
 async function readersHandler(req, res) {
-  const { since = null, until = null } = req.query || {};
+  const { since = null, until = null, sinceAt = null, untilAt = null } = req.query || {};
   try {
-    const out = await stats.rollup({ since, until });
+    const out = await stats.rollup({ since, until, sinceAt, untilAt });
     res.json({ ...out, store: stats.status() });
   } catch (err) {
     res.status(502).json({ error: 'stats_unavailable', message: err.message });

@@ -736,3 +736,20 @@ a timer, and that the stored batch holds the event. Suite 397/397. The live proo
 
 **What this does not fix.** Anything read before this deploy was not counted. The week's report must
 say the reader number is unmeasurable before tonight rather than zero.
+
+## 2026-12-19 - a window that starts at a moment, not a day
+
+**Why.** The reader counter's write fix landed at 21:02 IST on 18 December and the rollup fix later
+that night. The rollup cuts its bounds down to a date, which is right for a day-level read and
+useless for "from the moment the counter started writing": the day that moment falls on also holds
+every event before it. Without an exact window the honest answer is "unmeasurable", when the stored
+events each carry an ISO timestamp that can answer it.
+
+**Changed.** `rollup()` accepts `sinceAt` and `untilAt` as ISO instants and filters on each event's
+own `at`. `/api/readers` passes both through. Day bounds behave as before.
+
+**Verified live, not by unit test.** The suite runs with `.env` moved aside, so the Blob store is
+disabled inside it and a rollup test cannot reach the read path without stubbing the whole store
+client; the stub I wrote proved the harness, not the filter, so I removed it rather than keep a test
+that passes for the wrong reason. The behaviour is proved on the deployed endpoint instead, by
+reading a window that starts at the deploy and counting what is in it. Suite 398/398.
