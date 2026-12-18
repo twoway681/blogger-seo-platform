@@ -1,5 +1,5 @@
 ---
-slot: 2026-12-19T19:30+05:30 - the editor's call on 18 Dec, confirmed by the board at 20:30; a day apart from Thursday's Nvidia halt post, as the reporter recommended
+slot: 2026-12-18T19:30+05:30 - moved from Saturday by the editor on 18 Dec after the Lyria 4 draft missed its 15:00 cutoff; this is tonight's slot and it is live
 title: GPU Kill Switch: Lutnick Wants Chips That Brick in China
 focus_keyword: GPU kill switch
 labels: AI, Export controls
