@@ -185,3 +185,9 @@ then 13.
     - one documented handoff path: the desk writes `git format-patch` output to /downloads and this
       agent applies it, with the file naming convention the existing patches already use.
     Until then, any desk instruction that ends "and push it" is a request for a patch, not a push.
+
+22. **One owner per live edit, and the owner is whoever holds the slot.** On 18 December two agents
+    edited the same live post within minutes of each other and one edit was silently lost. It
+    happened to be the worse copy that lost, which was luck. Before any live edit, check the page
+    for the change you are about to make; if it is already there, stop. The slot's owner edits; an
+    agent outside the slot reports and waits.
