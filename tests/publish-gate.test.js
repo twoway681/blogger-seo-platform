@@ -77,3 +77,18 @@ test('assertPublishGate: a failure is advisory off the live path and a 409 on it
   assert.deepEqual(err.check.failures, gate.failures, 'the response carries which rule failed');
   assert.deepEqual(api.assertPublishGate({ ok: true, failures: [] }, { blocks: true }), []);
 });
+
+test('a logo or wordmark is not a subject image', () => {
+  const { runPublishGate } = require('../server/publish/gate');
+  const html = '<p>Body</p><img src="https://cdn.example.com/nvidia-logo.png" alt="NVIDIA logo">';
+  const blocked = runPublishGate({
+    title: 'A title', html, content: html, measurementOn: true,
+    imageSource: { url: 'https://cdn.example.com/nvidia-logo.png', credit: 'NVIDIA' },
+  });
+  assert.ok(blocked.failures.some((f) => f.rule === 'image-wordmark'), 'the wordmark is refused');
+  const allowed = runPublishGate({
+    title: 'A title', html, content: html, measurementOn: true,
+    imageSource: { url: 'https://cdn.example.com/nvidia-logo.png', credit: 'NVIDIA', logoReason: 'the mark is the subject of this piece' },
+  });
+  assert.ok(!allowed.failures.some((f) => f.rule === 'image-wordmark'), 'a stated reason clears it');
+});
