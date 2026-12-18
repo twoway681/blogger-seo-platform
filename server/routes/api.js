@@ -1212,9 +1212,46 @@ function parseLabels(raw) {
 
 const sha256 = (text) => require('crypto').createHash('sha256').update(String(text), 'utf8').digest('hex');
 
+// A live post the ledger knows but this instance has no draft for - every AI Pulse post, since
+// that blog's posts reach us through the reconciler. The body comes from Blogger itself, so an
+// update is composed against what is actually served rather than against nothing.
+async function livePostForUpdate(req) {
+  const row = ledger.getPublish(req.user.id, req.params.id);
+  if (!row || !row.bloggerPostId || !row.url) return null;
+  let content = '';
+  let published = row.publishedAt || null;
+  try {
+    const live = await provider.getPost(req.user, row.blogId, row.bloggerPostId, saveTokens(req.user.id));
+    if (live) {
+      content = String(live.content || '');
+      published = live.published || published;
+    }
+  } catch (err) {
+    console.warn(`[update] could not read the live post ${row.bloggerPostId}: ${err.message}`);
+    return null;
+  }
+  if (!content) return null;
+  return {
+    id: null,
+    userId: req.user.id,
+    blogId: row.blogId,
+    bloggerPostId: String(row.bloggerPostId),
+    publishedUrl: row.url,
+    title: row.title || '',
+    html: content,
+    metaDescription: '',
+    focusKeyword: row.focusKeyword || '',
+    labels: '[]',
+    sources: [],
+    revisions: [],
+    publishedAt: published,
+    liveOnly: true,
+  };
+}
+
 router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
-  const post = await getPost(req, res);
-  if (!post) return;
+  const post = (await drafts.get(req.user.id, req.params.id)) || (await livePostForUpdate(req));
+  if (!post) return res.status(404).json({ error: 'post_not_found' });
   const input = req.body || {};
   const note = String(input.note || '').trim();
   if (!note) {
@@ -1390,7 +1427,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   if (!dryRun) {
     const revisions = (Array.isArray(post.revisions) ? post.revisions : []).concat([revision]);
     try {
-      await drafts.update(req.user.id, post.id, {
+      if (post.id) await drafts.update(req.user.id, post.id, {
         title,
         html,
         labels: JSON.stringify(labels),
