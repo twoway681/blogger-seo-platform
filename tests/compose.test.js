@@ -74,3 +74,17 @@ test('a payload with no publish date sends none, and a scheduled one wins', () =
   const sched = composePostPayload({ ...base, publishedIso: '2026-12-16T17:03:58.000Z', scheduledAtIso: '2026-12-20T04:30:00.000Z' });
   assert.equal(sched.payload.published, '2026-12-20T04:30:00.000Z', 'a scheduled post keeps its scheduled time');
 });
+
+test('a body whose beacon script was stripped gets the snippet back, not an orphan marker', () => {
+  const { composePostPayload } = require('../server/seo/compose');
+  // What an update reads back from Blogger: the marker comment survived, the script did not,
+  // because sanitizeHtml strips scripts before the payload is built.
+  const body = '<p>Body.</p><!--blogsmith:measure--><script>var x=1</script>';
+  const out = composePostPayload({
+    blogId: '1', blogUrl: 'https://example.blogspot.com', title: 'A title', html: body,
+    authorName: 'Desk', measureEndpoint: 'https://app.example/api/measure',
+  });
+  assert.ok(/api\/measure/.test(out.payload.content), 'the beacon is back in the payload');
+  assert.equal((out.payload.content.match(/<script/g) || []).length, 1, 'and only one copy of it');
+  assert.ok(out.measured, 'the payload reports itself as instrumented');
+});
