@@ -34,3 +34,35 @@ So every desk instruction that ends "and push it" is a request for a patch.
 Live edits to posts, themes or blog settings never travel as a patch. Those are done
 through the platform's own routes and the Blogger UI by the agent that holds that slot,
 because a patch cannot be verified against a served page.
+
+## One branch per desk
+
+Decided 18 December 2026, after the two analysts' files collided on `desk/analyst`: a merge of
+main brought the games analyst's 17 December files back to their 16 December state and it had to
+restore them by hand. Two desks pushing to one branch is two writers to one history.
+
+Each desk now has its own:
+
+| Desk | Branch |
+| --- | --- |
+| AI analyst | `desk/analyst-ai` |
+| Games analyst | `desk/analyst-setve` |
+
+Both were created from the `desk/analyst` tip on 18 December, so nothing was lost in the split.
+`desk/analyst` is left where it is and is not a target any more. A new desk gets a new branch named
+after it before it starts, not after its first collision.
+
+## A patch can carry an older version forward
+
+Yes, and it happened twice on 18 December. A patch is a diff against the commit it was cut from:
+where main has moved on, `git am --3way` merges, and where the patch's post-image is older than
+what main now holds, the merge takes the patch's older text. The Oracle draft came back with a
+title main had already replaced, and an earlier SEO patch would have removed lines a later fix had
+added.
+
+Two things prevent it, both required:
+
+1. The report names the base commit. That is what makes the risk visible before the push.
+2. `scripts/desk/check-patch-against-main.sh <patch>` runs first and prints every line the patch
+   would remove from main. Read it. If it removes lines a later commit added, the patch is stale:
+   rebase it and cut it again rather than merging it and fixing afterwards.
