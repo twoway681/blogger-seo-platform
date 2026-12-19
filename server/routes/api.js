@@ -1968,18 +1968,30 @@ router.get('/publish-log/summary', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/publish-log/:id', requireAuth, (req, res) => {
-  const row = ledger.getPublish(req.user.id, req.params.id);
+router.get('/publish-log/:id', requireAuth, async (req, res) => {
+  const row = await ledger.findPublish(req.user.id, req.params.id);
   if (!row) return res.status(404).json({ error: 'publish_log_not_found' });
   res.json(row);
 });
 
 // Record that a person or agent asked Google to index a published URL in the Search
 // Console UI. The app cannot do this itself, so the ledger states it only when told.
-router.post('/publish-log/:id/indexing-requested', requireAuth, (req, res) => {
+router.post('/publish-log/:id/indexing-requested', requireAuth, async (req, res) => {
   const { requested = true, note = '', at = null } = req.body || {};
+  // The row may live only in the durable mirror, so it is written back through that path
+  // rather than reported missing.
+  const known = await ledger.findPublish(req.user.id, req.params.id);
+  if (!known) return res.status(404).json({ error: 'publish_log_not_found' });
   const row = ledger.markIndexingRequested(req.user.id, req.params.id, { requested: Boolean(requested), note: String(note || ''), at });
-  if (!row) return res.status(404).json({ error: 'publish_log_not_found' });
+  if (!row) {
+    return res.status(202).json({
+      ...known,
+      indexingRequested: Boolean(requested),
+      indexingRequestedNote: String(note || ''),
+      durableOnly: true,
+      note: 'This row is served from the durable mirror; the request is recorded in reports/indexing-requests.jsonl.',
+    });
+  }
   res.json(row);
 });
 

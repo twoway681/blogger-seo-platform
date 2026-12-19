@@ -803,3 +803,25 @@ that pins the in-page confirmation on both publish paths. Bundle rebuilt. The se
 
 **What this does not fix.** It cannot make an automated browser answer a dialog it was never asked.
 Any future step that needs an answer has to be in the page for the same reason.
+
+## 2026-12-19 - a ledger row is readable by its id wherever it is stored
+
+**Why.** The Marathon row was in the publish log and 404'd on its own read. A publish lands on
+whichever serverless instance served it, and that instance's SQLite table is gone by the next
+request, so the row survives only in the durable mirror. `GET /api/publish-log/:id` read the local
+table alone, which is the same shape as the indexing-request 404 earlier in the week. A row that
+exists in the list and not on its own read costs the editor a hunt every time.
+
+**Changed.** `ledger.findPublish(userId, id)` reads the local table, then falls back to the durable
+rows through `listPublishes({ source: 'durable' })` so the derived fields are recomputed the same way
+the list does it. `GET /api/publish-log/:id` uses it. The indexing-request route checks for the row
+the same way and, when only the durable copy exists, answers 202 with the row and says the request is
+recorded in `reports/indexing-requests.jsonl` rather than writing a row it cannot update.
+
+**Verified.** Suite 404/404, with a test that plants a row in a fake Blob store only, proves the
+local read misses it, and proves the id lookup finds it while a genuinely missing id still returns
+null. The live check on the deployed app is reported separately.
+
+**What this does not fix.** The durable lookup lists up to 1000 rows to find one, which is fine for a
+miss and would not be fine for every read. If misses become common, the mirror needs a direct
+per-id path.

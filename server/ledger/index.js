@@ -626,6 +626,24 @@ function getPublish(userId, id) {
   return fromDb(db.prepare('SELECT * FROM publishes WHERE id = ? AND user_id = ?').get(String(id), userId));
 }
 
+// A publish lands on whichever serverless instance served the request, and that instance's
+// local table is gone by the next request. The row survives only in the durable mirror, so a
+// read by id has to look there too: reading the local table alone is how the editor was told
+// "publish_log_not_found" for a row it could see in the list. The durable rows come back
+// through listPublishes so their derived fields are recomputed the same way.
+async function findPublish(userId, id) {
+  const local = getPublish(userId, id);
+  if (local) return local;
+  if (!blobStore.enabled()) return null;
+  try {
+    const rows = await listPublishes({ userId, limit: 1000, source: 'durable' });
+    return rows.find((r) => String(r.id) === String(id)) || null;
+  } catch (err) {
+    console.warn('[ledger] the durable lookup failed:', err.message);
+    return null;
+  }
+}
+
 // Manual indexing requests happen in the Search Console UI, outside the app. The
 // publish flow can only record that it read the index status, so a person or agent
 // marks the request here and the report can state it truthfully.
@@ -802,7 +820,7 @@ function toReport(rows = [], { since = null, until = null, generatedAt = null } 
 backfill().catch((err) => console.warn('[ledger] backfill failed:', err.message));
 
 module.exports = {
-  recordPublish, recordRevision, recordSynced, listPublishes, getPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
+  recordPublish, recordRevision, recordSynced, listPublishes, getPublish, findPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
   setPresence, reconcileBlog, isTestPayload,
   REPORT_SCHEMA,
   mirrorEnabled: () => blobStore.enabled(),
