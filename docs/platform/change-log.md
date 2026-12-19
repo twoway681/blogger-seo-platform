@@ -895,3 +895,31 @@ rule, so the test suite can still publish.
 **What this does not fix.** It checks the field on the draft, not the tag on the page. A post that
 passes can still serve without a description until the post-publish step in the wakes types it in.
 The gate makes the sentence exist; the step is what puts it in front of Google.
+
+## 2026-12-19 - the blogs can now tell a reader from a crawler
+
+**Why.** The desk has been quoting Blogger's own stats and Search Console, and neither answers the
+question the owner actually asked: how many of these visits are people. Blogger counts every fetch it
+serves; Search Console counts impressions in Google's index. Neither separates a reader from a bot,
+and both are somebody else's number. A property we own can be filtered, compared against the other
+signals, and read without asking a third party.
+
+**Changed.** Two Google Analytics 4 properties on the same Google account, one per blog: AI Pulse
+`G-RRPRG78596` and Setve Guides `G-N2FQFVJJR4`. Each blog's theme carries the Google tag as the first
+thing inside `<head>`, added through Blogger's theme editor because the Blogger API cannot write a
+template. Reporting time zone and currency are Asia/Kolkata and INR on both, changed in Admin and read
+back after a reload; the wizard prefilled United Kingdom and British Pound from the account locale.
+
+**Verified on the served pages, not the editor.** A theme snapshot was taken before each edit and is
+in the snapshot store: `theme-snapshots/5027043118126177881/2026-12-19T06-04-35-854Z.xml` (186072
+bytes) and `theme-snapshots/4543694613019531946/2026-12-19T06-05-30-226Z.xml` (190917 bytes). The raw
+HTML of a post and the home page on each blog carries its measurement ID twice, in the script source
+and the config call. In the browser, `window.gtag` is a function and `dataLayer` has four entries on a
+live post of each blog. Loading a post on each blog then produced "active users in the last 30
+minutes: 1" in that property's realtime report.
+
+**What this does not fix.** It does not filter anything yet. Our own checks, the cloud browser, and
+any crawler that runs JavaScript are counted the same as a reader, so the realtime number is a
+presence signal rather than a readership number. Bot filtering on the user agent, and a marker that
+excludes the verifier's own visits, are the next change; until they land, treat Analytics as a
+second opinion and not as the count.
