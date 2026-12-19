@@ -1,7 +1,7 @@
 # The SEO desk: target queries, titles, and the links each post owes
 
-Owner: SEO editor (branch `desk/seo`). First written 17 December 2026; updated 18 December
-10:15 IST. This is the standing file, not a daily note: the morning pass updates it in place
+Owner: SEO editor (branch `desk/seo`). First written 17 December 2026; updated 19 December
+10:10 IST. This is the standing file, not a daily note: the morning pass updates it in place
 and the change is recorded in §7.
 
 Blog: https://blogsmithai.blogspot.com (Blogger id `5027043118126177881`).
@@ -36,16 +36,53 @@ It reads `server/seo/serp.js`, so it prints the same pixel figure the publish pa
 A published URL is never changed for a title: in Blogger the title and the permalink are
 separate, so a rewrite keeps the URL and only the rewrite is proposed here.
 
-## 1. Drafts in hand, measured 18 December 10:05 IST
+## 1. Drafts in hand, measured 19 December 10:05 IST
 
-Every draft now clears all four checks. Nothing is flagged.
+Five of the six clear every check. One published post misses a placement rule and is the
+only thing in this section that needs an edit.
 
-| Draft | Slot | Title | ch | px | Query in title | Query in lede | Query in H2 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| FTC / Gemini | published 17 Dec | Gemini on by Default: FTC's $1 Billion Google Settlement | 56 | 508 | yes | yes | yes |
-| Decepticon | published 18 Dec 09:30 | Decepticon: an AI red-team agent adds 2,614 stars in a day | 58 | 528 | yes | yes | yes |
-| Oracle capex | held | Oracle AI Capex: Who Pays for a $90 Billion Build? | 50 | 454 | yes | yes | yes |
-| shader stutter | parked (games desk) | What is shader compilation stutter, and why it hits PC | 54 | 472 | yes | yes | yes |
+| Draft | State | Title | ch | px | Query in title | Query in lede | Query in H2 | Meta description |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TRACE Act | published 19 Dec 09:30 | TRACE Act: AI Model Downloads Would Need a Verified Identity | 60 | 572 | yes | yes | yes | 145 ch, query in it |
+| GPU kill switch | published 18 Dec 19:30 | GPU Kill Switch: Lutnick Wants Chips That Brick in China | 56 | 508 | yes | yes | **no** | none set |
+| Oracle capex | held | Oracle AI Capex: Who Pays for the $110 Billion Deferral? | 56 | 508 | yes | yes | yes | 140 ch, query in it |
+| FTC / Gemini | published 17 Dec | Gemini on by Default: FTC's $1 Billion Google Settlement | 56 | 508 | yes | yes | yes | none set |
+| Decepticon | published 18 Dec 09:30 | Decepticon: an AI red-team agent adds 2,614 stars in a day | 58 | 528 | yes | yes | yes | none set |
+| shader stutter | parked (games desk) | What is shader compilation stutter, and why it hits PC | 54 | 472 | yes | yes | yes | none set |
+
+**The one open item: the GPU kill switch post has no H2 carrying `GPU kill switch`.** Its
+H2s are "What did Lutnick say the rule would do?", "What would it take to switch a GPU off?",
+"Where would the rule come from?", "Who pays for a kill switch?" and "What to watch". The
+analyzer fails keyword-in-H2 on it, and it is the only post published this week with that
+miss. One rename fixes it without touching the argument:
+
+> "What did Lutnick say the rule would do?" → **"What would a GPU kill switch do?"**
+
+That is the same question the section already answers, it carries the exact phrase, and it
+keeps the question shape. Live edit, so the slot's owner makes it; nothing applied here.
+
+### 1.1 Descriptions for the three live posts that have none
+
+`docs/desk/search-description.md` (19 December) settles how a description reaches the page:
+the Blogger API drops it, so it is typed into Blogger's own Search description control after
+the post is live. Three posts published this week have no description in the draft and so
+none set. Each of these is written to the 70-160 character rule the analyzer applies, carries
+its focus keyword, and states nothing the body does not already source.
+
+| Post | Proposed search description | ch |
+| --- | --- | --- |
+| GPU kill switch | Commerce Secretary Howard Lutnick is drafting a GPU kill switch rule: location checks and a remote off switch in AI chips bound for China. | 138 |
+| FTC settlement | Google will pay a record $1 billion in an FTC settlement over turning Gemini on by default for children under 13. The order awaits a judge. | 139 |
+| Decepticon | Decepticon is an AI red-team agent that gained 2,614 GitHub stars in a day. Its XBOW benchmark score is the project's own, with no independent run cited. | 153 |
+
+The two drafts that carry a `search_description` (TRACE Act at 145 characters, Oracle at 140)
+both pass and both carry their keyword. New drafts should carry the field; a post published
+without one has no description until somebody types it in.
+
+**TRACE Act has 8px of headroom.** 60 characters and 572px against a 580px line. It fits
+today, but any later edit to that title overflows, and so does appending the site name if the
+theme ever adds one. Leave it alone rather than tuning it.
+
 
 What changed since the 17 December pass, all of it the editor's work on proposals from this
 file:
@@ -64,10 +101,11 @@ file:
 
 ## 2. Published titles against the result line
 
-Five of fifteen live posts overflow the 580px line and six break the 60-character rule. The
-four rewrites proposed on 17 December that the editor took (Forge-cyber-1, LangChain, Two AI
-Moves, and the Nvidia post written to spec) all measure inside the line, so the fix works
-when it is applied.
+Five of seventeen live posts overflow the 580px line and six break the 60-character rule;
+the two posts published since yesterday both fit. The four rewrites proposed on 17 December
+that the editor took (Forge-cyber-1, LangChain, Two AI Moves, and the Nvidia post written to
+spec) all measure inside the line, so the fix works when it is applied. The five below are
+unchanged from yesterday, including Britain's, which is still the one worth doing.
 
 | Post | ch | px | What Google drops | Verdict |
 | --- | --- | --- | --- | --- |
@@ -105,19 +143,22 @@ English).
 | 17 Dec 09:30 | FTC settlement (live) | `google ftc settlement` | google ftc settlement, google ftc settlement ai, google 1 billion fine, why was google fined | live: Gemini on by Default: FTC's $1 Billion Google Settlement (56 / 508) |
 | 17 Dec 19:30 | Nvidia halts China shipments (live) | `nvidia china chip shipments` | nvidia china shipments, nvidia china chip shipments, nvidia h200 china shipments | live as proposed: Nvidia Halts China Chip Shipments It Was Allowed to Make (56 / 526) |
 | 18 Dec 09:30 | Decepticon (live) | `ai red team agent` | ai red team agents, ai red team agent github, decepticon github | live as drafted (58 / 528) |
-| 18 Dec 19:30 | Lyria 4 | `lyria 4` | lyria 4, lyria 4 google, lyria 4.0, lyria 4 release date, lyria 4 gemini | Lyria 4: Google's Music Model Plans the Song First (50 / 453) |
-| 19 Dec 09:30 | TRACE Act | `TRACE Act` | none: "trace act" autocompletes to non-AI noise and "trace act ai" returns nothing | TRACE Act: ID Checks Before a Model Download (44 / 441) |
-| 19 Dec 19:30, open | NYT-Google | `new york times google ai` | new york times google ai, new york times google schools, new york times google ai schools | The New York Times-Google Deal: What the Archive Costs (54 / 525) |
+| 18 Dec 19:30 | GPU kill switch (live) | `nvidia kill switch` | **nvidia kill switch, nvidia ai kill switch**; "gpu kill switch" itself returns "gpu suddenly stopped working" | live: GPU Kill Switch: Lutnick Wants Chips That Brick in China (56 / 508) |
+| 19 Dec 09:30 | TRACE Act (live) | `TRACE Act` | none: "trace act" autocompletes to non-AI noise and "trace act ai" returns nothing | live: TRACE Act: AI Model Downloads Would Need a Verified Identity (60 / 572) |
+| 19 Dec 19:30, open | NYT-Google | `new york times google ai` | new york times google ai, new york times google ai schools, new york times google ai overview | The New York Times-Google Deal: What the Archive Costs (54 / 525); see the note below, it needs "AI" in the phrase |
 | 19 Dec 19:30, open | Sakana Code | `sakana code` | sakana code, sakana ai code, sakana claude code | Sakana Code: the Open-Source Coding Agent (41 / 411) |
-| held | Oracle capex | `oracle ai capex` | oracle ai capex, oracle ai capex 2026, oracle ai capital expenditures, oracle capex guidance | Oracle AI Capex: Who Pays for a $90 Billion Build? (50 / 454) |
+| 20 Dec 09:30 | A0, LLM API pricing | `LLM API pricing` | llm api pricing comparison, llm api pricing calculator, llm api pricing compare | LLM API Pricing: What a Per-Million-Token Quote Means (53 / 506) |
+| held | Oracle capex | `oracle ai capex` | oracle ai capex, oracle ai capex 2026, oracle ai capital expenditures, oracle capex guidance | Oracle AI Capex: Who Pays for the $110 Billion Deferral? (56 / 508) |
 | held | Nemotron 3.5 Decision | `nemotron 3.5 decision` | nemotron 3.5 decision, nemotron 3.5 decision 8b, nemotron decision model | Nemotron 3.5 Decision: 18 ms, Open Weights, 8B (46 / 442) |
 
 Three query notes that change how the post is written, not just titled:
 
-- **Lyria 4 has no draft in the repo at 10:05 on the day of its slot.** Nothing to measure
-  yet. The title above is the one to write to; the plan's internal link (Gemini Decision 2)
-  is a news-to-news stand-in, because A0 is not live and nothing in the queue explains what a
-  generation model's structure buys you. That gap is §5's first item.
+- **The GPU post's typed query is not its keyword.** People type `nvidia kill switch` and
+  `nvidia ai kill switch`; "gpu kill switch" returns "gpu suddenly stopped working". The post
+  is titled "GPU Kill Switch" and its lede never names Nvidia, though Lutnick did: "Nvidia or
+  companies like it have to put in their software a restriction" (TechCrunch, quoted in the
+  body). Two live edits would serve the query honestly: name Nvidia in the first paragraph
+  with that quote, and rename the first H2 (§1).
 - **TRACE Act has no typed demand** beyond its own name, re-checked today: "trace act ai"
   returns nothing. It earns cluster position and a link, not readers. It should not be sold
   to the editor as a search play, and its title's job is to be unambiguous, not clickable.
@@ -128,13 +169,15 @@ Three query notes that change how the post is written, not just titled:
   carry it; the query is `new york times google ai`, so a title that opens "The New York
   Times-Google AI Deal" is the better bet. Re-measure before the slot.
 
-## 4. Internal links: 10 of 15 live posts carry none in the body
+## 4. Internal links: 10 of 17 live posts carry none in the body
 
-Checked against the live feed on 18 December 10:06 IST. A link counts only before the
+Checked against the live feed on 19 December 10:06 IST. A link counts only before the
 `Sources` H2; the injected "Related reading" block and the hub line are excluded.
 
 | Post | Mechanism | Explainer it owes | In body now | Stand-in to link until the explainer lands |
 | --- | --- | --- | --- | --- |
+| TRACE Act | regulation | D0 | yes: Claude Agents on AWS (a stand-in, not a D0 piece) | done for now; retarget at D0 |
+| GPU kill switch | export controls | A0 | yes: Nvidia halt | done |
 | Decepticon | agent harness | B2 | yes: Claude Agents on AWS | done |
 | Nvidia halt | export controls and compute supply | A0 | yes: DeepSeek on Huawei | done |
 | FTC settlement | regulation | D0 | yes: California shutoff | done |
@@ -153,7 +196,14 @@ Checked against the live feed on 18 December 10:06 IST. A link counts only befor
 
 Nine AI posts owe a body edit, and the debt is now older than the posts: four of them have
 had their titles rewritten while their bodies stayed as they were. Two of those rewrites
-(LangChain, Two AI Moves) landed on posts that still carry no in-body link at all.
+(LangChain, Two AI Moves) landed on posts that still carry no in-body link at all. Both posts
+published this week do carry one, so the rule is being followed on new work and not paid off
+on old work.
+
+The TRACE Act's link is worth a second look: it points at the Claude Agents post, which is
+the B2 stand-in, but the TRACE piece is a D0 (regulation) story. A D0 explainer would serve
+it better than an agent-harness piece, and until D0 exists the honest target is the
+California shutoff post, which is the desk's other regulation stand-in.
 
 The anchors matter as much as the link. Each one should sit on the sentence that needs the
 explanation, not in a list at the foot:
@@ -240,3 +290,5 @@ Neither is mine to add: the queue is the editor's, and a new explainer is a slot
 | --- | --- | --- |
 | 17 Dec 10:20 | First version: the measuring script, the draft table, the published-title overflow list with rewrites, the target query per planned post, the internal-link debt, and the guide queue with measured titles | The desk had no SEO file; titles were being written without measuring the result line, and nothing tracked which post owed which link |
 | 18 Dec 10:15 | Draft table now clean on all four checks; published-title table updated for the four rewrites that landed; Britain's added as a new overflow; internal-link debt recounted at 10 of 15 with anchor-level instructions; Saturday's NYT query corrected to `new york times google ai`; Lyria flagged as having no draft on the day of its slot | The morning pass; and the FTC and Decepticon publishes changed the state of every table |
+| 18 Dec 18:55 | **Correction, from the AI editor via main.** The Oracle title in §1 and §3, "Oracle AI Capex: Who Pays for a $90 Billion Build?", is not the headline that runs. The piece publishes as **"Oracle AI Capex: Who Pays for the $110 Billion Deferral?"**, the figure the body proves (the release's own $110 billion of deferred upfront outlay, against the $90-95 billion capex guidance). Measured: 56 chars, 508px, inside the 580px line, `oracle ai capex` in the visible title, so nothing about the row changes except the string. The two tables are left as written and corrected here rather than rewritten, on main's instruction. Two things a reader should know: `docs/desk/drafts/oracle-customer-funded-capex.md` on `main` still carries the old title at 18:49, so the repo's draft is out of step with the headline; and at 18:50 the feed had no Oracle post, so it had not published yet | The editor settled on the deferral figure, which the body proves directly; a held row measuring a headline we are not running is a wrong number waiting to be quoted |
+| 19 Dec 10:10 | Drafts re-measured with the TRACE Act and the GPU kill switch post in the set: the GPU post is the one open item, with no H2 carrying `GPU kill switch` and its lede never naming Nvidia though the typed query is `nvidia kill switch`; TRACE live at 60 ch / 572px with 8px of headroom; internal-link debt recounted at 10 of 17; A0 added to the slot table for Sunday 09:30; the measuring script now also reports a draft's `search_description` length and keyword | The morning pass, and two new posts changed the state of every table |
