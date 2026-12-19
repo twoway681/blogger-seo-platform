@@ -923,3 +923,27 @@ any crawler that runs JavaScript are counted the same as a reader, so the realti
 presence signal rather than a readership number. Bot filtering on the user agent, and a marker that
 excludes the verifier's own visits, are the next change; until they land, treat Analytics as a
 second opinion and not as the count.
+
+## 2026-12-19 - correcting this morning's row: the bot filter was already there
+
+**Why.** The row above says bot filtering on the user agent and a marker for the verifier's own
+visits are "the next change". That is wrong, and a wrong row is worse than no row: both already
+exist in `server/stats/`. `collector.js` labels an event `b` when the user agent matches a bot or
+headless pattern, and `k` when the beacon carries the desk marker; `rollup.js` keeps both out of
+views and readers and counts them separately as `botHits` and `deskHits`. The measure route sets the
+desk flag from `?d=1`. What was missing was proof against the live deployment, not code.
+
+**Changed.** Nothing in the code. This row exists so the log does not claim a shipped feature is
+pending.
+
+**Verified.** Against the live app, on a real post path, reading `/api/stats/readers?since=2026-12-18`
+before and after. Before: 17 events, 13 views, 2 readers, 0 bot hits, 4 desk hits. Then three
+requests to `/api/measure`, each answered 204: one with Googlebot's user agent, one with a
+HeadlessChrome user agent, one with an ordinary Safari user agent and `&d=1`. After: 20 events, 13
+views, 2 readers, 2 bot hits, 5 desk hits. The three new events landed in the two excluded buckets
+and moved neither views nor readers.
+
+**What this does not fix.** The filter is a user-agent list, so a crawler that presents a browser
+user agent is counted as a reader, and a reader whose client contains one of the listed words would
+be miscounted as a bot. It is a first pass at the question, not a verdict, and it does not touch
+Analytics, which counts everything its tag loads for.
