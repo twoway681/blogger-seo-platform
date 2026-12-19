@@ -1,0 +1,35 @@
+name: deploy
+# A push to main deploys production. Until 19 December the deploy was a command run by
+# hand from one box, which is how a fix can be pushed, reported as done, and not be live.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Until the token exists this workflow does nothing, so a push is never a red run
+      # for a reason that is only a missing secret.
+      - name: Deploy to Vercel
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        run: npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      - name: Check the deploy answers
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://blogsmith-app.vercel.app/healthz)
+            echo "healthz $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          echo "healthz never answered 200"; exit 1

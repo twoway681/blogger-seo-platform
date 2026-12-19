@@ -16,9 +16,13 @@ const crypto = require('crypto');
 const config = require('../config');
 const blob = require('./blob');
 
-const FLUSH_EVENTS = 20;       // at most one Blob write per 20 events
-const FLUSH_MS = 45 * 1000;    // and at most one per 45 seconds
-const MAX_BUFFER = FLUSH_EVENTS * 6;
+// Every event is written before the response ends. This used to buffer and flush at 20 events
+// or after 45 seconds, which cannot work on a serverless host: the instance is frozen the
+// moment the response is sent, so the timer never fires and a quiet reader is lost. The 35
+// objects in the store were one day's bursts, when our own testing pushed past 20 events on a
+// single instance; every quiet reader since was dropped. Batching saved writes at the cost of
+// the only thing the counter exists for.
+const MAX_BUFFER = 120;        // bounded so a broken store cannot grow the buffer without limit
 const POST_PATH = /^\/\d{4}\/\d{2}\/[^/]+\.html?$/i;
 // Anything that is not a browser reading the post. Blogger's own counter includes
 // these; this one says so and keeps them out of the reader numbers.
@@ -116,13 +120,9 @@ async function record(event) {
   }
   buffer.push(event);
   if (buffer.length > MAX_BUFFER) buffer.splice(0, buffer.length - MAX_BUFFER);
-  const oldest = Date.parse(buffer[0].at) || Date.now();
-  if (buffer.length >= FLUSH_EVENTS || Date.now() - oldest >= FLUSH_MS) return flush();
-  if (!timer) {
-    timer = setTimeout(() => { timer = null; flush().catch(() => {}); }, FLUSH_MS);
-    if (typeof timer.unref === 'function') timer.unref();
-  }
-  return { stored: true, buffered: buffer.length };
+  // Write now, inside the request. A buffer that outlives the response does not survive to be
+  // flushed: the host freezes the instance, and the event is gone without an error.
+  return flush();
 }
 
 function status() {
@@ -136,4 +136,4 @@ function __reset() {
   lastError = null;
 }
 
-module.exports = { buildEvent, record, flush, status, deviceOf, hostOf, pathOf, POST_PATH, FLUSH_EVENTS, __reset };
+module.exports = { buildEvent, record, flush, status, deviceOf, hostOf, pathOf, POST_PATH, __reset };

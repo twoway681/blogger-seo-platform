@@ -38,9 +38,15 @@ function dayBound(value) {
   return String(value).slice(0, 10);
 }
 
-async function rollup({ since = null, until = null, maxObjects = 4000 } = {}) {
+async function rollup({ since = null, until = null, sinceAt = null, untilAt = null, maxObjects = 4000 } = {}) {
   const sinceDay = dayBound(since);
   const untilDay = dayBound(until);
+  // A precise window, to the second. The day bounds above are what a day-level read wants, but
+  // a measurement that starts at a moment - "from the deploy that made the counter write" -
+  // cannot be expressed in days: the day it lands on also holds everything before the fix.
+  // Events carry an ISO `at`, so the exact window filters on that.
+  const sinceMs = sinceAt ? Date.parse(sinceAt) : null;
+  const untilMs = untilAt ? Date.parse(untilAt) : null;
   if (!blob.enabled()) {
     return empty({ since, until, note: 'no Blob store is configured, so the counter has nowhere to write. Set MEASURE_BLOB_READ_WRITE_TOKEN (or the project\'s BLOB_READ_WRITE_TOKEN) on the deployment.' });
   }
@@ -51,6 +57,8 @@ async function rollup({ since = null, until = null, maxObjects = 4000 } = {}) {
       if (!ev || !ev.p) continue;
       if (sinceDay && ev.day < sinceDay) continue;
       if (untilDay && ev.day > untilDay) continue;
+      if (sinceMs != null && Number.isFinite(sinceMs)) { const at = Date.parse(ev.at); if (Number.isFinite(at) && at < sinceMs) continue; }
+      if (untilMs != null && Number.isFinite(untilMs)) { const at = Date.parse(ev.at); if (Number.isFinite(at) && at > untilMs) continue; }
       events.push(ev);
     }
   }

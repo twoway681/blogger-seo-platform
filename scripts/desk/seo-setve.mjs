@@ -34,6 +34,8 @@ const FEED = `${BLOG}/feeds/posts/default?alt=json&max-results=60`;
 // Target query per live post, keyed by the post's slug. Sources and the date each was
 // read are in docs/desk/seo-setve.md; this is only what the check needs.
 const TARGETS = {
+  'marathon-free-starter-edition-what': 'marathon free starter edition',
+  'hollow-knight-silksong-sea-of-sorrow-is': 'sea of sorrow',
   'gta-6-release-date-platforms-editions': 'gta 6 release date',
   'path-of-exile-2-player-count-why-it-is': 'path of exile 2 player count',
   'squadron-42-release-date-30-june-2027': 'squadron 42 release date',
@@ -110,6 +112,11 @@ function audit(entry) {
     queryInTitle: query ? serp.containsQuery(title, query) : null,
     queryInLede: query ? serp.containsQuery(lede, query) : null,
     queryInH2: query ? hs.some((h) => serp.containsQuery(h, query) === true) : null,
+    // analyzer.js checks the exact phrase, not the tokens: a lede that says "Marathon's free
+    // Starter Edition" does not carry "marathon free starter edition" and scores as missing.
+    exactTitle: query ? title.toLowerCase().includes(query.toLowerCase()) : null,
+    exactLede: query ? lede.toLowerCase().includes(query.toLowerCase()) : null,
+    exactH2: query ? hs.some((h) => h.toLowerCase().includes(query.toLowerCase())) : null,
     cut: plan.cut,
     suggest: plan.action !== 'keep' ? plan.seoTitle : '',
     inBodyLinks: links,
@@ -148,11 +155,15 @@ if (args.length >= 1 && !args[0].startsWith('--')) {
       const kw = r.query
         ? `title:${r.queryInTitle ? 'y' : 'N'} lede:${r.queryInLede ? 'y' : 'N'} h2:${r.queryInH2 ? 'y' : 'N'}`
         : 'no target query';
+      const exact = r.query
+        ? `exact phrase  title:${r.exactTitle ? 'y' : 'n'} lede:${r.exactLede ? 'y' : 'n'} h2:${r.exactH2 ? 'y' : 'n'}`
+        : '';
       console.log(`\n${r.slug}`);
       console.log(`  title  ${title} | ${r.title}`);
       if (r.cut) console.log(`         Google drops: "${r.cut}"`);
       if (r.suggest) console.log(`         suggest: "${r.suggest}"`);
-      console.log(`  query  ${r.query || '-'}  (${kw})`);
+      console.log(`  query  ${r.query || '-'}  (tokens ${kw})`);
+      if (exact) console.log(`         ${exact}`);
       console.log(`  links  ${r.inBodyLinks.length} in-body post link(s) before Sources`);
       for (const l of r.inBodyLinks) console.log(`         -> ${l.url.split('/').pop()}  "${l.anchor}"`);
       const fails = [];
@@ -162,6 +173,9 @@ if (args.length >= 1 && !args[0].startsWith('--')) {
       if (r.query && r.queryInLede === false) fails.push('query not in lede');
       if (r.query && r.queryInH2 === false) fails.push('query in no H2');
       if (r.inBodyLinks.length === 0) fails.push('no in-body link to another post');
+      if (r.query && r.exactLede === false) fails.push('exact query phrase not in lede (analyzer.js)');
+      if (r.query && r.exactH2 === false) fails.push('exact query phrase in no H2 (analyzer.js)');
+      if (r.query && r.exactTitle === false) fails.push('exact query phrase not in title');
       if (fails.length) {
         bad += 1;
         console.log(`  FAIL   ${fails.join('; ')}`);

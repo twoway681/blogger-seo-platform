@@ -134,9 +134,9 @@ router.get('/readers', requireAuth, readersHandler);
 router.get('/stats/readers', requireAuth, readersHandler);
 
 async function readersHandler(req, res) {
-  const { since = null, until = null } = req.query || {};
+  const { since = null, until = null, sinceAt = null, untilAt = null } = req.query || {};
   try {
-    const out = await stats.rollup({ since, until });
+    const out = await stats.rollup({ since, until, sinceAt, untilAt });
     res.json({ ...out, store: stats.status() });
   } catch (err) {
     res.status(502).json({ error: 'stats_unavailable', message: err.message });
@@ -328,10 +328,38 @@ router.post('/stock/insert', requireAuth, async (req, res) => {
 });
 
 // --- Image pipeline ----------------------------------------------------
+// A free Blob allowance is a ceiling, not a suggestion: once it is reached the store pauses and
+// every image on every page stops loading. So the app refuses new uploads well short of it, with a
+// message a person can act on, rather than uploading until the whole blog loses its pictures.
+const IMAGE_BUDGET_BYTES = Number(process.env.IMAGE_BUDGET_BYTES || 300 * 1024 * 1024);
+function storedImageBytes(userId) {
+  const rows = db.prepare('SELECT bytes_in, variants_json FROM images WHERE user_id = ?').all(String(userId));
+  let total = 0;
+  for (const row of rows) {
+    total += Number(row.bytes_in) || 0;
+    try {
+      for (const v of JSON.parse(row.variants_json || '[]')) total += Number(v.bytes) || 0;
+    } catch (err) { /* an unreadable row still counts its original */ }
+  }
+  return total;
+}
+
 router.post('/images', requireAuth, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'image file required' });
     if (!/^image\//.test(req.file.mimetype)) return res.status(400).json({ error: 'not an image' });
+    if (config.imageStorage === 'blob') {
+      const used = storedImageBytes(req.user.id);
+      if (used + req.file.size > IMAGE_BUDGET_BYTES) {
+        const mb = (n) => `${(n / 1048576).toFixed(0)} MB`;
+        return res.status(507).json({
+          error: 'image_budget_reached',
+          message: `Image storage is at ${mb(used)} of a ${mb(IMAGE_BUDGET_BYTES)} ceiling. The free allowance is a hard stop, not a bill, so the app refuses new images rather than uploading into a paused store. Delete an old image or raise IMAGE_BUDGET_BYTES.`,
+          usedBytes: used,
+          budgetBytes: IMAGE_BUDGET_BYTES,
+        });
+      }
+    }
     const filenameAlt = path.basename(req.file.originalname || 'image', path.extname(req.file.originalname || '')).replace(/[-_]+/g, ' ').trim() || 'image';
     const alt = String((req.body && req.body.alt) || '').trim() || filenameAlt;
     const result = await processImage({ buffer: req.file.buffer, originalName: req.file.originalname, alt, userId: req.user.id });
@@ -555,6 +583,70 @@ async function finalizePost(user, post, result, saveTokens, { lane = null, hubUr
   }
 }
 
+
+// A second post with the title of one that is already live is almost always an accident - a
+// draft written blind, a retry that thought it failed, a piece copied forward. One duplicate
+// reached main on 17 December that way. Titles are compared with case and punctuation removed,
+// so "GPU Kill Switch: Lutnick..." and "gpu kill switch - lutnick..." are the same piece.
+// A near match is a warning, not a refusal: a follow-up piece legitimately shares most of its
+// words with the piece it follows. The refusal can be overridden by name, because a re-post
+// after a correction is a real thing and must not be blocked by its own history.
+function normalizeTitle(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201c\u201d]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function titleSimilarity(a, b) {
+  const wa = new Set(normalizeTitle(a).split(' ').filter((w) => w.length > 2));
+  const wb = new Set(normalizeTitle(b).split(' ').filter((w) => w.length > 2));
+  if (!wa.size || !wb.size) return 0;
+  let shared = 0;
+  for (const w of wa) if (wb.has(w)) shared += 1;
+  return shared / Math.min(wa.size, wb.size);
+}
+
+// A duplicate only matters when the earlier piece actually went to a real blog: a dry run or
+// the fake provider leaves nothing in front of a reader, so it is reported rather than refused.
+function isRealPublish(row) {
+  return Boolean(row) && !row.testPayload && !row.withdrawn
+    && ['published', 'scheduled'].includes(String(row.status || ''))
+    && row.dryRun !== true
+    && Boolean(row.provider) && String(row.provider) !== 'fake';
+}
+
+async function findDuplicateTitle({ userId, title, bloggerPostId = null }) {
+  const target = normalizeTitle(title);
+  if (!target) return { exact: [], near: [], dryRun: [] };
+  let rows = [];
+  try {
+    rows = await ledger.listPublishes({ userId, limit: 2000 });
+  } catch (err) {
+    console.warn(`[duplicate-title] could not read the ledger: ${err.message}`);
+    return { exact: [], near: [], dryRun: [] };
+  }
+  const exact = [];
+  const dryRun = [];
+  const near = [];
+  for (const row of rows || []) {
+    if (!row || !row.title) continue;
+    if (row.testPayload || row.withdrawn) continue;
+    if (bloggerPostId && String(row.bloggerPostId || '') === String(bloggerPostId)) continue;
+    if (!['published', 'scheduled'].includes(String(row.status || ''))) continue;
+    if (normalizeTitle(row.title) === target) {
+      const hit = { id: row.id, title: row.title, url: row.url || null, status: row.status, publishedAt: row.publishedAt || null };
+      if (isRealPublish(row)) exact.push(hit); else dryRun.push(hit);
+      continue;
+    }
+    const score = titleSimilarity(title, row.title);
+    if (score >= 0.8) near.push({ title: row.title, url: row.url || null, score: Number(score.toFixed(2)) });
+  }
+  near.sort((a, b) => b.score - a.score);
+  return { exact, near: near.slice(0, 3), dryRun };
+}
+
 async function performPublish(user, post, mode, scheduledAt, opts = {}) {
   // The route may pass the sources and an acknowledgement directly (publish-now
   // has no stored draft); otherwise they come from the draft record.
@@ -568,6 +660,29 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
     // Kept with the page so a later edit is checked against the same evidence.
     sourcesJson: JSON.stringify(Array.isArray(post.sources) ? post.sources : []),
   };
+  // The duplicate check runs before the ledger row and before anything is sent, so a refused
+  // publish leaves no trace of a failure that never happened. It only applies to a piece that
+  // will be a new post: an in-place update of the same page is not a duplicate of itself. The
+  // override lets a deliberate re-post through, and still reports what it matched.
+  let duplicate = { exact: [], near: [], dryRun: [] };
+  if (mode === 'publish' && opts.test !== true && !post.bloggerPostId) {
+    duplicate = await findDuplicateTitle({ userId: user.id, title: post.title, bloggerPostId: post.bloggerPostId });
+    if (duplicate.exact.length && !opts.allowDuplicateTitle) {
+      const hit = duplicate.exact[0];
+      const err = new Error(`A post with this title is already live: "${hit.title}"${hit.url ? ` (${hit.url})` : ''}. If this is a deliberate re-post, say so with allowDuplicateTitle.`);
+      err.code = 'duplicate_title';
+      err.status = 409;
+      err.check = { duplicateTitle: duplicate };
+      throw err;
+    }
+  }
+  const duplicateWarning = [
+    // Named explicitly when the override was used: the piece went out, and the page it shares a
+    // title with is still the thing a reader may find first.
+    ...(opts.allowDuplicateTitle ? duplicate.exact.map((r) => ({ ...r, score: 1, note: 'a live post already carries this title; the re-post was allowed by name' })) : []),
+    ...duplicate.near,
+    ...duplicate.dryRun.map((r) => ({ ...r, score: 1, note: 'the earlier publish of this title was a dry run, so nothing is live under it' })),
+  ];
   try {
     const out = await runPublish(user, post, mode, scheduledAt, opts);
     // A re-publish of a page that was already on the blog is a revision of that page, not a
@@ -626,6 +741,9 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
     });
     return {
       ...out,
+      // A near match is reported, never refused: a follow-up piece shares words with the piece
+      // it follows, and only the author knows which it is.
+      duplicateTitleWarning: duplicateWarning.length ? duplicateWarning : null,
       publishLogId: recorded.row ? recorded.row.id : null,
       // The publish itself succeeded; say plainly when its ledger row did not.
       ledger: { recorded: Boolean(recorded.row), error: recorded.error },
@@ -783,6 +901,7 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     content: payload.content,
     imageSource: resolvedImageSource,
     stockReason: opts.stockReason || (opts.allowStockImage ? 'the caller declared the image choice deliberate' : ''),
+    description: post.metaDescription,
     measurementOn: config.measure.enabled,
   });
   // A publish that will reach a real blog is gated: nothing reader-facing goes out with a
@@ -1069,7 +1188,7 @@ router.post('/posts/batch/publish', requireAuth, async (req, res) => {
 router.post('/publish-now', requireAuth, async (req, res) => {
   const {
     blogId, title = '', html = '', metaDescription = '', focusKeyword = '', labels = [], mode = 'publish',
-    sources = [], claimReview = null, test = false, allowStockImage = false,
+    sources = [], claimReview = null, test = false, allowStockImage = false, allowDuplicateTitle = false,
   } = req.body || {};
   if (!blogId) return res.status(400).json({ error: 'blogId required' });
   if (!String(title).trim() || !String(html).trim()) return res.status(400).json({ error: 'title_and_body_required' });
@@ -1088,7 +1207,7 @@ router.post('/publish-now', requireAuth, async (req, res) => {
     status: 'draft',
   };
   try {
-    res.json(await performPublish(req.user, post, mode, undefined, { sources: parseSources(sources), claimReview, test: test === true, allowStockImage: allowStockImage === true, imageSource: req.body && req.body.imageSource, stockReason: req.body && req.body.stockReason }));
+    res.json(await performPublish(req.user, post, mode, undefined, { sources: parseSources(sources), claimReview, test: test === true, allowStockImage: allowStockImage === true, allowDuplicateTitle: allowDuplicateTitle === true, imageSource: req.body && req.body.imageSource, stockReason: req.body && req.body.stockReason }));
   } catch (err) {
     publishError(res, err);
   }
@@ -1177,6 +1296,7 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   }
   const work = performPublish(req.user, post, mode, scheduledAt, {
     sources: sourceOverride, claimReview, test: test === true, allowStockImage: allowStockImage === true,
+    allowDuplicateTitle: Boolean(req.body && req.body.allowDuplicateTitle === true),
     imageSource: (req.body && req.body.imageSource) || null, stockReason: (req.body && req.body.stockReason) || '',
   });
   inFlightPublishes.set(key, work);
@@ -1510,6 +1630,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     content: payload.content,
     imageSource: resolvedUpdateImage,
     stockReason: input.stockReason || '',
+    description: input.metaDescription !== undefined ? input.metaDescription : post.metaDescription,
     measurementOn: config.measure.enabled,
   });
   const failures = bodyChanged ? gate.failures : gate.failures.filter((f) => f.rule.startsWith('structure') || f.rule === 'headline-claim');
@@ -1877,18 +1998,30 @@ router.get('/publish-log/summary', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/publish-log/:id', requireAuth, (req, res) => {
-  const row = ledger.getPublish(req.user.id, req.params.id);
+router.get('/publish-log/:id', requireAuth, async (req, res) => {
+  const row = await ledger.findPublish(req.user.id, req.params.id);
   if (!row) return res.status(404).json({ error: 'publish_log_not_found' });
   res.json(row);
 });
 
 // Record that a person or agent asked Google to index a published URL in the Search
 // Console UI. The app cannot do this itself, so the ledger states it only when told.
-router.post('/publish-log/:id/indexing-requested', requireAuth, (req, res) => {
+router.post('/publish-log/:id/indexing-requested', requireAuth, async (req, res) => {
   const { requested = true, note = '', at = null } = req.body || {};
+  // The row may live only in the durable mirror, so it is written back through that path
+  // rather than reported missing.
+  const known = await ledger.findPublish(req.user.id, req.params.id);
+  if (!known) return res.status(404).json({ error: 'publish_log_not_found' });
   const row = ledger.markIndexingRequested(req.user.id, req.params.id, { requested: Boolean(requested), note: String(note || ''), at });
-  if (!row) return res.status(404).json({ error: 'publish_log_not_found' });
+  if (!row) {
+    return res.status(202).json({
+      ...known,
+      indexingRequested: Boolean(requested),
+      indexingRequestedNote: String(note || ''),
+      durableOnly: true,
+      note: 'This row is served from the durable mirror; the request is recorded in reports/indexing-requests.jsonl.',
+    });
+  }
   res.json(row);
 });
 

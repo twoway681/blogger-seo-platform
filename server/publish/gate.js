@@ -84,6 +84,31 @@ function checkImage({ html, imageSource = null, stockReason = '' } = {}) {
   return failures;
 }
 
+// The image rule is the one that keeps failing on a person remembering it: of five posts published
+// after it went out, one carried the right picture from the right place with no caption at all, so
+// no credit and no link. A caption that names the source and links it is the difference between
+// "a picture appeared" and "a picture with a provenance". Checked per figure, on the composed body,
+// because that is what Blogger stores.
+function checkFigureCaption({ html, content } = {}) {
+  const body = String(content || html || '');
+  const figures = body.match(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi) || [];
+  const failures = [];
+  figures.forEach((fig, i) => {
+    const n = i + 1;
+    const cap = fig.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i);
+    if (!cap) {
+      failures.push({ rule: 'figure-caption-missing', message: `Figure ${n} has no <figcaption>. Every figure carries a caption that names the image's source and links to it.` });
+      return;
+    }
+    const link = cap[1].match(/<a\b[^>]*href=["']([^"']*)["']/i);
+    const href = link ? String(link[1]).trim() : '';
+    if (!href || href.startsWith('#')) {
+      failures.push({ rule: 'figure-caption-no-link', message: `Figure ${n}'s caption has no link to its source. Credit and link it in the caption, for example <a href="https://example.com/page">Publisher</a>.` });
+    }
+  });
+  return failures;
+}
+
 function checkHeadline({ title, html } = {}) {
   const t = textOf(title);
   if (/\?\s*$/.test(t)) return []; // a question asks, it does not assert
@@ -95,6 +120,30 @@ function checkHeadline({ title, html } = {}) {
     rule: 'headline-claim',
     message: `The title says "${assertWord}" while the body says "${hedgeWord}". Either the body agrees this already happened, or the title stops claiming it did.`,
   }];
+}
+
+// The description is the sentence a search result shows under the headline. Blogger's API cannot
+// write it (it drops metaDescription and searchDescription), so it is typed into Blogger's own
+// control after the post is live. A post published without one therefore has no description until
+// somebody notices, which is exactly how three of this week's posts ended up without one. So the
+// field is required before the post goes out, not filled in afterwards.
+const DESCRIPTION_MIN = 70;
+// Blogger's own Search description field takes 150 characters and silently truncates past it, so
+// the rule matches the field rather than the analyzer's wider 160.
+const DESCRIPTION_MAX = 150;
+
+function checkDescription({ description } = {}) {
+  const d = String(description || '').trim();
+  if (!d) {
+    return [{ rule: 'description-missing', message: 'No search description. Write the 70-150 character sentence the search result will show. The field is required because the Blogger API cannot set it after the post is live.' }];
+  }
+  if (d.length < DESCRIPTION_MIN) {
+    return [{ rule: 'description-short', message: `The search description is ${d.length} characters; the analyzer wants at least ${DESCRIPTION_MIN}.` }];
+  }
+  if (d.length > DESCRIPTION_MAX) {
+    return [{ rule: 'description-long', message: `The search description is ${d.length} characters; it is cut at ${DESCRIPTION_MAX}, so trim it at a clause boundary.` }];
+  }
+  return [];
 }
 
 function checkStructure({ title, content, measurementOn = true } = {}) {
@@ -116,13 +165,15 @@ function checkStructure({ title, content, measurementOn = true } = {}) {
 
 // `content` is the composed body (byline, related block and beacon already in it): what Blogger
 // will store. That is the only version worth checking structure on.
-function runPublishGate({ title, html, content, imageSource, stockReason, measurementOn = true } = {}) {
+function runPublishGate({ title, html, content, imageSource, stockReason, description, measurementOn = true } = {}) {
   const failures = [
     ...checkImage({ html: html || content, imageSource, stockReason }),
+    ...checkFigureCaption({ html, content }),
     ...checkHeadline({ title, html: html || content }),
+    ...checkDescription({ description }),
     ...checkStructure({ title, content: content || html, measurementOn }),
   ];
   return { ok: failures.length === 0, failures };
 }
 
-module.exports = { runPublishGate, checkImage, checkHeadline, checkStructure, isStockHost, heroImage, STOCK_HOSTS };
+module.exports = { runPublishGate, checkImage, checkFigureCaption, checkHeadline, checkDescription, checkStructure, isStockHost, heroImage, STOCK_HOSTS };

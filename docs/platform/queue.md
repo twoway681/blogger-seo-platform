@@ -214,3 +214,95 @@ then 13.
     "Article", so a grep for `"@type":"Article"` finds nothing and reads as a missing block. Every
     structured-data finding states which types it searched for and what it found, the way a heading
     finding states the view (item 23).
+
+25. **No post-level meta description, and the field is not where the procedure says it is.** The served
+    page carries `og:description` (Blogger's own, from the post) but no `<meta name='description'>`
+    unless the post's Search description field is set. The field works: set on the Nvidia post on 17
+    December, the served page carries the tag; set on the kill-switch post on 19 December, likewise.
+    It cannot be written by the API - Blogger accepts `searchDescription`, returns 200 and serves
+    nothing - so it is per-post UI work.
+
+    Two things to know before the next person tries it. On the AI Pulse editor the control is a
+    "Search description" button inside Post settings and it saves with the post's Update button, which
+    is also a body save: check the beacon, the BreadcrumbList, the single H1 and the publish date
+    afterwards (all four held on 19 December). On the Setve editor that control was **not in the Post
+    settings panel at all** on 19 December, in HTML view, with Labels, Published on, Permalink,
+    Location and Options the only items - so either it lives somewhere else in that editor or that
+    blog's settings panel is a different build. Find it before promising a desk its description is in.
+
+    The drafts now carry `search_description` for every piece, so the text exists; what is missing is
+    a way to put it on the page without a person opening the editor for each post.
+
+## 26. The mobile redirect cannot be removed from Blogger's mobile-theme setting
+
+Tested 19 December on both blogs. Theme -> arrow beside CUSTOMISE -> Mobile settings offers "Mobile"
+and "Desktop" for what a phone gets; both blogs accepted Desktop and confirmed "Mobile settings
+updated successfully", and the 302 to `?m=1` persisted on post pages and on the home page, tested
+before and after a 45-second wait with Googlebot's smartphone user agent. The `?m=1` page it lands on
+is byte-identical to what the redirect serves. Both blogs were set back to Mobile, so nothing changed
+for readers.
+
+What this means for crawl: Search Console's crawl stats for AI Pulse (last updated 17 December) show
+30 requests, 53% 200 and 47% 302, with 70% of requests from Smartphone Googlebot. Filtering the report
+to the 302s lists our own post URLs. So roughly half of a very thin crawl is spent on redirects.
+
+What would remove it: a custom domain, which costs money and is Gsh's decision, not a change to make
+here. Nothing on the theme or the post side does.
+
+## Push-to-deploy: parked 19 December, waiting on one GitHub verification
+
+**What is wrong.** A push to main does not deploy. The deploy is a command run by hand from one
+box (`npx vercel deploy --prod`). That is how a fix can be pushed, reported as done, and not be
+live - and it happened tonight, when a four-minute gap between the push and the deploy looked
+like the push had failed.
+
+**What is ready.** `docs/platform/deploy-workflow.yml` is a GitHub Actions workflow that deploys on
+push to main and then waits for `/healthz` to answer 200. It is not in `.github/workflows/` because
+the GitHub token this desk holds has no `workflow` scope, and a push that creates a file under
+`.github/workflows/` is rejected outright. The deploy steps skip while `VERCEL_TOKEN` is unset, so
+the workflow can land before the secret exists without turning every push into a red run.
+`.vercel/project.json` holds the project and team ids the CLI needs in CI; it is ids, not secrets.
+
+**What blocks it.** Vercel's own git connection is the better route and needs no token in the
+repository at all, but it needs Vercel's "Login Connection" to GitHub, which is an OAuth sign-in as
+the GitHub account. Two attempts on 19 December:
+- The vault's `GitHub` login was rejected: "Incorrect username or password." **The vault password is
+  stale.** It needs a fresh password from Gsh; do not retry it.
+- GitHub's "Continue with Google" reached Google's "Verify that it's you", which wants a tap on the
+  phone prompt plus a number, or a code read from the phone. That is Gsh's to do, in the morning,
+  when he is at his phone expecting it.
+
+**Order for the morning.** Ask Gsh for one thing: the phone verification, with the browser parked on
+that page. If he would rather not, the fallback is the `workflow` scope on the GitHub token plus the
+workflow file already written. Either way, prove it by pushing a trivial commit and watching the
+deployment appear with no `vercel deploy` run by hand.
+
+## Indexation: two ways of counting, and the one to quote
+
+Read on 19 December at 20:12, Search Console's Pages report for AI Pulse says 17 known pages:
+6 indexed, and 11 not indexed - 4 "Discovered - currently not indexed" (the LangChain post,
+`/p/about.html`, `/p/all-posts.html`, `/p/contact.html`), 6 "Alternative page with proper canonical
+tag" and 1 "Redirect error". The sitemaps list 18 post URLs and 5 page URLs, both read the same day,
+both Success.
+
+Earlier the same evening a reading of 12 indexed, 5 discovered, 0 unknown was recorded and went into
+the week-one email as "12 of 17 indexed". That figure cannot be reproduced from the Pages report,
+and the most likely explanation is that it came from the sitemap-derived view rather than the Pages
+report. Both are true of different sets; neither is a lie, but a single indexation number without
+saying which view produced it is not evidence.
+
+**Corrected, 19 December 20:15, by the metrics desk.** The Page indexing report is a batch whose own
+last update was 14 December; the 6-of-17 figure is five days stale. URL Inspection reports each URL
+as it stands, and the 19:10 per-URL read of 12 indexed, 5 discovered, 0 unknown is the current one.
+So the week-one email's "12 of 17 indexed" stands, and this note had it backwards for a few minutes.
+
+**What to do next time.** The headline indexation number comes from per-URL inspection. The batch
+report appears only as a lagging cross-check, with its own last-update date attached - the same rule
+as the impressions caveat: a number is not evidence until it says which view produced it and how old
+that view is.
+
+**The link pass is waiting on this.** `docs/desk/link-pass-19-dec.md` was measured on 17 December and
+its target list has changed. The pass needs the list of the 6 indexed pages to choose a source, and
+the "Indexed" drill-down in the console would not open on 19 December - the row and the button both
+refused to navigate. Until that list can be read, no body is edited: an edit on a guess moves a
+lastmod for nothing, which is exactly what the document warns against.

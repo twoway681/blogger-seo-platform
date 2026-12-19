@@ -23687,6 +23687,33 @@ ${prefix}
     }
     return data;
   }
+  var PUBLISH_TIMEOUT_MS = 12e4;
+  async function apiWithTimeout(path, { method = "GET", body } = {}, ms = PUBLISH_TIMEOUT_MS) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      const opts = { method, headers: { "Content-Type": "application/json" }, signal: ctl.signal };
+      if (body !== void 0) opts.body = JSON.stringify(body);
+      const res = await fetch(`/api${path}`, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const e = new Error(data.message || data.error || `HTTP ${res.status}`);
+        e.status = res.status;
+        e.data = data;
+        throw e;
+      }
+      return data;
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        const e = new Error(`No answer from the server after ${Math.round(ms / 1e3)} seconds. The publish may still have completed - check the live blog before pressing Publish again.`);
+        e.status = 0;
+        throw e;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   function liveRegion(kind) {
     let region = document.getElementById(`live-${kind}`);
     if (!region) {
@@ -23708,6 +23735,29 @@ ${prefix}
     setTimeout(() => t.remove(), kind === "alert" ? 5200 : 3200);
   }
   var modalSeq = 0;
+  function askConfirm(message, okLabel = "Publish") {
+    return new Promise((resolve) => {
+      const modal = openModal(`<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true">
+      <p class="confirm-message" style="white-space:pre-line"></p>
+      <div class="row">
+        <button class="btn-ghost" type="button" data-act="cancel">Cancel</button>
+        <button class="btn-primary" type="button" data-act="ok"></button>
+      </div></div></div>`);
+      modal.querySelector(".confirm-message").textContent = message;
+      const ok = modal.querySelector("[data-act=ok]");
+      ok.textContent = okLabel;
+      const done = (value) => {
+        try {
+          modal.close();
+        } catch (err) {
+        }
+        resolve(value);
+      };
+      ok.onclick = () => done(true);
+      modal.querySelector("[data-act=cancel]").onclick = () => done(false);
+      ok.focus();
+    });
+  }
   function openModal(html) {
     const backdrop = el(html);
     const dialog = backdrop.querySelector(".modal");
@@ -23990,7 +24040,7 @@ ${prefix}
       };
       tr2.querySelector(".act-del").onclick = async (e) => {
         e.stopPropagation();
-        if (!confirm(`Delete "${p.title || "untitled"}"? This only removes the local draft.`)) return;
+        if (!await askConfirm(`Delete "${p.title || "untitled"}"? This only removes the local draft.`, "Delete draft")) return;
         await api(`/posts/${p.id}`, { method: "DELETE" });
         loadDashboard();
       };
@@ -24105,7 +24155,7 @@ ${prefix}
       const indexBtn = tr2.querySelector(".act-index");
       if (indexBtn) {
         indexBtn.onclick = async () => {
-          if (!confirm("Record that this URL was submitted for indexing in the Search Console UI?")) return;
+          if (!await askConfirm("Record that this URL was submitted for indexing in the Search Console UI?", "Record it")) return;
           indexBtn.disabled = true;
           try {
             await api(`/publish-log/${r.id}/indexing-requested`, { method: "POST", body: { requested: true, note: "recorded from the dashboard" } });
@@ -25263,20 +25313,47 @@ Reddit: ${d.intentUrls.reddit}`, null);
     if (state.publishing) return;
     const buttons = ["pub-now", "pub-draft", "pub-schedule"].map((id) => document.getElementById(id)).filter(Boolean);
     const labels = buttons.map((b) => b.textContent);
+    const base2 = mode === "draft" ? "Saving draft" : "Publishing";
     state.publishing = true;
     buttons.forEach((b) => {
       b.disabled = true;
     });
-    if (buttons[0]) buttons[0].textContent = mode === "draft" ? "Saving draft..." : "Publishing...";
+    const startedAt = Date.now();
+    let ticker = null;
+    const paint = () => {
+      if (!buttons[0]) return;
+      const s = Math.round((Date.now() - startedAt) / 1e3);
+      buttons[0].textContent = s < 3 ? base2 + "..." : base2 + "... " + s + "s";
+    };
+    paint();
+    ticker = setInterval(paint, 1e3);
     try {
       return await publishOnce(mode, when2, claimReview);
+    } catch (err) {
+      publishFailed(err);
     } finally {
+      if (ticker) clearInterval(ticker);
       state.publishing = false;
       buttons.forEach((b, i2) => {
         b.disabled = false;
         b.textContent = labels[i2];
       });
     }
+  }
+  function publishFailed(err) {
+    const status = err && err.status ? err.status : 0;
+    const message = err && err.message || "No answer from the server.";
+    const heading = status ? `Not published: the server refused (${status})` : "Not published: no answer from the server";
+    const modal = el(`<div class="modal-backdrop"><div class="modal">
+    <h3>${esc(heading)}</h3>
+    <p class="gate-message">${esc(message)}</p>
+    <p class="hint">The draft is safe. Nothing was published by this attempt. If the message names a rule, fix the piece and press Publish again; if it is a timeout, the post may still have gone through - check the live blog before retrying.</p>
+    <div class="row"><button class="btn-primary" id="pubfail-close">Back to the editor</button></div></div></div>`);
+    modal.querySelector("#pubfail-close").onclick = () => modal.remove();
+    modal.onclick = (e) => {
+      if (e.target === modal) modal.remove();
+    };
+    document.body.appendChild(modal);
   }
   function editorImageSource() {
     const credit = String((document.getElementById("f-img-credit") || {}).value || "").trim();
@@ -25288,19 +25365,19 @@ Reddit: ${d.intentUrls.reddit}`, null);
       await save();
     } catch (err) {
     }
-    if (!claimReview && !confirm(confirmText(mode))) return;
+    if (!claimReview && !await askConfirm(confirmText(mode), mode === "draft" ? "Save draft" : "Publish now")) return;
     const sources = postSources();
     const payload = { mode, scheduledAt: when2, sources, blogId: state.post.blogId, imageSource: editorImageSource() };
     if (claimReview) payload.claimReview = claimReview;
     try {
       let res;
       try {
-        res = await api(`/posts/${state.post.id}/publish`, { method: "POST", body: payload });
+        res = await apiWithTimeout(`/posts/${state.post.id}/publish`, { method: "POST", body: payload }, PUBLISH_TIMEOUT_MS);
       } catch (err) {
         if (err.status === 409 && err.data && err.data.error === "stale_draft") {
-          if (!confirm(`${err.data.message}
+          if (!await askConfirm(`${err.data.message}
 
-Replace the live page anyway?`)) return;
+Replace the live page anyway?`, "Replace the page")) return;
           res = await api(`/posts/${state.post.id}/publish`, { method: "POST", body: { ...payload, confirmOverwriteLive: true } });
           return res;
         }
@@ -25308,9 +25385,10 @@ Replace the live page anyway?`)) return;
         if (err.status === 409 && err.data && err.data.error === "wrong_blog") return toast(err.data.message);
         if (err.status === 409 && err.data && err.data.error === "claims_blocked") return claimBlocked(err.data && err.data.check, mode, when2);
         if (err.status === 409) return toast(err.data && err.data.message || "Publishing was refused.");
+        if (!err.status) throw err;
         if (mode === "schedule") throw err;
         const labels = String((document.getElementById("f-labels") || {}).value || "").split(",").map((t) => t.trim()).filter(Boolean);
-        res = await api("/publish-now", {
+        res = await apiWithTimeout("/publish-now", {
           method: "POST",
           body: {
             blogId: state.post.blogId,
@@ -25321,9 +25399,14 @@ Replace the live page anyway?`)) return;
             labels,
             mode,
             sources,
-            claimReview
+            claimReview,
+            // The image credit travels with the fallback too. Without it this route refused
+            // every post with a hero image for having no recorded credit, so a retry through
+            // here could never succeed - the same refusal as the first attempt, from a path
+            // the editor did not ask for.
+            imageSource: editorImageSource()
           }
-        });
+        }, PUBLISH_TIMEOUT_MS);
       }
       if (res.idempotent && res.result && res.result.url) {
         toast(`Already published a moment ago: ${res.result.url}`);

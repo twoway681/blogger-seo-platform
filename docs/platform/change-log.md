@@ -715,3 +715,311 @@ no post behind it.
 **Verified.** Three tests: the credit survives a save and comes back on reopen, a reconcile without a
 post id is refused and leaves the record alone, and a full reconcile records the post it went out as.
 Suite 396/396.
+
+## 2026-12-18 - the reader counter writes every event, because a frozen instance cannot flush
+
+**What went wrong.** The counter buffered a beacon event and flushed at 20 events or after 45
+seconds. On a serverless host the instance is frozen the moment the response ends, so the timer
+never fires and a quiet reader is dropped without an error. The analyst proved it rather than
+inferred it: a labelled `?desk=1` load of a post at 21:00 left no trace in `/api/readers` a minute
+later. The 35 objects in the store are one day's bursts, when our own testing pushed past 20 events
+on a single instance; every quiet reader since was lost. Batching saved writes at the cost of the
+only thing the counter exists for.
+
+**Changed.** `record()` writes the event before the response ends - one Blob object per event, which
+is what the store already did per batch. The failure path still keeps a bounded buffer for a retry.
+The flush constants are gone with the timer.
+
+**Verified.** A test asserts one event produces exactly one write, that nothing is left buffered for
+a timer, and that the stored batch holds the event. Suite 397/397. The live proof - a labelled
+`?desk=1` load appearing in `deskHits` - is the check that matters and is reported separately.
+
+**What this does not fix.** Anything read before this deploy was not counted. The week's report must
+say the reader number is unmeasurable before tonight rather than zero.
+
+## 2026-12-19 - a window that starts at a moment, not a day
+
+**Why.** The reader counter's write fix landed at 21:02 IST on 18 December and the rollup fix later
+that night. The rollup cuts its bounds down to a date, which is right for a day-level read and
+useless for "from the moment the counter started writing": the day that moment falls on also holds
+every event before it. Without an exact window the honest answer is "unmeasurable", when the stored
+events each carry an ISO timestamp that can answer it.
+
+**Changed.** `rollup()` accepts `sinceAt` and `untilAt` as ISO instants and filters on each event's
+own `at`. `/api/readers` passes both through. Day bounds behave as before.
+
+**Verified live, not by unit test.** The suite runs with `.env` moved aside, so the Blob store is
+disabled inside it and a rollup test cannot reach the read path without stubbing the whole store
+client; the stub I wrote proved the harness, not the filter, so I removed it rather than keep a test
+that passes for the wrong reason. The behaviour is proved on the deployed endpoint instead, by
+reading a window that starts at the deploy and counting what is in it. Suite 398/398.
+
+## 2026-12-19 - a title that is already live refuses, and says which page
+
+**Why.** On 17 December a second copy of a piece reached a live blog because a desk could not see
+what was already published: the drafts list only knows drafts. Two pages under one headline split
+whatever search attention the piece earns and give a reader a choice between two versions of the
+same story, and the mistake is invisible from the editor that made it.
+
+**Changed.** `performPublish` checks the ledger for the title before anything is sent, and only for a
+piece that will be a new post - an in-place update of the same page is not a duplicate of itself.
+Titles are compared with case, punctuation and curly quotes removed, so a re-typed headline still
+matches. An exact match on a real publish refuses with 409 `duplicate_title`, names the live post and
+its URL, and says how to override. `allowDuplicateTitle: true` on `/publish-now` or
+`/posts/:id/publish` is the override, and the response still reports what it matched. A near match
+(sharing most of its significant words) is returned as `duplicateTitleWarning` and publishes: a
+follow-up piece shares words with the piece it follows, and only the author knows which it is. A
+title whose only earlier publish was a dry run, or came from the fake provider, warns rather than
+refuses, because nothing is in front of a reader under it. The refusal is thrown before the ledger
+row, so a refused publish leaves no failed row behind.
+
+**Verified.** Suite 402/402 with four new tests: an exact match under different case and punctuation
+is refused and names the live URL; the same publish with the override goes through and reports the
+match; a near match warns and publishes; a dry-run match warns and publishes. Live proof on the
+deployed app is reported separately.
+
+**What this does not fix.** It compares titles, not bodies: the same article under two different
+headlines still publishes twice. And the ledger is the only source, so a post published outside the
+platform is invisible to the check.
+
+## 2026-12-19 - the publish confirmation is a button, not a browser dialog
+
+**Why.** The 09:00 setveguides slot missed twice with nothing in the record and no request on the
+server. The editor asked for confirmation with `window.confirm`, and an automated browser
+auto-dismisses that dialog, so `confirm()` returned false and the publish returned before its first
+network call. The draft's timestamp did not move because `save()` skips a clean record, which made a
+client-side abort look like a server that was not receiving. A native dialog is also the one step in
+the flow that leaves no trace when it says no.
+
+**Changed.** `askConfirm()` builds the confirmation in the page with the existing modal, and resolves
+on a real click of a real button. The publish confirmation, the replace-the-live-page confirmation,
+the draft delete and the "record this indexing request" confirmation all use it. The button names the
+action ("Publish now", "Save draft", "Replace the page", "Delete draft", "Record it") instead of a
+generic OK. `prompt()` for a link URL is unchanged: it collects a value, and no publish depends on it.
+
+**Verified.** Suite 403/403, with a test that fails if a native `confirm(` returns to the client and
+that pins the in-page confirmation on both publish paths. Bundle rebuilt. The served bundle carrying
+`askConfirm` is checked on the deployed app and reported separately.
+
+**What this does not fix.** It cannot make an automated browser answer a dialog it was never asked.
+Any future step that needs an answer has to be in the page for the same reason.
+
+## 2026-12-19 - a ledger row is readable by its id wherever it is stored
+
+**Why.** The Marathon row was in the publish log and 404'd on its own read. A publish lands on
+whichever serverless instance served it, and that instance's SQLite table is gone by the next
+request, so the row survives only in the durable mirror. `GET /api/publish-log/:id` read the local
+table alone, which is the same shape as the indexing-request 404 earlier in the week. A row that
+exists in the list and not on its own read costs the editor a hunt every time.
+
+**Changed.** `ledger.findPublish(userId, id)` reads the local table, then falls back to the durable
+rows through `listPublishes({ source: 'durable' })` so the derived fields are recomputed the same way
+the list does it. `GET /api/publish-log/:id` uses it. The indexing-request route checks for the row
+the same way and, when only the durable copy exists, answers 202 with the row and says the request is
+recorded in `reports/indexing-requests.jsonl` rather than writing a row it cannot update.
+
+**Verified.** Suite 404/404, with a test that plants a row in a fake Blob store only, proves the
+local read misses it, and proves the id lookup finds it while a genuinely missing id still returns
+null. The live check on the deployed app is reported separately.
+
+**What this does not fix.** The durable lookup lists up to 1000 rows to find one, which is fine for a
+miss and would not be fine for every read. If misses become common, the mirror needs a direct
+per-id path.
+
+## 2026-12-19 - the image budget is a refusal, not an invoice
+
+**Why.** Images are meant to live in Vercel Blob, and `IMAGE_STORAGE` is pinned to `local` in
+production, so `POST /api/images` wrote to the function's own read-only disk and every upload failed
+with EROFS. That is why the desk's Image button only offered a local file picker that went nowhere,
+and why two screenshots today went into the repository instead. Turning the pin off fixes the upload,
+and a free allowance is a hard stop: past it the store pauses and every image on every page stops
+loading, mid-week, with no warning.
+
+**Changed.** `POST /api/images` counts the bytes already stored for the user (originals plus every
+variant) and refuses a new upload once the total would pass `IMAGE_BUDGET_BYTES`, default 300MB
+against a 1GB free allowance. The refusal is a 507 with the used and permitted totals in the message,
+so the ceiling is visible instead of being hit blind. The check runs only when images are on the Blob
+driver; a local install has no allowance to protect.
+
+**Verified.** Suite 405/405 with a test that sets a ten-byte budget and proves the upload is refused
+with `image_budget_reached` before anything is written. A manual upload against the real store with
+the driver set to blob returned 201 and a public Blob URL for both variants, which is the proof that
+the unpin works.
+
+**What this does not fix.** The ceiling is per user and counts only images the app uploaded. A Blob
+store shared with the ledger mirror and the theme snapshots has other bytes in it, so the app's own
+ceiling is deliberately well below the allowance rather than exactly at it.
+
+## 2026-12-19 - Setve's described posts stop carrying two meta descriptions
+
+**Why.** The Marathon post was published with its search description set through Blogger's own
+control, and the served page carried two identical `meta name="description"` tags. The theme had a
+line at the end of `<head>` that emitted `data:blog.metaDescription`, and on a post page that variable
+holds the post's own search description, which Blogger's `all-head-content` had already emitted. AI
+Pulse's theme never had the line, which is why only Setve doubled.
+
+**Changed.** That line now runs only on non-post views, where it is the blog-level description and
+does not collide. Post pages add nothing: their description comes from `all-head-content` when the
+post has one. The comment left in its place says why the branch is empty, so the next editor does not
+put it back.
+
+**Verified live.** After the theme save ("Update successful"): Marathon post 1 description tag,
+Path of Exile 2 post (no description) 0, Setve home 0, no probe tags left, and both posts still
+render (8 and 6 H2s). A theme snapshot was taken first and is in the snapshot store at
+`theme-snapshots/4543694613019531946/2026-12-19T03-48-31-197Z.xml`, 190916 bytes.
+
+**What this does not fix, and it was measured rather than assumed.** A theme cannot synthesise a
+description from the post body: probe tags on a live post page showed `data:post.snippet` and
+`data:view.description` both empty in the head, with only the title available. So a post published
+without a description still needs one set through the editor's Search description field, which is now
+a step in both publish wakes and is written up in `docs/desk/search-description.md`.
+
+## 2026-12-19 - a post cannot go live without a search description
+
+**Why.** Three of this week's posts reached the live blog with no search description. The Blogger
+API cannot write the field, so the only route is Blogger's own control after the post is live, and a
+post published without one sits with the blog's generic description or none until somebody notices.
+That is a manual repair for a field the desk already knows when it publishes.
+
+**Changed.** The publish gate has a `checkDescription` rule. A missing description fails with
+`description-missing`; under 70 characters fails with `description-short`; over 150 fails with
+`description-long`. 150 rather than the analyzer's 160 because Blogger's Search description field
+takes 150 and silently truncates past it - measured today when a 153-character sentence would not
+type in. The rule reads the same field the app already carries on a draft, so a desk that writes the
+sentence publishes; one that leaves it blank is told which rule stopped it.
+
+**Verified.** Suite 408/408, with tests for the missing, short and long cases and for a sentence in
+range. The rule is a warning rather than a refusal under the fake provider, like every other gate
+rule, so the test suite can still publish.
+
+**What this does not fix.** It checks the field on the draft, not the tag on the page. A post that
+passes can still serve without a description until the post-publish step in the wakes types it in.
+The gate makes the sentence exist; the step is what puts it in front of Google.
+
+## 2026-12-19 - the blogs can now tell a reader from a crawler
+
+**Why.** The desk has been quoting Blogger's own stats and Search Console, and neither answers the
+question the owner actually asked: how many of these visits are people. Blogger counts every fetch it
+serves; Search Console counts impressions in Google's index. Neither separates a reader from a bot,
+and both are somebody else's number. A property we own can be filtered, compared against the other
+signals, and read without asking a third party.
+
+**Changed.** Two Google Analytics 4 properties on the same Google account, one per blog: AI Pulse
+`G-RRPRG78596` and Setve Guides `G-N2FQFVJJR4`. Each blog's theme carries the Google tag as the first
+thing inside `<head>`, added through Blogger's theme editor because the Blogger API cannot write a
+template. Reporting time zone and currency are Asia/Kolkata and INR on both, changed in Admin and read
+back after a reload; the wizard prefilled United Kingdom and British Pound from the account locale.
+
+**Verified on the served pages, not the editor.** A theme snapshot was taken before each edit and is
+in the snapshot store: `theme-snapshots/5027043118126177881/2026-12-19T06-04-35-854Z.xml` (186072
+bytes) and `theme-snapshots/4543694613019531946/2026-12-19T06-05-30-226Z.xml` (190917 bytes). The raw
+HTML of a post and the home page on each blog carries its measurement ID twice, in the script source
+and the config call. In the browser, `window.gtag` is a function and `dataLayer` has four entries on a
+live post of each blog. Loading a post on each blog then produced "active users in the last 30
+minutes: 1" in that property's realtime report.
+
+**What this does not fix.** It does not filter anything yet. Our own checks, the cloud browser, and
+any crawler that runs JavaScript are counted the same as a reader, so the realtime number is a
+presence signal rather than a readership number. Bot filtering on the user agent, and a marker that
+excludes the verifier's own visits, are the next change; until they land, treat Analytics as a
+second opinion and not as the count.
+
+## 2026-12-19 - correcting this morning's row: the bot filter was already there
+
+**Why.** The row above says bot filtering on the user agent and a marker for the verifier's own
+visits are "the next change". That is wrong, and a wrong row is worse than no row: both already
+exist in `server/stats/`. `collector.js` labels an event `b` when the user agent matches a bot or
+headless pattern, and `k` when the beacon carries the desk marker; `rollup.js` keeps both out of
+views and readers and counts them separately as `botHits` and `deskHits`. The measure route sets the
+desk flag from `?d=1`. What was missing was proof against the live deployment, not code.
+
+**Changed.** Nothing in the code. This row exists so the log does not claim a shipped feature is
+pending.
+
+**Verified.** Against the live app, on a real post path, reading `/api/stats/readers?since=2026-12-18`
+before and after. Before: 17 events, 13 views, 2 readers, 0 bot hits, 4 desk hits. Then three
+requests to `/api/measure`, each answered 204: one with Googlebot's user agent, one with a
+HeadlessChrome user agent, one with an ordinary Safari user agent and `&d=1`. After: 20 events, 13
+views, 2 readers, 2 bot hits, 5 desk hits. The three new events landed in the two excluded buckets
+and moved neither views nor readers.
+
+**What this does not fix.** The filter is a user-agent list, so a crawler that presents a browser
+user agent is counted as a reader, and a reader whose client contains one of the listed words would
+be miscounted as a bot. It is a first pass at the question, not a verdict, and it does not touch
+Analytics, which counts everything its tag loads for.
+
+## 2026-12-19 - post checks stop opening the blogs
+
+**Why.** The owner asked why we keep opening the blogs and whether it can stop. It can: every
+post-publish check we run - title, description tag count, image and caption anchor, H2s, JSON-LD,
+status code - reads things that are already in the served HTML. Loading the page in a browser to
+read them costs something we then have to explain: the analytics tag fires and the reader beacon
+records a hit, so each check becomes a visit that has to be discounted later.
+
+**Changed.** `docs/desk/editor-standards.md` §6b is rewritten: check the served HTML with a plain
+request, no browser and no JavaScript. A browser load is now reserved for what genuinely needs a
+render, and anything that still loads a page for real carries `?desk=1` so the beacon files it as a
+desk hit. §9's live URL check says the same: fetch the served HTML with a plain request.
+
+**Verified.** Nothing to prove in the code - no code changed. The proof will be in the reader
+numbers: the desk-hit count should stop climbing with every check.
+
+**What this does not fix.** It does not undo the hits already recorded, and it does not change what
+the analytics tag counts, since anyone else's browser load still fires it. The rule is a discipline
+for our own checks, not a filter on the world.
+
+## 2026-12-19 - a figure without a credited, linked caption cannot publish
+
+**Why.** Of the five posts published after the image rule went out, one carried the right picture
+from the right place with no `<figcaption>` at all: no credit, no link, nothing that says where the
+picture came from. The rule lived in a document and in whoever remembered it. That is the third
+rule this week that held only because somebody remembered, and the gate is the only thing that has
+actually held.
+
+**Changed.** `checkFigureCaption` in `server/publish/gate.js`. Every `<figure>` in the composed body
+must contain a `<figcaption>`, and that caption must carry a link with a real `href`. Two named
+failures: `figure-caption-missing` when the figure has no caption at all, `figure-caption-no-link`
+when the caption exists but links nothing. Both stop a live publish the same way the claim gate
+does, and both come back as warnings under the fake provider so the suite can still publish. The
+existing test fixture gained a caption, since a caption-less figure is now a refused post rather
+than a passing one.
+
+**Verified.** Suite 418/418 with the real credentials moved aside (with `.env` in place the suite
+runs against live services and 52 tests fail for that reason, not this one), including four new
+tests: a figure with no caption, a caption with no link, a caption that links its source, and a
+second figure in the same body being checked rather than only the first.
+
+**What this does not fix.** It checks that a caption links something, not that the link is the right
+source or that the credit names the right publisher. It also says nothing about an image that sits
+outside a `<figure>`: the hero rule covers the credit for that one, not the caption.
+
+## 2026-12-19 - a refused publish says so on the page instead of spinning
+
+**Why.** The setveguides player-counts post was refused by the publish gate at 19:0x for a
+167-character search description, against Blogger's 150-character field. The route answered in
+1.5 seconds with `409 publish_gate_blocked`. The editor showed nothing: the button stayed on
+"Publishing...", so the desk read a refusal as a hang, waited, and published the piece by hand.
+A second handover the same day had the same shape. A refusal the person at the keyboard cannot
+see is the same as a crash, and this one cost two hand-published posts.
+
+**Changed.** `client/app.js`. `publish()` paints elapsed seconds on the button, so a slow call
+and a dead one stop looking alike; it catches anything `publishOnce()` throws and hands it to a
+new `publishFailed()`, which shows a modal with the HTTP status and the server's own sentence and
+says the draft is safe. `apiWithTimeout()` gives the publish call and its publish-now fallback a
+120-second deadline; an aborted request becomes an error that says the post may still have gone
+through and to check the blog before retrying. A call that never answered is no longer retried
+down the fallback path, since a retry after a timeout could publish the piece twice.
+
+**Verified.** Suite 419/419 with the real credentials moved aside: two existing tests updated for
+the renamed fallback call and the new progress label, one added to hold the deadline, the abort
+branch and the modal text in place. Deployed to production (blogsmith-lapd6caoc) with
+`vercel deploy --prod`; `/healthz` 200 and the home page 200 after the deploy, and the served
+`/bundle.js` carries `PUBLISH_TIMEOUT_MS`, `apiWithTimeout`, `AbortError` and `publishFailed`.
+Not proved: the modal has not yet been watched appearing in a real browser on a real refusal.
+That needs a deliberate refused publish, and the next one will be caught when it happens.
+
+**What this does not fix.** The gate itself is unchanged: a 167-character description is still
+refused, correctly, and the field still has to be cut to 150 by hand in the Blogger editor because
+the API cannot write it. The seconds counter tells a person to keep waiting; it does not make the
+route faster. And a publish that dies inside the serverless instance after Blogger has accepted
+the post will still look like a failure here.

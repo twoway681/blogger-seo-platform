@@ -74,19 +74,50 @@ Paste in this order. Each `<style>` block is independent.
 | `sv-tokens` | palette, type scale, widths | everything else loses its variables; delete last |
 | `sv-shell` | page shell, hides sidebar/ads/attribution, reading column | the stock sidebar and footer come back |
 | `sv-chrome` | the masthead bar, wordmark, search, page links | the centred stock wordmark band comes back |
+| `sv-nav` | one-row masthead, scrolling page links, fade on the last link | Blogger's menu button and the wrapped three-row header come back |
 | `sv-type` | body copy, h2/h3, links, lists, quotes, images, captions | Georgia and Material blue come back |
 | `sv-home` | lead story, compact rows, clamped excerpts | the card list with READ MORE comes back |
 | `sv-post` | headline, date line, labels line, comments frame | the 22.4px headline and pill chips come back |
 | `sv-widgets` | hides Popular Posts, restyles the pager | the grey panel comes back |
 | `sv-wide` | the >=900px layout: two-column home, 42px headline | the phone layout runs at every width |
 
+## 19 December: the nav row, and a header that had grown to three rows
+
+The Pages gadget was filled in (Home, Gaming hub, All posts, About, Contact, Privacy) and
+the `:has()` rule in `sv-chrome` turned the nav row on. It worked, and the header then
+measured **164px** on a phone: Blogger's own menu button, the wordmark and the search were
+each taking their own line, with the links row on a fourth.
+
+`sv-nav` fixes it with four rules and nothing else: the wordmark block gets `flex:1 1 0`
+so the button and the wordmark share a line, the menu button is hidden (the links row now
+carries every page it offered), the links row scrolls, and its last link fades under a
+mask instead of being cut mid-word.
+
+| 360x740 | before | after |
+| --- | --- | --- |
+| header height | 164px | 96px |
+| rows | menu / wordmark / search / links | wordmark + search / links |
+| wordmark x | 60 | 18 |
+| links row width | 246px | 288px |
+
+At 1280 the header is one row: wordmark left, six links and the search right, 51px tall.
+
+One more line went in with it: the theme renders a back arrow above the wordmark on post
+pages, which added a third line to the header. The wordmark is the way home, so the arrow
+is hidden: `body .centered-top .return_link{ display:none }`.
+Verified on the live pages at both widths (`nav-home-360.png`, `nav-home-1280.png`), and on
+a post page at 360 (`nav-post-360.png`: header 96px, title 29px, image 324px wide,
+caption 12.5px left-aligned, no horizontal overflow).
+
+Still open on the header: the fade cuts "AB" of About at 360. It is the scroll affordance,
+not a clip, but a shorter set of links on a phone (Home, Gaming hub, All posts) would let
+the row end on a whole word.
+
 ## What is still open
 
-1. **The page links are one item.** The Pages widget holds only `Home`. Gaming hub,
-   All posts, About, Contact and Privacy exist as pages but are not in the widget, so
-   the nav row is hidden rather than shipped with one item. Add them in Layout > Pages
-   and the styled row appears (`.tabs` styling is already in `sv-chrome`). This is the
-   user decision from 16 December, "each blog's hub is in the nav".
+1. **The page links are one item.** Fixed 19 December: the gadget holds all six and the
+   nav row shows. The note stays for the record: with a single item the row stays hidden,
+   which is what `sv-chrome`'s `:has(.tabs li:nth-child(2))` rule is for.
 2. **The excerpt still carries a caption.** Clamping to 3 lines (2 on a laptop) hides
    the cut-off tail on these posts, but the caption text is in Blogger's snippet
    itself. The real fix is the theme's snippet includable, which is markup, not CSS.
@@ -154,3 +185,42 @@ Live HTML captured with `curl` at a mobile user agent, the `bs-*` blocks strippe
 the `sv-*` blocks injected by a script, then rendered in headless Chrome at 360x740
 (DPR 2, Android UA) and 1280x900, with geometry and computed styles read back from the
 DOM. The numbers in the table above are from that harness, not from a screenshot.
+
+## 19 December - the phone row ends on a whole word, and the pages it leaves out go to the foot
+
+The masthead row was 164px tall on a phone because the page links wrapped onto a second
+line and then a third: six links, none of them shortened, in a 324px column. Three
+changes, all in `sv-nav`:
+
+1. **The row shows three links at 360px** - Home, Gaming hub, All posts. Each one is a
+   whole word, no truncation and no fade. Measured at 360x740: the links row is 288px
+   wide and 18px tall, one line, and the header drops from 164px to 96px. `:has()` on
+   the link href hides About, Contact and Privacy below 600px; the hrefs are Blogger's
+   own `/p/<slug>.html` paths, so this keeps working without touching the gadget.
+2. **The menu button is gone at every width.** It opened a drawer holding the same links
+   the row already shows, so on a phone it was the only way to see a link that was
+   already on screen, and it sat where the search belongs. `display:none` on
+   `.hamburger-menu`; the theme's back arrow (`.return_link`) is hidden the same way,
+   because the wordmark is the way home.
+3. **About, Contact and Privacy are printed at the foot of every page below 600px.**
+   A second Pages gadget (`PageList2`) sits in Blogger's "Sidebar (top)" section - the
+   footer section refuses new gadgets in Layout, and the sidebar is otherwise hidden, so
+   that section is a free slot. `sv-footnav` rules at the end of `sv-nav` un-hide it on
+   phones only: a hairline, then Home / About / Privacy / Contact centred in 10.5px
+   uppercase, 284x34 at y=1654 on the 360px home page and at the foot of a 6561px post
+   page. Above 600px the strip does not render at all and the row carries all six links.
+
+Verified on the live blog at 360x740 and 1280x900, home and post: header 96px on a phone
+and 51px on a desktop, six links on the desktop row, three on the phone, the strip only
+below 600px, and `document.scrollWidth` equal to the viewport at both widths (no
+horizontal overflow). Screenshots: `reports/renders/design-setve-2026-12-17/nav2-*.png`.
+
+What was tried and rejected: letting the row fade at the right edge with the last link
+half-visible (a reader reads that as a bug, not as an affordance); shortening the labels
+("Gaming" for "Gaming hub") on the phone only, which made the same link two different
+names in two places; and putting the whole set in the hamburger drawer, which hid three
+pages behind a control instead of showing them.
+
+Still open, and not mine: the post page's only `h1` is the blog name (hidden by
+clip-path) while the story's title is an `h3.post-title`. That is queued on the platform
+side ahead of the AI Pulse port.

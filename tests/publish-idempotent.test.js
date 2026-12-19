@@ -85,7 +85,39 @@ test('the editor disables the button while a publish is in flight', () => {
   const fn = src.slice(src.indexOf('async function publish(mode, when, claimReview)'), src.indexOf('async function publishOnce'));
   assert.match(fn, /state\.publishing/, 'no re-entry guard');
   assert.match(fn, /disabled = true/, 'the button is not disabled on submit');
-  assert.match(fn, /Publishing\.\.\./, 'no visible progress');
+  assert.match(fn, /Publishing/, 'no visible progress');
+  // A slow publish and a dead one look the same without a clock, and on 19 December a
+  // gate refusal left this button reading "Publishing..." while the desk gave up on it.
+  assert.match(fn, /setInterval/, 'the button does not show how long it has been running');
+  assert.match(fn, /publishFailed\(err\)/, 'a thrown refusal ends in silence instead of a message');
+});
+
+test('a publish that never answers, or is refused, ends in a visible message', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'client', 'app.js'), 'utf8');
+  assert.match(src, /const PUBLISH_TIMEOUT_MS = \d+;/, 'the publish call has no deadline');
+  const helper = src.slice(src.indexOf('async function apiWithTimeout'), src.indexOf('async function apiWithTimeout') + 1200);
+  assert.match(helper, /AbortController/, 'no abort signal, so a dead request spins for ever');
+  assert.match(helper, /err\.name === 'AbortError'/, 'a timeout is not turned into a message');
+  const failed = src.slice(src.indexOf('function publishFailed(err)'), src.indexOf('function publishFailed(err)') + 900);
+  assert.match(failed, /Not published/, 'the failure modal does not say the piece was not published');
+  assert.match(failed, /esc\(message\)/, 'the server sentence is not shown');
+  // The primary call and the fallback both carry the deadline.
+  assert.equal((src.match(/apiWithTimeout\(/g) || []).length >= 3, true, 'the publish calls do not use the deadline');
+});
+
+// A native confirm() is auto-dismissed in an automated browser: it returns false and the
+// publish silently does nothing, with no request on the server and no change to the draft.
+// That is how the 09:00 setveguides slot missed twice on 19 December. A confirmation a desk
+// can actually give is a real button in the page.
+test('the publish confirmation is an in-page dialog, never a native one', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'client', 'app.js'), 'utf8');
+  const code = src.replace(/^\s*\/\/.*$/gm, '');
+  const native = code.match(/(^|[^a-zA-Z])confirm\(/g) || [];
+  assert.equal(native.length, 0, `a native confirm() is still in the client: ${native.join(', ')}`);
+  assert.match(code, /function askConfirm\(/, 'there is no in-page confirmation');
+  const fn = code.slice(code.indexOf('async function publishOnce'), code.indexOf('async function showPayload'));
+  assert.match(fn, /await askConfirm\(confirmText\(mode\)/, 'the publish path does not ask in the page');
+  assert.match(fn, /await askConfirm\(`\$\{err\.data\.message\}/, 'the replace-live-page confirmation is still native');
 });
 
 // A refused publish creates no post, so this adds nothing to the fake provider's id

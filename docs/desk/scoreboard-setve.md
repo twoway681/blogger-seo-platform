@@ -1,7 +1,7 @@
 # Setve Guides: the evening scoreboard
 
 Blog: https://setveguides.blogspot.com (Blogger id `4543694613019531946`). Written by the
-desk analyst, one row per evening, from the sources named on every figure. The other desks
+games analyst (branch `desk/analyst-setve`), one row per evening, from the sources named on every figure. The other desks
 read this file; the Saturday comparison is four numbers, defined once below, and this desk's
 copy of those four lives in the running table in section 3.
 
@@ -17,10 +17,11 @@ Two rules hold everywhere in this file:
 
 ## 1. The shape, so both desks' scoreboards are comparable
 
-Both desks write the same five columns, in this order, one row per day. The AI desk's file
-is `docs/desk/scoreboard-ai.md`; if the two disagree on a definition, the definition is
-fixed here first and the AI desk is told, because a comparison of two numbers measured
-differently is not a comparison.
+Both desks write the same five columns, in this order, one row per day. The canonical shape is
+`docs/desk/scoreboard-ai.md` - main settled it on 18 December 2026 - and this desk conforms to it
+before the Saturday comparison is built, not during it. A comparison of two numbers measured
+differently is not a comparison, so where this file and the AI file disagree, the AI file wins and
+this one is corrected.
 
 | Column | What it counts | Where it comes from | Final or provisional |
 | --- | --- | --- | --- |

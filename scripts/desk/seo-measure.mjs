@@ -126,6 +126,11 @@ if (args[0] === '--live') {
     const hs = headings(body);
     const inH2 = hs.some((h) => serp.containsQuery(h, query) === true);
     console.log(`  lede   ${ledeWords} words; query ${inLede ? 'in lede' : 'NOT in lede'}; query ${inH2 ? 'in an H2' : 'NOT in any H2'}`);
+    if (fm.search_description !== undefined) {
+      const sd = fm.search_description;
+      const sdKw = serp.containsQuery(sd, query);
+      console.log(`  meta   ${String(sd.length).padStart(3)} ch  ${sd.length >= 70 && sd.length <= 160 ? 'ok  ' : 'FAIL'} ${sdKw === null ? '-' : (sdKw ? 'query in description' : 'query not in description')}`);
+    }
     if (!plan.fits || fm.title.length < 30 || fm.title.length > 60 || plan.keywordInShown === false || inLede === false || !inH2) {
       flagged += 1;
     }

@@ -3,6 +3,27 @@
 One line per change to a live surface, with the number that moved. The handover explains
 why; this file is what tomorrow's comparison reads.
 
+## 2026-12-19 - AI Pulse: five posts published since the image rule
+
+Audited the five posts that went out after the rule was set (17-19 December). Four
+followed it on first publish: subject's own page, credit and link in the caption.
+One did not.
+
+- **Decepticon (18 Dec)** carried the right image from the right place - the project's
+  own repository - but had no figcaption at all, so no credit and no link, and the hero
+  was `loading="lazy"`. Fixed: caption names BitterSecurity/Decepticon and links the
+  repository; the hero now loads eagerly. Verified on the live page.
+- **GPU Kill Switch (18 Dec)** hero was 903 KB. Swapped to NVIDIA's own 768x432 variant:
+  545 KB. Verified at 360px.
+- **Decepticon hero is still 1,320 KB.** The repository publishes only full-size PNGs
+  (1.3-1.6 MB each), so there is no lighter variant to take. It is now the heaviest image
+  on the blog and the clearest single case for the fetch-resize-rehost step
+  (`docs/platform/image-rehost.md`).
+
+The theme holds on posts published after it: the 19 December TRACE Act post measures
+title 25.92px with a 17.6px inset, caption 13.52px, header 56px, no horizontal overflow
+at 360.
+
 ## 2026-12-18 - AI Pulse hero image weight
 
 Three heroes swapped to the lightest variant their own CDN serves, keeping the same

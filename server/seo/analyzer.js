@@ -15,6 +15,28 @@ function keywordTokens(keyword) {
 
 const STOPWORDS = new Set(('a,an,the,and,or,but,if,then,else,for,to,of,in,on,at,by,with,from,as,is,are,was,were,be,been,it,its,this,that,these,those,you,your,i,we,they,he,she,how,what,why,when,where,which,who,can,will,do,does,did,not,no,so,my,our,their,his,her,me,him,us,them,about,into,over,after,before,between,through,during,without,within,along,among,per,via,vs').split(','));
 
+// Blogger's own Search description control caps the field at 150 characters and refuses
+// anything longer outright, so a description that passes a wider rule cannot be typed in.
+// Measured by the desk on 19 December; main set the cap after a 153-character description
+// passed this analyzer and then had nowhere to go.
+const META_MAX = 150;
+
+// A word typed twice in a row is a copy defect a reader sees. "exported AI AI GPUs" went
+// live in a search description on 18 December because nothing checked for it. English has a
+// few legitimate doublings ("had had", "that that"), so those two are allowed through.
+const LEGIT_DOUBLES = new Set(['had', 'that']);
+function repeatedWord(text) {
+  const toks = String(text || '').split(/\s+/).filter(Boolean);
+  const bare = (t) => t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '').toLowerCase();
+  for (let i = 1; i < toks.length; i += 1) {
+    const a = bare(toks[i - 1]);
+    const b = bare(toks[i]);
+    if (!a || a !== b || LEGIT_DOUBLES.has(a)) continue;
+    return { word: a, at: `${toks[i - 1]} ${toks[i]}` };
+  }
+  return null;
+}
+
 function countKeywordOccurrences(text, keyword) {
   const kw = String(keyword || '').trim().toLowerCase();
   if (!kw) return 0;
@@ -143,12 +165,27 @@ function analyzePost({ title = '', html = '', metaDescription = '', focusKeyword
       !wordCount ? 'No body text yet.' : `${density.toFixed(2)}% (${occurrences} exact-match occurrence${occurrences === 1 ? '' : 's'}; aim for 0.5-2.5%).`);
   }
 
-  // 3. Search description (meta description) length
+  // 3. Search description length. 70 to 150: the upper bound is Blogger's own, not a
+  // style choice. A longer description cannot be typed into the control that sets it, so
+  // passing it here would be a number that looks fine and has nowhere to go.
   const ml = metaDescription.trim().length;
-  add('meta-length', 'Search description length', ml === 0 ? 'fail' : ml < 70 ? 'warn' : ml <= 160 ? 'pass' : 'warn',
+  add('meta-length', 'Search description length', ml === 0 ? 'fail' : ml < 70 ? 'warn' : ml <= META_MAX ? 'pass' : 'fail',
     ml === 0
       ? 'Add a description for the article schema. Blogger cannot write the page head, so the opening is what Google quotes.'
-      : `${ml} characters (aim for 120-160). Blogger drops this on write - it reaches the article schema, not the page head.`);
+      : ml > META_MAX
+        ? `${ml} characters, over the ${META_MAX} Blogger's Search description control accepts: it refuses the field outright. Cut it to 120-${META_MAX}.`
+        : `${ml} characters (aim for 120-${META_MAX}). Blogger drops this on write - it reaches the article schema, not the page head.`);
+
+  // 3b. A word typed twice in a row, in the title, the description or the opening.
+  const dupTitle = repeatedWord(title);
+  const dupMeta = repeatedWord(metaDescription);
+  const dupBody = repeatedWord(text.slice(0, 4000));
+  const dup = dupTitle || dupMeta || dupBody;
+  add('dup-word', 'No word typed twice in a row',
+    !dup ? 'pass' : (dupTitle || dupMeta) ? 'fail' : 'warn',
+    !dup
+      ? 'No doubled word in the title, the search description or the opening.'
+      : `"${dup.at}" appears twice in a row in ${dupTitle ? 'the title' : dupMeta ? 'the search description' : 'the body'}. Delete one.`);
 
   // 4. The snippet itself. Blogger cannot be told the head description through the
   // API (docs/blogger-api-gotchas.md), so the visible opening is the description a
@@ -271,4 +308,4 @@ function analyzePost({ title = '', html = '', metaDescription = '', focusKeyword
   };
 }
 
-module.exports = { analyzePost, stripHtml, countKeywordOccurrences, flesch };
+module.exports = { analyzePost, stripHtml, countKeywordOccurrences, flesch, repeatedWord, META_MAX };

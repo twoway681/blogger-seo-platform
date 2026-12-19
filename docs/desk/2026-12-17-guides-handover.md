@@ -99,7 +99,7 @@ standards editor should confirm it or revert it. It is recorded in `standards.md
 pinned in `tests/standards-check-image.test.js`, so a revert is a one-line change in one
 place, not an argument with a draft.
 
-## 5. Guide 3: chosen, not written
+## 5. Guide 3: chosen, and now drafted (see 6c)
 
 `which graphics settings cost the most fps`. The competition is in the plan file. The short
 version: the top ten is affiliate pages and tool landing pages, two of them substantial and
@@ -130,6 +130,84 @@ Two changes so the next person does not spend the same twenty minutes:
 
 Anyone reading a red run on this desk: `npm install`, then `npm test`. If it is still red
 after that, it is real.
+
+## 6b. Parked, 18 December 2026, 07:45 IST
+
+The shader guide did **not** publish in the 18 December 09:00 slot. Main relayed two owner
+instructions from the early hours: "write new posts not updating", and test first, guide
+second. The 09:00 slot is a GTA 6 post built on Circana's 17 December report, and 19:00 is
+Silksong.
+
+What I changed so nothing can pick it up by accident: the draft's `slot:` line is now `none`
+(it read `2026-12-18T09:00+05:30`, and that line is what the queue reads), and a `parked:`
+line above the title records the date, the reason and what the piece is waiting for.
+
+The piece is finished otherwise: runner exit 0, claim gate clear with six pasted sources, no
+flags, 1,644 words, both SEO H2s, analyzer 95. Every fact was re-read against its vendor page
+on the morning of 18 December and still holds.
+
+What "test first" means for it is an open question, and it is the one thing I cannot settle
+from this desk: the draft carries no measurement of our own, only vendor documentation and
+Epic's and Microsoft's figures. A frame-time capture of a first-run shader compile would be
+the measurement it wants, and it needs a Windows PC with a game that compiles on first launch.
+If the desk has no rig, then either a named outlet's capture becomes the anchor and the piece
+says so in one line, or the guide waits until someone can run it. That is main's and the
+owner's call, not a wording problem.
+
+## 6c. 18 December, second pass: Guide 3 drafted, and the rule that decided it
+
+Main's ruling on the owner's "test first, guide second": **a reference table can be built from
+named outlets, a causal claim needs our own measurement.** That is what let one piece go and
+held the other.
+
+- **Guide 3 is drafted**: `docs/desk/drafts/which-graphics-settings-affect-performance.md`, with
+  its sources sidecar. Runner exit 0, claim gate clear with four pasted sources, no flags,
+  1,556 words, SEO analyzer 98. Every row in the table names the outlet, the card, the
+  resolution and the date, and the piece says in its second paragraph that none of the tests is
+  ours. Four TechSpot articles: Forza Horizon 6 (20 May 2026), Crimson Desert (22 March 2026),
+  Cyberpunk 2.0 (3 October 2023), and the 36-game ray tracing investigation (30 October 2024).
+- **The shader guide stays parked** under the same ruling: its claim is causal, and a vendor
+  document is not the measurement that claim needs.
+
+Three things about the new draft that a person should look at before it runs:
+
+1. **The table is in two places.** The markdown in the draft is the source of record, because
+   the runner reads markdown and the claim gate reads sentences. The version to paste is
+   `docs/desk/tables/which-graphics-settings-affect-performance.table.html`: two columns,
+   inline styles only, no fixed widths and no nowrap, so it reflows instead of collapsing.
+   It is deliberately in `docs/desk/tables/` and not in `drafts/`, because the runner treats
+   every `.html` in `drafts/` as a draft and would have blocked it.
+2. **Nobody has read it at 360px.** The styles are written for a phone and the markup has no
+   width traps, but a phone render is the one check this box cannot do. Whoever publishes it
+   reads it at 360px before calling it done, per main's instruction.
+3. **The image is the weakest part.** It is Cyberpunk 2077 from the Steam listing: publisher
+   art, credited and linked, one of the games measured, and the caption now says plainly that
+   it is the game and not a settings screen. I looked for a settings-menu screenshot that
+   could be used honestly - a Wikimedia Commons file with a reuse licence, or a publisher
+   press asset showing a settings screen - and found neither. So the caption is honest about
+   what it is, and two queue items go with it: **capture our own settings menu**, and the
+   shader test. Both need the same machine.
+
+## 6d. 19 December: the capture procedure, and where the settings guide actually was
+
+Two things this morning, before any writing.
+
+**The settings guide was not on main.** Only the park commit had landed; the piece itself
+existed in my branch alone, and a branch is not a record. I rebuilt it on current main
+(49a4755) as one clean commit and re-sent it. The handover also had no 6b or 6c on main, so
+this file was the only place the park and the settings work were explained, and it was in the
+branch too. Anyone reading main yesterday would have found two drafts with `slot: none` and
+nothing saying why.
+
+**`docs/desk/capture-procedure.md`** is what today's writing is: the two measurements the desk
+owes, written so somebody with a Windows PC can take them without asking what we want.
+Capture one is a graphics settings menu for the settings guide, replacing the Steam art.
+Capture two is a first-run shader compile against a warm-cache run, on the same scene, which is
+the evidence the shader guide's causal claim needs. Both name what to record - game, patch, GPU,
+driver, resolution, preset, date - and both say that a failed capture, recorded, is worth more
+than a claimed one nobody can repeat.
+
+It is a procedure, not a result. Neither piece moves until someone runs it.
 
 ## 7. What I could not check
 
