@@ -992,3 +992,34 @@ second figure in the same body being checked rather than only the first.
 **What this does not fix.** It checks that a caption links something, not that the link is the right
 source or that the credit names the right publisher. It also says nothing about an image that sits
 outside a `<figure>`: the hero rule covers the credit for that one, not the caption.
+
+## 2026-12-19 - a refused publish says so on the page instead of spinning
+
+**Why.** The setveguides player-counts post was refused by the publish gate at 19:0x for a
+167-character search description, against Blogger's 150-character field. The route answered in
+1.5 seconds with `409 publish_gate_blocked`. The editor showed nothing: the button stayed on
+"Publishing...", so the desk read a refusal as a hang, waited, and published the piece by hand.
+A second handover the same day had the same shape. A refusal the person at the keyboard cannot
+see is the same as a crash, and this one cost two hand-published posts.
+
+**Changed.** `client/app.js`. `publish()` paints elapsed seconds on the button, so a slow call
+and a dead one stop looking alike; it catches anything `publishOnce()` throws and hands it to a
+new `publishFailed()`, which shows a modal with the HTTP status and the server's own sentence and
+says the draft is safe. `apiWithTimeout()` gives the publish call and its publish-now fallback a
+120-second deadline; an aborted request becomes an error that says the post may still have gone
+through and to check the blog before retrying. A call that never answered is no longer retried
+down the fallback path, since a retry after a timeout could publish the piece twice.
+
+**Verified.** Suite 419/419 with the real credentials moved aside: two existing tests updated for
+the renamed fallback call and the new progress label, one added to hold the deadline, the abort
+branch and the modal text in place. Deployed to production (blogsmith-lapd6caoc) with
+`vercel deploy --prod`; `/healthz` 200 and the home page 200 after the deploy, and the served
+`/bundle.js` carries `PUBLISH_TIMEOUT_MS`, `apiWithTimeout`, `AbortError` and `publishFailed`.
+Not proved: the modal has not yet been watched appearing in a real browser on a real refusal.
+That needs a deliberate refused publish, and the next one will be caught when it happens.
+
+**What this does not fix.** The gate itself is unchanged: a 167-character description is still
+refused, correctly, and the field still has to be cut to 150 by hand in the Blogger editor because
+the API cannot write it. The seconds counter tells a person to keep waiting; it does not make the
+route faster. And a publish that dies inside the serverless instance after Blogger has accepted
+the post will still look like a failure here.
