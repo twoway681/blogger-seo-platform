@@ -330,3 +330,19 @@ instrument proving it can write. If it does not appear, the counter is not measu
 and the review says `not instrumented` with that reason - never `0`. On 18 December a labelled
 load left no event: the collector buffers and flushes at 20 events or after 45 seconds, and the
 instance is frozen before the timer runs, so a quiet post's view is never stored.
+
+## 14. A focus keyword comes from somewhere a reader types
+
+Added 19 December 2026, from the week's search numbers: 14 posts produced 3 impressions and 0
+clicks, and the one query that ever earned an impression was phrased as a search, not as a
+headline ("california emergency procurement cybersecurity software ai"). Every focus keyword the
+desk used that week was a phrase it composed.
+
+- The draft's front matter carries **`keyword_source`** beside `focus_keyword`: the exact query a
+  reader would type, and where the evidence that somebody types it came from - a Search Console
+  query the blog has actually appeared for, a Google suggest entry, or a Google Trends line.
+- A phrase the desk invented is not a source. "It describes the story" is not a source.
+- If no query with evidence exists, say so in the draft note and expect the post to earn nothing;
+  that is a reason to pick a different story, not a reason to skip the field.
+- The morning scan records the query it is chasing for each story it picks, so the draft inherits
+  it rather than inventing one at 09:00.

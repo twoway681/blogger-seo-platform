@@ -22,6 +22,101 @@ not an audience number, so it is never one of the four.
 
 ---
 
+## The week in four numbers (13-19 December 2026)
+
+| Number | Week | Source | Final or provisional |
+| --- | --- | --- | --- |
+| Posts published | **14 of 14 due** (two a day, 13-19 Dec) | live blog feed, counted at capture 20:57 IST | final |
+| Share of URLs indexed | **10 of 18 = 56%** | URL Inspection: 14 posts on 17 Dec 22:30, the four newest on 19 Dec 20:58-20:59 | final for those capture times |
+| Impressions | **3**, clicks 0, average position 58.7 | Search Console performance, 11-17 Dec | provisional (17 Dec may still move) |
+| Reader-days | **3 measurable** (19 Dec only) | `/api/readers` at 20:57 IST; every day before 18 Dec is `not instrumented` | measured for 19 Dec; not measurable earlier |
+
+## 2026-12-19 (Saturday) - captured 20:57-21:00 IST
+
+### The four numbers
+
+| Number | Value | Source | Final or provisional |
+| --- | --- | --- | --- |
+| Posts published | **2** today; **14 of 14 due** for the week | live blog feed, counted 20:57 IST | final |
+| Share of URLs indexed | **10 of 18 = 56%** | URL Inspection: 14 posts 17 Dec 22:30, four newest 19 Dec 20:58-20:59 | final for those capture times |
+| Impressions | **3**, clicks 0, average position 58.7 - unchanged for a fifth day | Search Console performance, Google's data now covers 11-17 Dec | provisional |
+| Reader-days | **3** today (9 views), AI Pulse only | `/api/readers` read 20:57 IST; desk hits counted separately (3) | measured for today; earlier days `not instrumented` |
+
+### Posts published
+
+| Slot (IST) | Post | Lane | SEO at publish |
+| --- | --- | --- | --- |
+| 09:46 | [TRACE Act: AI Model Downloads Would Need a Verified Identity](https://blogsmithai.blogspot.com/2026/12/trace-act-ai-model-downloads-would-need.html) | AI, Policy | 90 |
+| 19:32 | [Oracle AI Capex: Who Pays for the $110 Billion Deferral?](https://blogsmithai.blogspot.com/2026/12/oracle-ai-capex-who-pays-for-110.html) | AI, Cloud, Oracle | 85 |
+
+The week's plan closes at fourteen of fourteen. Both ledger rows carry a publish-time score.
+
+### Share of URLs indexed: 10 of 18
+
+| Post | Verdict | Captured |
+| --- | --- | --- |
+| Nvidia Halts China Chip Shipments | URL is on Google | 19 Dec 20:59 |
+| Decepticon: an AI red-team agent | Page is not indexed: Discovered - currently not indexed | 19 Dec 20:59 |
+| GPU Kill Switch | URL is on Google | 19 Dec 20:58 |
+| TRACE Act | Page is not indexed: URL is unknown to Google | 19 Dec 20:58 |
+| Oracle AI Capex | Page is not indexed: URL is unknown to Google | 19 Dec 20:58 |
+| the other thirteen posts | 8 indexed, 3 discovered, 2 unknown as of 17 Dec 22:30, with Nvidia since moved to indexed | 17 Dec 22:30 |
+
+Two movements since yesterday: **Nvidia and GPU Kill Switch are now on Google**, so the count
+rose from 8 of 14 to 10 of 18. The two posts published today are both unknown to Google, which
+is expected on the day and is `no data yet` rather than a failure. Decepticon, published
+yesterday morning, is discovered and waiting.
+
+The Page indexing report is still frozen at its 14 December update (6 indexed, 11 not of 17
+known pages) and is not used for this number. The app's inspect route answered `blog_not_found`
+again, so today's four verdicts were read in the Search Console UI, one URL at a time.
+
+Both sitemaps read Success on 19 Dec: 18 discovered pages, 5 pages.
+
+### Impressions
+
+Search Console performance, read 20:58 IST: **3 impressions, 0 clicks, average position 58.7**,
+unchanged for a fifth day. The window now covers 11-17 Dec; 17 December carried 0 impressions.
+The only page that has ever appeared in a result remains the California shutoff post (2
+impressions) and the Nipah post (1). One query has ever produced an impression:
+"california emergency procurement cybersecurity software ai".
+
+### Reader-days
+
+`/api/readers` at 20:57 IST, AI Pulse's own entry: **56 views, 9 readers, 3 desk hits, 2 bot
+hits**, and **3 reader-days today with 9 views**. The per-day rows are 15 Dec 2, 16 Dec 2, 17
+Dec 2, **19 Dec 3**. Yesterday (18 Dec) has no row, which is the measured zero the desk recorded
+that night.
+
+Only 19 December is measurable: the counter has written one event per load since the deploy on
+18 December, and everything before it is `not instrumented` - the desk's own testing plus the
+buffer bug make those days unreadable. So the week's reader-days is **3**, and it speaks for one
+day, not seven.
+
+The desk hits (3) are the labelled `?desk=1` checks; the views are not labelled, so a desk load
+without the flag would still be counted as a reader. The rule is in `editor-standards.md` §6b
+and §13, and the flag is the only thing separating the two.
+
+### Recorded separately: Blogger's own view counter
+
+Not an audience number. All-time 521, today 25, yesterday 32. Per day: 19 Dec 25, 18 Dec 32, 17
+Dec 58, 16 Dec 176, 15 Dec 43, 14 Dec 48, 13 Dec 69. Per post: DeepSeek 35, Britain's 33,
+Four-Rung 27, Claude Agents 25, California 24. Note that Claude Agents read 48 on 17 December
+and reads 25 tonight: Blogger's per-post figures move in both directions, which is one more
+reason it is not an audience number.
+
+### Capture log
+
+| Read | How | At (IST) |
+| --- | --- | --- |
+| Blog feed, sitemap, pages sitemap | `curl` on the live blog | 20:57 |
+| Reader counter (all, per blog, per day), publish ledger | `/api/readers`, `/api/publish-log?format=report` in the signed-in app | 20:57 |
+| Per-URL URL Inspection, four newest posts | Search Console UI, one URL at a time (the app route answered `blog_not_found`) | 20:58-20:59 |
+| Search Console performance | UI, 11-17 Dec | 20:58 |
+| Search Console Page indexing | UI, still its 14 Dec update | 20:58 |
+| Search Console Sitemaps | UI | 20:58 |
+| Blogger per-day and per-post views | UI, Stats > week | 20:58 |
+
 ## 2026-12-18 (Friday) - captured 20:58-21:05 IST
 
 ### The four numbers
