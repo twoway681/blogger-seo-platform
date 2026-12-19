@@ -110,7 +110,7 @@ const DESCRIPTION_MAX = 150;
 function checkDescription({ description } = {}) {
   const d = String(description || '').trim();
   if (!d) {
-    return [{ rule: 'description-missing', message: 'No search description. Write the 70-160 character sentence the search result will show. The field is required because the Blogger API cannot set it after the post is live.' }];
+    return [{ rule: 'description-missing', message: 'No search description. Write the 70-150 character sentence the search result will show. The field is required because the Blogger API cannot set it after the post is live.' }];
   }
   if (d.length < DESCRIPTION_MIN) {
     return [{ rule: 'description-short', message: `The search description is ${d.length} characters; the analyzer wants at least ${DESCRIPTION_MIN}.` }];
