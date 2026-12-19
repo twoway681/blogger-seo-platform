@@ -1,18 +1,84 @@
 {
-  "generatedAt": "2026-12-19T03:28:50.943Z",
+  "generatedAt": "2026-12-19T16:44:47.967Z",
   "note": "The app's drafts, as stored. Read this before creating a draft, so a piece that already exists is edited rather than duplicated. It is a snapshot: check generatedAt, and ask the platform agent to refresh it if it is older than the piece you are about to write.",
-  "count": 9,
+  "count": 12,
   "drafts": [
+    {
+      "id": "post_62ab3f23fc0f73fe349d6675",
+      "title": "Oracle AI Capex: Who Pays for the $110 Billion Deferral?",
+      "status": "published",
+      "blogId": "5027043118126177881",
+      "bloggerPostId": "2450119978528855515",
+      "publishedUrl": "https://blogsmithai.blogspot.com/2026/12/oracle-ai-capex-who-pays-for-110.html",
+      "updatedAt": "2026-12-19T14:02:06.065Z",
+      "bodyChars": 13584,
+      "sources": 5
+    },
+    {
+      "id": "post_f209693fa56a112f4c988ca4",
+      "title": "Why Steam Player Counts Disagree: Peak, Current and Average",
+      "status": "published",
+      "blogId": "4543694613019531946",
+      "bloggerPostId": "6671566805602915859",
+      "publishedUrl": "https://setveguides.blogspot.com/2026/12/why-steam-player-counts-disagree-peak.html",
+      "updatedAt": "2026-12-19T13:47:40.833Z",
+      "bodyChars": 7764,
+      "sources": 4
+    },
     {
       "id": "post_cf15615fcdfcea971de876b9",
       "title": "Marathon Free Starter Edition: What Bungie Has Said",
-      "status": "draft",
+      "status": "published",
       "blogId": "4543694613019531946",
-      "bloggerPostId": null,
-      "publishedUrl": null,
-      "updatedAt": "2026-12-19T02:25:40.660Z",
-      "bodyChars": 6053,
+      "bloggerPostId": "1335199274396663562",
+      "publishedUrl": "https://setveguides.blogspot.com/2026/12/marathon-free-starter-edition-what.html",
+      "updatedAt": "2026-12-19T04:50:43.902Z",
+      "bodyChars": 6072,
       "sources": 2
+    },
+    {
+      "id": "post_c6f20f4e8ea6ec9550b63a8d",
+      "title": "Why does my game stutter when the fps counter says 60?",
+      "status": "published",
+      "blogId": "4543694613019531946",
+      "bloggerPostId": "8736989217142413706",
+      "publishedUrl": "https://setveguides.blogspot.com/2026/12/why-does-my-game-stutter-when-fps.html",
+      "updatedAt": "2026-12-19T04:49:21.885Z",
+      "bodyChars": 8523,
+      "sources": 4
+    },
+    {
+      "id": "post_adf2d43de26607502d33a2b7",
+      "title": "Metroid Ravenous release date: Special Edition and amiibo",
+      "status": "published",
+      "blogId": "4543694613019531946",
+      "bloggerPostId": "7730368922782987655",
+      "publishedUrl": "https://setveguides.blogspot.com/2026/12/metroid-ravenous-release-date-platforms.html",
+      "updatedAt": "2026-12-19T04:49:21.468Z",
+      "bodyChars": 9902,
+      "sources": 3
+    },
+    {
+      "id": "post_ea6d6f932d2dcb07bdc842cc",
+      "title": "GTA 6 release date: Platforms, Editions and the PC Question",
+      "status": "published",
+      "blogId": "4543694613019531946",
+      "bloggerPostId": "567356431292417846",
+      "publishedUrl": "https://setveguides.blogspot.com/",
+      "updatedAt": "2026-12-19T04:49:21.153Z",
+      "bodyChars": 8292,
+      "sources": 6
+    },
+    {
+      "id": "post_b706ca4185755eea6000e9f3",
+      "title": "GPU Kill Switch: Lutnick Wants Chips That Brick in China",
+      "status": "published",
+      "blogId": "5027043118126177881",
+      "bloggerPostId": "8341189262090819784",
+      "publishedUrl": "https://blogsmithai.blogspot.com/2026/12/gpu-kill-switch-lutnick-wants-chips.html",
+      "updatedAt": "2026-12-19T04:40:22.734Z",
+      "bodyChars": 11933,
+      "sources": 0
     },
     {
       "id": "post_0ff040c80bb93b054744aaf1",
@@ -35,28 +101,6 @@
       "updatedAt": "2026-12-18T04:20:28.379Z",
       "bodyChars": 11660,
       "sources": 0
-    },
-    {
-      "id": "post_ea6d6f932d2dcb07bdc842cc",
-      "title": "GTA 6: Release Date, Platforms, Editions and What Is Confirmed",
-      "status": "published",
-      "blogId": "4543694613019531946",
-      "bloggerPostId": "567356431292417846",
-      "publishedUrl": "https://setveguides.blogspot.com/",
-      "updatedAt": "2026-12-18T03:31:16.838Z",
-      "bodyChars": 8292,
-      "sources": 6
-    },
-    {
-      "id": "post_adf2d43de26607502d33a2b7",
-      "title": "Metroid Ravenous: Release Date, Special Edition and amiibo",
-      "status": "published",
-      "blogId": "4543694613019531946",
-      "bloggerPostId": "7730368922782987655",
-      "publishedUrl": "https://setveguides.blogspot.com/2026/12/metroid-ravenous-release-date-platforms.html",
-      "updatedAt": "2026-12-18T01:30:50.342Z",
-      "bodyChars": 9902,
-      "sources": 3
     },
     {
       "id": "post_acd0550708368b1d06ca76e5",
@@ -90,17 +134,6 @@
       "updatedAt": "2026-12-16T16:43:42.429Z",
       "bodyChars": 5732,
       "sources": 2
-    },
-    {
-      "id": "post_c6f20f4e8ea6ec9550b63a8d",
-      "title": "Why does my game stutter when the fps counter says 60?",
-      "status": "published",
-      "blogId": "4543694613019531946",
-      "bloggerPostId": "8736989217142413706",
-      "publishedUrl": "https://setveguides.blogspot.com/2026/12/why-does-my-game-stutter-when-fps.html",
-      "updatedAt": "2026-12-16T16:31:51.872Z",
-      "bodyChars": 8523,
-      "sources": 4
     }
   ]
 }
