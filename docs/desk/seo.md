@@ -66,7 +66,8 @@ keeps the question shape. Live edit, so the slot's owner makes it; nothing appli
 `docs/desk/search-description.md` (19 December) settles how a description reaches the page:
 the Blogger API drops it, so it is typed into Blogger's own Search description control after
 the post is live. Three posts published this week have no description in the draft and so
-none set. Each of these is written to the 70-160 character rule the analyzer applies, carries
+none set. Each of these is written to the 70-150 character rule the analyzer and Blogger's field both
+accept, carries
 its focus keyword, and states nothing the body does not already source.
 
 | Post | Proposed search description | ch |
@@ -292,3 +293,16 @@ Neither is mine to add: the queue is the editor's, and a new explainer is a slot
 | 18 Dec 10:15 | Draft table now clean on all four checks; published-title table updated for the four rewrites that landed; Britain's added as a new overflow; internal-link debt recounted at 10 of 15 with anchor-level instructions; Saturday's NYT query corrected to `new york times google ai`; Lyria flagged as having no draft on the day of its slot | The morning pass; and the FTC and Decepticon publishes changed the state of every table |
 | 18 Dec 18:55 | **Correction, from the AI editor via main.** The Oracle title in §1 and §3, "Oracle AI Capex: Who Pays for a $90 Billion Build?", is not the headline that runs. The piece publishes as **"Oracle AI Capex: Who Pays for the $110 Billion Deferral?"**, the figure the body proves (the release's own $110 billion of deferred upfront outlay, against the $90-95 billion capex guidance). Measured: 56 chars, 508px, inside the 580px line, `oracle ai capex` in the visible title, so nothing about the row changes except the string. The two tables are left as written and corrected here rather than rewritten, on main's instruction. Two things a reader should know: `docs/desk/drafts/oracle-customer-funded-capex.md` on `main` still carries the old title at 18:49, so the repo's draft is out of step with the headline; and at 18:50 the feed had no Oracle post, so it had not published yet | The editor settled on the deferral figure, which the body proves directly; a held row measuring a headline we are not running is a wrong number waiting to be quoted |
 | 19 Dec 10:10 | Drafts re-measured with the TRACE Act and the GPU kill switch post in the set: the GPU post is the one open item, with no H2 carrying `GPU kill switch` and its lede never naming Nvidia though the typed query is `nvidia kill switch`; TRACE live at 60 ch / 572px with 8px of headroom; internal-link debt recounted at 10 of 17; A0 added to the slot table for Sunday 09:30; the measuring script now also reports a draft's `search_description` length and keyword | The morning pass, and two new posts changed the state of every table |
+
+
+## Field limits that override the analyzer
+
+The analyzer wants 70-160 characters for a search description. Blogger's own Search description field
+takes **150** and refuses anything longer - on 19 December a 153-character sentence would not type in
+at all, and the shorter rewrite was what reached the page. So the working rule is **70-150**, and the
+publish gate now enforces exactly that: `description-missing`, `description-short` under 70 and
+`description-long` over 150.
+
+A description is also now required at publish, because the Blogger API cannot write the field and a
+post published without one sits with the blog's generic description until somebody types the real one
+in. Write the sentence with the draft, not after the slot.
