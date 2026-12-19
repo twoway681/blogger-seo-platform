@@ -74,3 +74,19 @@ December a settings guide existed only on the reporter's branch while a park com
 so the piece looked delivered and was not: the next person to read main saw the park and no guide.
 The patch carried it a day late. If a piece matters today, the check is `git log origin/main -- <path>`,
 not a memory of having sent it.
+
+## What drafts already exist
+
+`docs/desk/drafts-index.json` lists every draft the app holds: id, title, status, blog, the Blogger
+post id once there is one, the published URL once there is one, when it was last saved, body size
+and how many sources are attached. Read it before creating a draft, so a piece that already exists
+is edited rather than duplicated - a duplicate reached main on 17 December because no desk could
+see the list.
+
+It is a snapshot. `generatedAt` says when it was taken; if it is older than the piece you are about
+to write, ask the platform agent to refresh it rather than assuming the list is current.
+
+It carries no body, no sources and no tokens, and nothing about it grants a desk the ability to
+write or publish. The platform agent regenerates it with `node scripts/desk/drafts-index.mjs`,
+which reads the app's own list; a desk cannot run it, because running it needs the app session and
+that is exactly the credential the desks do not have.
