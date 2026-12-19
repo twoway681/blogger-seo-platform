@@ -276,3 +276,28 @@ the GitHub account. Two attempts on 19 December:
 that page. If he would rather not, the fallback is the `workflow` scope on the GitHub token plus the
 workflow file already written. Either way, prove it by pushing a trivial commit and watching the
 deployment appear with no `vercel deploy` run by hand.
+
+## Indexation: two ways of counting, and the one to quote
+
+Read on 19 December at 20:12, Search Console's Pages report for AI Pulse says 17 known pages:
+6 indexed, and 11 not indexed - 4 "Discovered - currently not indexed" (the LangChain post,
+`/p/about.html`, `/p/all-posts.html`, `/p/contact.html`), 6 "Alternative page with proper canonical
+tag" and 1 "Redirect error". The sitemaps list 18 post URLs and 5 page URLs, both read the same day,
+both Success.
+
+Earlier the same evening a reading of 12 indexed, 5 discovered, 0 unknown was recorded and went into
+the week-one email as "12 of 17 indexed". That figure cannot be reproduced from the Pages report,
+and the most likely explanation is that it came from the sitemap-derived view rather than the Pages
+report. Both are true of different sets; neither is a lie, but a single indexation number without
+saying which view produced it is not evidence.
+
+**What to do next time.** Quote the Pages report with its breakdown (indexed / discovered / alternate
+URL / redirect error), and say that it counts pages, not submitted URLs. The six canonical and one
+redirect entry are duplicate-URL problems, not content that needs a link; the honest content figure
+is 6 indexed of 10 content pages.
+
+**The link pass is waiting on this.** `docs/desk/link-pass-19-dec.md` was measured on 17 December and
+its target list has changed. The pass needs the list of the 6 indexed pages to choose a source, and
+the "Indexed" drill-down in the console would not open on 19 December - the row and the button both
+refused to navigate. Until that list can be read, no body is edited: an edit on a guess moves a
+lastmod for nothing, which is exactly what the document warns against.
