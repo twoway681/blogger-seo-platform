@@ -185,3 +185,42 @@ Live HTML captured with `curl` at a mobile user agent, the `bs-*` blocks strippe
 the `sv-*` blocks injected by a script, then rendered in headless Chrome at 360x740
 (DPR 2, Android UA) and 1280x900, with geometry and computed styles read back from the
 DOM. The numbers in the table above are from that harness, not from a screenshot.
+
+## 19 December - the phone row ends on a whole word, and the pages it leaves out go to the foot
+
+The masthead row was 164px tall on a phone because the page links wrapped onto a second
+line and then a third: six links, none of them shortened, in a 324px column. Three
+changes, all in `sv-nav`:
+
+1. **The row shows three links at 360px** - Home, Gaming hub, All posts. Each one is a
+   whole word, no truncation and no fade. Measured at 360x740: the links row is 288px
+   wide and 18px tall, one line, and the header drops from 164px to 96px. `:has()` on
+   the link href hides About, Contact and Privacy below 600px; the hrefs are Blogger's
+   own `/p/<slug>.html` paths, so this keeps working without touching the gadget.
+2. **The menu button is gone at every width.** It opened a drawer holding the same links
+   the row already shows, so on a phone it was the only way to see a link that was
+   already on screen, and it sat where the search belongs. `display:none` on
+   `.hamburger-menu`; the theme's back arrow (`.return_link`) is hidden the same way,
+   because the wordmark is the way home.
+3. **About, Contact and Privacy are printed at the foot of every page below 600px.**
+   A second Pages gadget (`PageList2`) sits in Blogger's "Sidebar (top)" section - the
+   footer section refuses new gadgets in Layout, and the sidebar is otherwise hidden, so
+   that section is a free slot. `sv-footnav` rules at the end of `sv-nav` un-hide it on
+   phones only: a hairline, then Home / About / Privacy / Contact centred in 10.5px
+   uppercase, 284x34 at y=1654 on the 360px home page and at the foot of a 6561px post
+   page. Above 600px the strip does not render at all and the row carries all six links.
+
+Verified on the live blog at 360x740 and 1280x900, home and post: header 96px on a phone
+and 51px on a desktop, six links on the desktop row, three on the phone, the strip only
+below 600px, and `document.scrollWidth` equal to the viewport at both widths (no
+horizontal overflow). Screenshots: `reports/renders/design-setve-2026-12-17/nav2-*.png`.
+
+What was tried and rejected: letting the row fade at the right edge with the last link
+half-visible (a reader reads that as a bug, not as an affordance); shortening the labels
+("Gaming" for "Gaming hub") on the phone only, which made the same link two different
+names in two places; and putting the whole set in the hamburger drawer, which hid three
+pages behind a control instead of showing them.
+
+Still open, and not mine: the post page's only `h1` is the blog name (hidden by
+clip-path) while the story's title is an `h3.post-title`. That is queued on the platform
+side ahead of the AI Pulse port.
