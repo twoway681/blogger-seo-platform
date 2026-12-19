@@ -247,6 +247,27 @@ body .centered-top .tabs li.selected a:visited{ color:#fff !important; border-bo
 body .centered-top .overflow-button{ display:none !important; }
 </style>
 
+<style id='sv-nav'>
+/* ==========================================================================
+   The masthead, one row: wordmark left, search right, the page links on their
+   own row under a hairline. Blogger's own menu button is hidden because the
+   links now carry every page; on a phone the row scrolls and the last link
+   fades instead of being cut mid-word.
+   ========================================================================== */
+body .centered-top .blog-name{ flex:1 1 0 !important; min-width:0 !important; }
+body .centered-top .search{ order:4; flex:none; }
+body .centered-top .hamburger-menu{ display:none !important; }
+/* the wordmark is the way home; the theme back arrow only added a line */
+body .centered-top .return_link{ display:none !important; }
+body .centered-top .tabs{
+  -webkit-mask-image:linear-gradient(to right, #000 0, #000 90%, transparent 100%);
+  mask-image:linear-gradient(to right, #000 0, #000 90%, transparent 100%);
+  padding-right:12px !important;
+}
+body .centered-top .tabs li{ margin:0 16px 0 0 !important; }
+body .centered-top .tabs li a{ font-size:11px !important; letter-spacing:.08em !important; }
+</style>
+
 <style id='sv-type'>
 /* ==========================================================================
    Type. The stock theme ran Georgia 17.44px/30px body inside Roboto chrome,
