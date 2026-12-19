@@ -214,3 +214,21 @@ then 13.
     "Article", so a grep for `"@type":"Article"` finds nothing and reads as a missing block. Every
     structured-data finding states which types it searched for and what it found, the way a heading
     finding states the view (item 23).
+
+25. **No post-level meta description, and the field is not where the procedure says it is.** The served
+    page carries `og:description` (Blogger's own, from the post) but no `<meta name='description'>`
+    unless the post's Search description field is set. The field works: set on the Nvidia post on 17
+    December, the served page carries the tag; set on the kill-switch post on 19 December, likewise.
+    It cannot be written by the API - Blogger accepts `searchDescription`, returns 200 and serves
+    nothing - so it is per-post UI work.
+
+    Two things to know before the next person tries it. On the AI Pulse editor the control is a
+    "Search description" button inside Post settings and it saves with the post's Update button, which
+    is also a body save: check the beacon, the BreadcrumbList, the single H1 and the publish date
+    afterwards (all four held on 19 December). On the Setve editor that control was **not in the Post
+    settings panel at all** on 19 December, in HTML view, with Labels, Published on, Permalink,
+    Location and Options the only items - so either it lives somewhere else in that editor or that
+    blog's settings panel is a different build. Find it before promising a desk its description is in.
+
+    The drafts now carry `search_description` for every piece, so the text exists; what is missing is
+    a way to put it on the page without a person opening the editor for each post.
