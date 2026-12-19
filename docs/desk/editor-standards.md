@@ -63,14 +63,22 @@ C0/C1, a regulation links D0. While those pages are not live, link the closest p
 news post and say in the draft note that it is a stand-in, so the warning the publish path
 records is a known gap and not a surprise.
 
-## 6b. Check the post with `?desk=1` in the URL
+## 6b. Check the served HTML, not the rendered page
 
-The reader counter on the blog counts a page load as a reader. Our own checks are page
-loads. Open a post to check it as `https://blogsmithai.blogspot.com/2026/12/<slug>.html?desk=1`
-and the beacon records it as a desk hit, kept out of the view and reader numbers. A check
-without the flag is counted as an audience that does not exist; on 16 December one browser
-checking one post made the whole week's reader number unreadable
-(`docs/desk/scoreboard-ai.md`).
+Changed 19 December 2026, at the owner's question about why we keep opening the blogs.
+Every post-publish check is a plain HTTP request for the served HTML - `curl`, or the
+equivalent fetch - with no browser and no JavaScript. The title, the description tag count,
+the image and its caption anchor, the H2s and the JSON-LD are all in that HTML, so nothing
+is lost by not rendering it.
+
+The reason is the counters. A browser load runs the analytics tag and the reader beacon, so
+every check lands as a hit that has to be explained later. A plain fetch runs neither.
+
+When something genuinely needs a render - a script-dependent widget, a visual check, a
+layout question - load the page for real and put `?desk=1` on the URL: the beacon records it
+as a desk hit and keeps it out of the view and reader numbers. A browser check without the
+flag is an audience that does not exist; on 16 December one browser checking one post made
+the whole week's reader number unreadable (`docs/desk/scoreboard-ai.md`).
 
 ## 7. The headline is checked against the body, not only the source
 
@@ -113,7 +121,7 @@ days because the publish path reports what Blogger returned, not what the live U
 
 Within the hour of each publish, and before the next slot:
 
-1. Request the live URL and record the status code. A 200 is the baseline; a 302 on a post
+1. Fetch the served HTML of the live URL with a plain request (no browser) and record the status code. A 200 is the baseline; a 302 on a post
    URL is a defect, not a redirect to be followed.
 2. Read the page's own canonical link and check it points at the clean post URL, not at
    `?m=1` and not at the home page.

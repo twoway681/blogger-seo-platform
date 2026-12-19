@@ -947,3 +947,23 @@ and moved neither views nor readers.
 user agent is counted as a reader, and a reader whose client contains one of the listed words would
 be miscounted as a bot. It is a first pass at the question, not a verdict, and it does not touch
 Analytics, which counts everything its tag loads for.
+
+## 2026-12-19 - post checks stop opening the blogs
+
+**Why.** The owner asked why we keep opening the blogs and whether it can stop. It can: every
+post-publish check we run - title, description tag count, image and caption anchor, H2s, JSON-LD,
+status code - reads things that are already in the served HTML. Loading the page in a browser to
+read them costs something we then have to explain: the analytics tag fires and the reader beacon
+records a hit, so each check becomes a visit that has to be discounted later.
+
+**Changed.** `docs/desk/editor-standards.md` §6b is rewritten: check the served HTML with a plain
+request, no browser and no JavaScript. A browser load is now reserved for what genuinely needs a
+render, and anything that still loads a page for real carries `?desk=1` so the beacon files it as a
+desk hit. §9's live URL check says the same: fetch the served HTML with a plain request.
+
+**Verified.** Nothing to prove in the code - no code changed. The proof will be in the reader
+numbers: the desk-hit count should stop climbing with every check.
+
+**What this does not fix.** It does not undo the hits already recorded, and it does not change what
+the analytics tag counts, since anyone else's browser load still fires it. The rule is a discipline
+for our own checks, not a filter on the world.
