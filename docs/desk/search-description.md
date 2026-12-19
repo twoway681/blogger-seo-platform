@@ -42,3 +42,31 @@ generic description on every page is worse than none.
 The publish wakes carry it as a step, so no desk has to remember it: the post is published, then the
 description is set from the app record, then the served page is checked. If the description is
 missing from the app record, that is a question for main, not something to invent on the spot.
+
+## Theme edits: take a snapshot first
+
+Before any theme edit, take a snapshot of the live theme, and never edit a theme that has no
+snapshot. The snapshot token is a day-scoped HMAC of `theme:<blogId>:<IST day>` with the app's
+`SESSION_SECRET`, so it can be minted without the browser:
+
+```
+python3 - <<'PY'
+import hmac, hashlib, re, datetime, zoneinfo
+env = open('/tmp/bsp/.env').read()
+sec = re.search(r'^SESSION_SECRET=(.*)$', env, re.M).group(1).strip().strip('"').strip("'")
+day = datetime.datetime.now(zoneinfo.ZoneInfo('Asia/Kolkata')).strftime('%Y-%m-%d')
+print(hmac.new(sec.encode(), f"theme:{BLOG_ID}:{day}".encode(), hashlib.sha256).hexdigest()[:32])
+PY
+```
+
+Then, from the Blogger theme editor, POST the editor's own XML to the app:
+
+```
+await fetch('https://blogsmith-app.vercel.app/api/theme-snapshot?blog=<blogId>&token=<token>',
+  { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
+    body: document.querySelector('.CodeMirror').CodeMirror.getValue() });
+```
+
+Confirm with `GET /api/theme-snapshot/<blogId>` (session cookie) that a new snapshot exists with
+today's timestamp and a byte count equal to the editor's length. The 19 December Setve snapshot is
+`theme-snapshots/4543694613019531946/2026-12-19T03-48-31-197Z.xml`, 190916 bytes.
