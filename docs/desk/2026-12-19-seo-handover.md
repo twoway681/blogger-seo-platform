@@ -19,7 +19,10 @@ December pass and what is still owed.
 - **Three live posts have no search description** (GPU kill switch, FTC, Decepticon) because
   their drafts never carried one. `seo.md` §1.1 has a written, measured description for each,
   ready to paste into Blogger's Search description control now that
-  `docs/desk/search-description.md` has settled how that reaches the page.
+  `docs/desk/search-description.md` has settled how that reaches the page. The rule is
+  **70-150 characters**, not 70-160: Blogger's control refuses anything over 150, so the
+  analyzer now fails a longer description instead of passing one that cannot be typed in. It
+  also fails a word typed twice in a row, which is what "exported AI AI GPUs" was.
 - **Ten of seventeen live posts carry no in-body internal link**, nine of them in the AI
   lane. Both posts published this week do carry one, so the rule holds on new work and is
   still unpaid on old work. `seo.md` §4 has the anchor-level instructions.
