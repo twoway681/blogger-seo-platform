@@ -291,10 +291,15 @@ and the most likely explanation is that it came from the sitemap-derived view ra
 report. Both are true of different sets; neither is a lie, but a single indexation number without
 saying which view produced it is not evidence.
 
-**What to do next time.** Quote the Pages report with its breakdown (indexed / discovered / alternate
-URL / redirect error), and say that it counts pages, not submitted URLs. The six canonical and one
-redirect entry are duplicate-URL problems, not content that needs a link; the honest content figure
-is 6 indexed of 10 content pages.
+**Corrected, 19 December 20:15, by the metrics desk.** The Page indexing report is a batch whose own
+last update was 14 December; the 6-of-17 figure is five days stale. URL Inspection reports each URL
+as it stands, and the 19:10 per-URL read of 12 indexed, 5 discovered, 0 unknown is the current one.
+So the week-one email's "12 of 17 indexed" stands, and this note had it backwards for a few minutes.
+
+**What to do next time.** The headline indexation number comes from per-URL inspection. The batch
+report appears only as a lagging cross-check, with its own last-update date attached - the same rule
+as the impressions caveat: a number is not evidence until it says which view produced it and how old
+that view is.
 
 **The link pass is waiting on this.** `docs/desk/link-pass-19-dec.md` was measured on 17 December and
 its target list has changed. The pass needs the list of the 6 indexed pages to choose a source, and
