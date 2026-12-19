@@ -873,3 +873,25 @@ description from the post body: probe tags on a live post page showed `data:post
 `data:view.description` both empty in the head, with only the title available. So a post published
 without a description still needs one set through the editor's Search description field, which is now
 a step in both publish wakes and is written up in `docs/desk/search-description.md`.
+
+## 2026-12-19 - a post cannot go live without a search description
+
+**Why.** Three of this week's posts reached the live blog with no search description. The Blogger
+API cannot write the field, so the only route is Blogger's own control after the post is live, and a
+post published without one sits with the blog's generic description or none until somebody notices.
+That is a manual repair for a field the desk already knows when it publishes.
+
+**Changed.** The publish gate has a `checkDescription` rule. A missing description fails with
+`description-missing`; under 70 characters fails with `description-short`; over 150 fails with
+`description-long`. 150 rather than the analyzer's 160 because Blogger's Search description field
+takes 150 and silently truncates past it - measured today when a 153-character sentence would not
+type in. The rule reads the same field the app already carries on a draft, so a desk that writes the
+sentence publishes; one that leaves it blank is told which rule stopped it.
+
+**Verified.** Suite 408/408, with tests for the missing, short and long cases and for a sentence in
+range. The rule is a warning rather than a refusal under the fake provider, like every other gate
+rule, so the test suite can still publish.
+
+**What this does not fix.** It checks the field on the draft, not the tag on the page. A post that
+passes can still serve without a description until the post-publish step in the wakes types it in.
+The gate makes the sentence exist; the step is what puts it in front of Google.

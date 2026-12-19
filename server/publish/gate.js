@@ -97,6 +97,30 @@ function checkHeadline({ title, html } = {}) {
   }];
 }
 
+// The description is the sentence a search result shows under the headline. Blogger's API cannot
+// write it (it drops metaDescription and searchDescription), so it is typed into Blogger's own
+// control after the post is live. A post published without one therefore has no description until
+// somebody notices, which is exactly how three of this week's posts ended up without one. So the
+// field is required before the post goes out, not filled in afterwards.
+const DESCRIPTION_MIN = 70;
+// Blogger's own Search description field takes 150 characters and silently truncates past it, so
+// the rule matches the field rather than the analyzer's wider 160.
+const DESCRIPTION_MAX = 150;
+
+function checkDescription({ description } = {}) {
+  const d = String(description || '').trim();
+  if (!d) {
+    return [{ rule: 'description-missing', message: 'No search description. Write the 70-160 character sentence the search result will show. The field is required because the Blogger API cannot set it after the post is live.' }];
+  }
+  if (d.length < DESCRIPTION_MIN) {
+    return [{ rule: 'description-short', message: `The search description is ${d.length} characters; the analyzer wants at least ${DESCRIPTION_MIN}.` }];
+  }
+  if (d.length > DESCRIPTION_MAX) {
+    return [{ rule: 'description-long', message: `The search description is ${d.length} characters; it is cut at ${DESCRIPTION_MAX}, so trim it at a clause boundary.` }];
+  }
+  return [];
+}
+
 function checkStructure({ title, content, measurementOn = true } = {}) {
   const failures = [];
   const body = String(content || '');
@@ -116,13 +140,14 @@ function checkStructure({ title, content, measurementOn = true } = {}) {
 
 // `content` is the composed body (byline, related block and beacon already in it): what Blogger
 // will store. That is the only version worth checking structure on.
-function runPublishGate({ title, html, content, imageSource, stockReason, measurementOn = true } = {}) {
+function runPublishGate({ title, html, content, imageSource, stockReason, description, measurementOn = true } = {}) {
   const failures = [
     ...checkImage({ html: html || content, imageSource, stockReason }),
     ...checkHeadline({ title, html: html || content }),
+    ...checkDescription({ description }),
     ...checkStructure({ title, content: content || html, measurementOn }),
   ];
   return { ok: failures.length === 0, failures };
 }
 
-module.exports = { runPublishGate, checkImage, checkHeadline, checkStructure, isStockHost, heroImage, STOCK_HOSTS };
+module.exports = { runPublishGate, checkImage, checkHeadline, checkDescription, checkStructure, isStockHost, heroImage, STOCK_HOSTS };

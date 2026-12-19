@@ -12,8 +12,12 @@ const body = (img = GOOD_IMG) => `<p>Lede.</p><figure><img src="${img}" alt="The
 const composed = () => body() + '<p><em>By AI Pulse.</em></p><script>/* /api/measure */</script>';
 const SRC = { url: GOOD_IMG, credit: 'Google', licence: 'press image' };
 
+// A complete publish carries all four things the gate asks for: a hero image with a credit, a
+// headline that matches its body, a search description in the 70-160 range, and the structure.
+const DESCRIPTION = 'The FTC set a search rule for schools that requires every district to publish its filtering policy by next autumn.';
+
 test('a complete publish passes every rule', () => {
-  const out = runPublishGate({ title: 'FTC sets a search rule for schools', html: body(), content: composed(), imageSource: SRC });
+  const out = runPublishGate({ title: 'FTC sets a search rule for schools', html: body(), content: composed(), imageSource: SRC, description: DESCRIPTION });
   assert.equal(out.ok, true, JSON.stringify(out.failures));
 });
 

@@ -901,6 +901,7 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     content: payload.content,
     imageSource: resolvedImageSource,
     stockReason: opts.stockReason || (opts.allowStockImage ? 'the caller declared the image choice deliberate' : ''),
+    description: post.metaDescription,
     measurementOn: config.measure.enabled,
   });
   // A publish that will reach a real blog is gated: nothing reader-facing goes out with a
@@ -1629,6 +1630,7 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     content: payload.content,
     imageSource: resolvedUpdateImage,
     stockReason: input.stockReason || '',
+    description: input.metaDescription !== undefined ? input.metaDescription : post.metaDescription,
     measurementOn: config.measure.enabled,
   });
   const failures = bodyChanged ? gate.failures : gate.failures.filter((f) => f.rule.startsWith('structure') || f.rule === 'headline-claim');
