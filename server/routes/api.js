@@ -328,10 +328,38 @@ router.post('/stock/insert', requireAuth, async (req, res) => {
 });
 
 // --- Image pipeline ----------------------------------------------------
+// A free Blob allowance is a ceiling, not a suggestion: once it is reached the store pauses and
+// every image on every page stops loading. So the app refuses new uploads well short of it, with a
+// message a person can act on, rather than uploading until the whole blog loses its pictures.
+const IMAGE_BUDGET_BYTES = Number(process.env.IMAGE_BUDGET_BYTES || 300 * 1024 * 1024);
+function storedImageBytes(userId) {
+  const rows = db.prepare('SELECT bytes_in, variants_json FROM images WHERE user_id = ?').all(String(userId));
+  let total = 0;
+  for (const row of rows) {
+    total += Number(row.bytes_in) || 0;
+    try {
+      for (const v of JSON.parse(row.variants_json || '[]')) total += Number(v.bytes) || 0;
+    } catch (err) { /* an unreadable row still counts its original */ }
+  }
+  return total;
+}
+
 router.post('/images', requireAuth, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'image file required' });
     if (!/^image\//.test(req.file.mimetype)) return res.status(400).json({ error: 'not an image' });
+    if (config.imageStorage === 'blob') {
+      const used = storedImageBytes(req.user.id);
+      if (used + req.file.size > IMAGE_BUDGET_BYTES) {
+        const mb = (n) => `${(n / 1048576).toFixed(0)} MB`;
+        return res.status(507).json({
+          error: 'image_budget_reached',
+          message: `Image storage is at ${mb(used)} of a ${mb(IMAGE_BUDGET_BYTES)} ceiling. The free allowance is a hard stop, not a bill, so the app refuses new images rather than uploading into a paused store. Delete an old image or raise IMAGE_BUDGET_BYTES.`,
+          usedBytes: used,
+          budgetBytes: IMAGE_BUDGET_BYTES,
+        });
+      }
+    }
     const filenameAlt = path.basename(req.file.originalname || 'image', path.extname(req.file.originalname || '')).replace(/[-_]+/g, ' ').trim() || 'image';
     const alt = String((req.body && req.body.alt) || '').trim() || filenameAlt;
     const result = await processImage({ buffer: req.file.buffer, originalName: req.file.originalname, alt, userId: req.user.id });

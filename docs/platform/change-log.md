@@ -825,3 +825,27 @@ null. The live check on the deployed app is reported separately.
 **What this does not fix.** The durable lookup lists up to 1000 rows to find one, which is fine for a
 miss and would not be fine for every read. If misses become common, the mirror needs a direct
 per-id path.
+
+## 2026-12-19 - the image budget is a refusal, not an invoice
+
+**Why.** Images are meant to live in Vercel Blob, and `IMAGE_STORAGE` is pinned to `local` in
+production, so `POST /api/images` wrote to the function's own read-only disk and every upload failed
+with EROFS. That is why the desk's Image button only offered a local file picker that went nowhere,
+and why two screenshots today went into the repository instead. Turning the pin off fixes the upload,
+and a free allowance is a hard stop: past it the store pauses and every image on every page stops
+loading, mid-week, with no warning.
+
+**Changed.** `POST /api/images` counts the bytes already stored for the user (originals plus every
+variant) and refuses a new upload once the total would pass `IMAGE_BUDGET_BYTES`, default 300MB
+against a 1GB free allowance. The refusal is a 507 with the used and permitted totals in the message,
+so the ceiling is visible instead of being hit blind. The check runs only when images are on the Blob
+driver; a local install has no allowance to protect.
+
+**Verified.** Suite 405/405 with a test that sets a ten-byte budget and proves the upload is refused
+with `image_budget_reached` before anything is written. A manual upload against the real store with
+the driver set to blob returned 201 and a public Blob URL for both variants, which is the proof that
+the unpin works.
+
+**What this does not fix.** The ceiling is per user and counts only images the app uploaded. A Blob
+store shared with the ledger mirror and the theme snapshots has other bytes in it, so the app's own
+ceiling is deliberately well below the allowance rather than exactly at it.
