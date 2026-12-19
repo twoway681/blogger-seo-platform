@@ -306,3 +306,30 @@ its target list has changed. The pass needs the list of the 6 indexed pages to c
 the "Indexed" drill-down in the console would not open on 19 December - the row and the button both
 refused to navigate. Until that list can be read, no body is edited: an edit on a guess moves a
 lastmod for nothing, which is exactly what the document warns against.
+
+## Why the Google token died on 19 December, and why it will die again next Saturday
+
+**Confirmed 19 December 23:52** in the Cloud console, Google Auth Platform > Audience, project
+`blogsmith-517514`: **Publishing status: Testing**, User type: External. Google expires refresh
+tokens for OAuth clients in testing status after seven days. The client was created on 12 December
+and the token died on 19 December - seven days to the day. That fits the evidence better than the
+GitHub sign-in attempt earlier the same evening, which was the first theory and is not supported by
+a seven-day clock.
+
+**What this means.** Every reconnect buys exactly seven days. The next expiry is the reconnect date
+plus seven, and it will land mid-slot if nobody plans for it. A weekly re-auth nobody expects is how
+a publish slot dies on a Saturday evening with no explanation.
+
+**The two ways out.**
+1. Publish the app (Testing -> In production). The Audience page says publishing requires the
+   Branding page to be completed first, and an external app using the Blogger scope may then need
+   Google verification - that is a Google process with a review queue, not a toggle, and it is a
+   decision for Gsh, not a change to make from here. Note also the 100-user lifetime cap while in
+   testing, which is irrelevant at one user but worth knowing.
+2. Accept the weekly reconnect and make it deliberate: when the token is renewed, record the date
+   and set a reminder for day six, so the reconnect happens on our terms rather than at 21:43 on a
+   Saturday with two posts due.
+
+**Do not** publish the app, change the consent screen, or start verification without Gsh's decision.
+The token is revoked now; the app shows the Reconnect Google card and nothing else works until he
+reconnects.
