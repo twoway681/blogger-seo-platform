@@ -753,3 +753,31 @@ disabled inside it and a rollup test cannot reach the read path without stubbing
 client; the stub I wrote proved the harness, not the filter, so I removed it rather than keep a test
 that passes for the wrong reason. The behaviour is proved on the deployed endpoint instead, by
 reading a window that starts at the deploy and counting what is in it. Suite 398/398.
+
+## 2026-12-19 - a title that is already live refuses, and says which page
+
+**Why.** On 17 December a second copy of a piece reached a live blog because a desk could not see
+what was already published: the drafts list only knows drafts. Two pages under one headline split
+whatever search attention the piece earns and give a reader a choice between two versions of the
+same story, and the mistake is invisible from the editor that made it.
+
+**Changed.** `performPublish` checks the ledger for the title before anything is sent, and only for a
+piece that will be a new post - an in-place update of the same page is not a duplicate of itself.
+Titles are compared with case, punctuation and curly quotes removed, so a re-typed headline still
+matches. An exact match on a real publish refuses with 409 `duplicate_title`, names the live post and
+its URL, and says how to override. `allowDuplicateTitle: true` on `/publish-now` or
+`/posts/:id/publish` is the override, and the response still reports what it matched. A near match
+(sharing most of its significant words) is returned as `duplicateTitleWarning` and publishes: a
+follow-up piece shares words with the piece it follows, and only the author knows which it is. A
+title whose only earlier publish was a dry run, or came from the fake provider, warns rather than
+refuses, because nothing is in front of a reader under it. The refusal is thrown before the ledger
+row, so a refused publish leaves no failed row behind.
+
+**Verified.** Suite 402/402 with four new tests: an exact match under different case and punctuation
+is refused and names the live URL; the same publish with the override goes through and reports the
+match; a near match warns and publishes; a dry-run match warns and publishes. Live proof on the
+deployed app is reported separately.
+
+**What this does not fix.** It compares titles, not bodies: the same article under two different
+headlines still publishes twice. And the ledger is the only source, so a post published outside the
+platform is invisible to the check.
