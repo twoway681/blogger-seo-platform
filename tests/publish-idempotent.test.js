@@ -88,6 +88,21 @@ test('the editor disables the button while a publish is in flight', () => {
   assert.match(fn, /Publishing\.\.\./, 'no visible progress');
 });
 
+// A native confirm() is auto-dismissed in an automated browser: it returns false and the
+// publish silently does nothing, with no request on the server and no change to the draft.
+// That is how the 09:00 setveguides slot missed twice on 19 December. A confirmation a desk
+// can actually give is a real button in the page.
+test('the publish confirmation is an in-page dialog, never a native one', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'client', 'app.js'), 'utf8');
+  const code = src.replace(/^\s*\/\/.*$/gm, '');
+  const native = code.match(/(^|[^a-zA-Z])confirm\(/g) || [];
+  assert.equal(native.length, 0, `a native confirm() is still in the client: ${native.join(', ')}`);
+  assert.match(code, /function askConfirm\(/, 'there is no in-page confirmation');
+  const fn = code.slice(code.indexOf('async function publishOnce'), code.indexOf('async function showPayload'));
+  assert.match(fn, /await askConfirm\(confirmText\(mode\)/, 'the publish path does not ask in the page');
+  assert.match(fn, /await askConfirm\(`\$\{err\.data\.message\}/, 'the replace-live-page confirmation is still native');
+});
+
 // A refused publish creates no post, so this adds nothing to the fake provider's id
 // sequence - which is why the integration case lives here rather than in its own file.
 test('a stock hero image is reported by the gate, and blocks once the publish reaches a blog', async () => {

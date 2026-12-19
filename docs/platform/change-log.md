@@ -781,3 +781,25 @@ deployed app is reported separately.
 **What this does not fix.** It compares titles, not bodies: the same article under two different
 headlines still publishes twice. And the ledger is the only source, so a post published outside the
 platform is invisible to the check.
+
+## 2026-12-19 - the publish confirmation is a button, not a browser dialog
+
+**Why.** The 09:00 setveguides slot missed twice with nothing in the record and no request on the
+server. The editor asked for confirmation with `window.confirm`, and an automated browser
+auto-dismisses that dialog, so `confirm()` returned false and the publish returned before its first
+network call. The draft's timestamp did not move because `save()` skips a clean record, which made a
+client-side abort look like a server that was not receiving. A native dialog is also the one step in
+the flow that leaves no trace when it says no.
+
+**Changed.** `askConfirm()` builds the confirmation in the page with the existing modal, and resolves
+on a real click of a real button. The publish confirmation, the replace-the-live-page confirmation,
+the draft delete and the "record this indexing request" confirmation all use it. The button names the
+action ("Publish now", "Save draft", "Replace the page", "Delete draft", "Record it") instead of a
+generic OK. `prompt()` for a link URL is unchanged: it collects a value, and no publish depends on it.
+
+**Verified.** Suite 403/403, with a test that fails if a native `confirm(` returns to the client and
+that pins the in-page confirmation on both publish paths. Bundle rebuilt. The served bundle carrying
+`askConfirm` is checked on the deployed app and reported separately.
+
+**What this does not fix.** It cannot make an automated browser answer a dialog it was never asked.
+Any future step that needs an answer has to be in the page for the same reason.

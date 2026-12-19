@@ -125,6 +125,29 @@ function toast(msg, kind = 'status') {
 // Tab trapped inside, Escape to close, backdrop click, focus restored to the
 // control that opened it, and no nested scrolling.
 let modalSeq = 0;
+// A native confirm() is not a confirmation an automated browser can give: dialogs are
+// auto-dismissed there, so confirm() returns false and the action silently does nothing. That
+// is how the 09:00 slot on 19 December missed twice with no request reaching the server and no
+// record of the attempt. This is a real dialog with real buttons, so it works for a person and
+// for a desk driving the editor, and it says which action it is about to take.
+function askConfirm(message, okLabel = 'Publish') {
+  return new Promise((resolve) => {
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true">
+      <p class="confirm-message" style="white-space:pre-line"></p>
+      <div class="row">
+        <button class="btn-ghost" type="button" data-act="cancel">Cancel</button>
+        <button class="btn-primary" type="button" data-act="ok"></button>
+      </div></div></div>`);
+    modal.querySelector('.confirm-message').textContent = message;
+    const ok = modal.querySelector('[data-act=ok]');
+    ok.textContent = okLabel;
+    const done = (value) => { try { modal.close(); } catch (err) { /* already closed */ } resolve(value); };
+    ok.onclick = () => done(true);
+    modal.querySelector('[data-act=cancel]').onclick = () => done(false);
+    ok.focus();
+  });
+}
+
 function openModal(html) {
   const backdrop = el(html);
   const dialog = backdrop.querySelector('.modal');
@@ -387,7 +410,7 @@ function renderDashboard() {
     tr.querySelector('.act-open').onclick = (e) => { e.stopPropagation(); openEditor(p.id); };
     tr.querySelector('.act-del').onclick = async (e) => {
       e.stopPropagation();
-      if (!confirm(`Delete "${p.title || 'untitled'}"? This only removes the local draft.`)) return;
+      if (!(await askConfirm(`Delete "${p.title || 'untitled'}"? This only removes the local draft.`, 'Delete draft'))) return;
       await api(`/posts/${p.id}`, { method: 'DELETE' });
       loadDashboard();
     };
@@ -529,7 +552,7 @@ async function loadLedger() {
     const indexBtn = tr.querySelector('.act-index');
     if (indexBtn) {
       indexBtn.onclick = async () => {
-        if (!confirm('Record that this URL was submitted for indexing in the Search Console UI?')) return;
+        if (!(await askConfirm('Record that this URL was submitted for indexing in the Search Console UI?', 'Record it'))) return;
         indexBtn.disabled = true;
         try {
           await api(`/publish-log/${r.id}/indexing-requested`, { method: 'POST', body: { requested: true, note: 'recorded from the dashboard' } });
@@ -1680,7 +1703,7 @@ async function publishOnce(mode, when, claimReview) {
   try { await save(); } catch (err) { /* keep going */ }
   // The confirmation is skipped only when this is the retry after an explicit
   // "publish anyway" reason, which is its own confirmation.
-  if (!claimReview && !confirm(confirmText(mode))) return;
+  if (!claimReview && !(await askConfirm(confirmText(mode), mode === 'draft' ? 'Save draft' : 'Publish now'))) return;
   const sources = postSources();
   const payload = { mode, scheduledAt: when, sources, blogId: state.post.blogId, imageSource: editorImageSource() };
   if (claimReview) payload.claimReview = claimReview;
@@ -1692,7 +1715,7 @@ async function publishOnce(mode, when, claimReview) {
       // The draft is older than the page it would replace. Show what would be lost and let
       // the editor decide, rather than replacing a newer live page without saying so.
       if (err.status === 409 && err.data && err.data.error === 'stale_draft') {
-        if (!confirm(`${err.data.message}\n\nReplace the live page anyway?`)) return;
+        if (!(await askConfirm(`${err.data.message}\n\nReplace the live page anyway?`, 'Replace the page'))) return;
         res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { ...payload, confirmOverwriteLive: true } });
         return res;
       }

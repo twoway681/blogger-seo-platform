@@ -23708,6 +23708,29 @@ ${prefix}
     setTimeout(() => t.remove(), kind === "alert" ? 5200 : 3200);
   }
   var modalSeq = 0;
+  function askConfirm(message, okLabel = "Publish") {
+    return new Promise((resolve) => {
+      const modal = openModal(`<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true">
+      <p class="confirm-message" style="white-space:pre-line"></p>
+      <div class="row">
+        <button class="btn-ghost" type="button" data-act="cancel">Cancel</button>
+        <button class="btn-primary" type="button" data-act="ok"></button>
+      </div></div></div>`);
+      modal.querySelector(".confirm-message").textContent = message;
+      const ok = modal.querySelector("[data-act=ok]");
+      ok.textContent = okLabel;
+      const done = (value) => {
+        try {
+          modal.close();
+        } catch (err) {
+        }
+        resolve(value);
+      };
+      ok.onclick = () => done(true);
+      modal.querySelector("[data-act=cancel]").onclick = () => done(false);
+      ok.focus();
+    });
+  }
   function openModal(html) {
     const backdrop = el(html);
     const dialog = backdrop.querySelector(".modal");
@@ -23990,7 +24013,7 @@ ${prefix}
       };
       tr2.querySelector(".act-del").onclick = async (e) => {
         e.stopPropagation();
-        if (!confirm(`Delete "${p.title || "untitled"}"? This only removes the local draft.`)) return;
+        if (!await askConfirm(`Delete "${p.title || "untitled"}"? This only removes the local draft.`, "Delete draft")) return;
         await api(`/posts/${p.id}`, { method: "DELETE" });
         loadDashboard();
       };
@@ -24105,7 +24128,7 @@ ${prefix}
       const indexBtn = tr2.querySelector(".act-index");
       if (indexBtn) {
         indexBtn.onclick = async () => {
-          if (!confirm("Record that this URL was submitted for indexing in the Search Console UI?")) return;
+          if (!await askConfirm("Record that this URL was submitted for indexing in the Search Console UI?", "Record it")) return;
           indexBtn.disabled = true;
           try {
             await api(`/publish-log/${r.id}/indexing-requested`, { method: "POST", body: { requested: true, note: "recorded from the dashboard" } });
@@ -25288,7 +25311,7 @@ Reddit: ${d.intentUrls.reddit}`, null);
       await save();
     } catch (err) {
     }
-    if (!claimReview && !confirm(confirmText(mode))) return;
+    if (!claimReview && !await askConfirm(confirmText(mode), mode === "draft" ? "Save draft" : "Publish now")) return;
     const sources = postSources();
     const payload = { mode, scheduledAt: when2, sources, blogId: state.post.blogId, imageSource: editorImageSource() };
     if (claimReview) payload.claimReview = claimReview;
@@ -25298,9 +25321,9 @@ Reddit: ${d.intentUrls.reddit}`, null);
         res = await api(`/posts/${state.post.id}/publish`, { method: "POST", body: payload });
       } catch (err) {
         if (err.status === 409 && err.data && err.data.error === "stale_draft") {
-          if (!confirm(`${err.data.message}
+          if (!await askConfirm(`${err.data.message}
 
-Replace the live page anyway?`)) return;
+Replace the live page anyway?`, "Replace the page")) return;
           res = await api(`/posts/${state.post.id}/publish`, { method: "POST", body: { ...payload, confirmOverwriteLive: true } });
           return res;
         }
@@ -25321,7 +25344,12 @@ Replace the live page anyway?`)) return;
             labels,
             mode,
             sources,
-            claimReview
+            claimReview,
+            // The image credit travels with the fallback too. Without it this route refused
+            // every post with a hero image for having no recorded credit, so a retry through
+            // here could never succeed - the same refusal as the first attempt, from a path
+            // the editor did not ask for.
+            imageSource: editorImageSource()
           }
         });
       }
