@@ -238,8 +238,34 @@ async function init() {
     await loadDashboard();
   } catch (e) {
     if (e.status === 401) renderLogin();
+    else if (needsReconnect(e)) renderReconnect(e);
     else app.innerHTML = `<div class="loading">Failed to load: ${esc(e.message)}</div>`;
   }
+}
+
+// A revoked or expired Google token used to reach the page as a raw string:
+// "Failed to load: token refresh failed: invalid_grant". The reader of that message cannot
+// tell what to do, and on 19 December it was the whole app - publishing, the post list and
+// the ledger all fail on the same refresh. Say what happened and give the one action that
+// fixes it.
+function needsReconnect(err) {
+  const m = String((err && err.message) || '');
+  return /invalid_grant|expired or revoked|token refresh failed|No Google refresh token/i.test(m);
+}
+
+function renderReconnect(err) {
+  app.innerHTML = '';
+  app.appendChild(el(`
+    <div class="login-wrap"><div class="login-card">
+      <img class="logo" src="/logo.svg" alt="" />
+      <h1>Reconnect Google</h1>
+      <p class="tagline">Google has withdrawn this app's access, so nothing that touches Blogger will work until you reconnect: publishing, the post list, the ledger and the Search Console reads.</p>
+      <p class="fine" style="margin:0.6rem 0 1rem">Google's own words: <code>${esc((err && err.message) || 'invalid_grant')}</code></p>
+      <button class="btn-primary" id="reconnect">Reconnect Google Blogger</button>
+      <p class="fine">Your posts and drafts are untouched. Signing in again replaces the expired token; nothing is published by reconnecting.</p>
+    </div></div>`));
+  const b = document.getElementById('reconnect');
+  b.onclick = () => { window.location.href = '/auth/google'; };
 }
 
 function renderLogin() {

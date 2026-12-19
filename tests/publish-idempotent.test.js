@@ -138,3 +138,18 @@ test('a stock hero image is reported by the gate, and blocks once the publish re
   const stock = (body.gateWarnings || []).find((f) => f.rule === 'image-stock');
   assert.match(stock.message, /upload\.wikimedia\.org/, 'the message names the image host');
 });
+
+// A revoked Google token reached the page as "Failed to load: token refresh failed:
+// invalid_grant". On 19 December that raw string was the entire app - publishing, the post
+// list and the ledger all fail on the same refresh - and it named no action.
+test('a revoked Google token offers a reconnect, not a raw error string', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'client', 'app.js'), 'utf8');
+  assert.match(src, /function needsReconnect\(/, 'no check for a revoked token');
+  assert.match(src, /invalid_grant/, 'the revoked-token case is not recognised');
+  assert.match(src, /function renderReconnect\(/, 'no reconnect screen');
+  const fn = src.slice(src.indexOf('function renderReconnect'), src.indexOf('function renderReconnect') + 1200);
+  assert.match(fn, /\/auth\/google/, 'the reconnect screen does not link the sign-in route');
+  assert.match(fn, /nothing is published by reconnecting/, 'the screen does not say reconnecting publishes nothing');
+  const boot = src.slice(src.indexOf('async function init()'), src.indexOf('async function init()') + 600);
+  assert.match(boot, /needsReconnect\(e\)/, 'boot does not route a revoked token to the reconnect screen');
+});
