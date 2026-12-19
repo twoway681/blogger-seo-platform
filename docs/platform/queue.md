@@ -232,3 +232,19 @@ then 13.
 
     The drafts now carry `search_description` for every piece, so the text exists; what is missing is
     a way to put it on the page without a person opening the editor for each post.
+
+## 26. The mobile redirect cannot be removed from Blogger's mobile-theme setting
+
+Tested 19 December on both blogs. Theme -> arrow beside CUSTOMISE -> Mobile settings offers "Mobile"
+and "Desktop" for what a phone gets; both blogs accepted Desktop and confirmed "Mobile settings
+updated successfully", and the 302 to `?m=1` persisted on post pages and on the home page, tested
+before and after a 45-second wait with Googlebot's smartphone user agent. The `?m=1` page it lands on
+is byte-identical to what the redirect serves. Both blogs were set back to Mobile, so nothing changed
+for readers.
+
+What this means for crawl: Search Console's crawl stats for AI Pulse (last updated 17 December) show
+30 requests, 53% 200 and 47% 302, with 70% of requests from Smartphone Googlebot. Filtering the report
+to the 302s lists our own post URLs. So roughly half of a very thin crawl is spent on redirects.
+
+What would remove it: a custom domain, which costs money and is Gsh's decision, not a change to make
+here. Nothing on the theme or the post side does.

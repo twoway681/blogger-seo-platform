@@ -849,3 +849,27 @@ the unpin works.
 **What this does not fix.** The ceiling is per user and counts only images the app uploaded. A Blob
 store shared with the ledger mirror and the theme snapshots has other bytes in it, so the app's own
 ceiling is deliberately well below the allowance rather than exactly at it.
+
+## 2026-12-19 - Setve's described posts stop carrying two meta descriptions
+
+**Why.** The Marathon post was published with its search description set through Blogger's own
+control, and the served page carried two identical `meta name="description"` tags. The theme had a
+line at the end of `<head>` that emitted `data:blog.metaDescription`, and on a post page that variable
+holds the post's own search description, which Blogger's `all-head-content` had already emitted. AI
+Pulse's theme never had the line, which is why only Setve doubled.
+
+**Changed.** That line now runs only on non-post views, where it is the blog-level description and
+does not collide. Post pages add nothing: their description comes from `all-head-content` when the
+post has one. The comment left in its place says why the branch is empty, so the next editor does not
+put it back.
+
+**Verified live.** After the theme save ("Update successful"): Marathon post 1 description tag,
+Path of Exile 2 post (no description) 0, Setve home 0, no probe tags left, and both posts still
+render (8 and 6 H2s). A theme snapshot was taken first and is in the snapshot store at
+`theme-snapshots/4543694613019531946/2026-12-19T03-48-31-197Z.xml`, 190916 bytes.
+
+**What this does not fix, and it was measured rather than assumed.** A theme cannot synthesise a
+description from the post body: probe tags on a live post page showed `data:post.snippet` and
+`data:view.description` both empty in the head, with only the title available. So a post published
+without a description still needs one set through the editor's Search description field, which is now
+a step in both publish wakes and is written up in `docs/desk/search-description.md`.
