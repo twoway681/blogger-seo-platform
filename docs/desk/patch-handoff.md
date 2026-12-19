@@ -66,3 +66,11 @@ Two things prevent it, both required:
 2. `scripts/desk/check-patch-against-main.sh <patch>` runs first and prints every line the patch
    would remove from main. Read it. If it removes lines a later commit added, the patch is stale:
    rebase it and cut it again rather than merging it and fixing afterwards.
+
+## A draft is delivered when it is on main
+
+Not when it is committed on a desk branch, and not when it is in a patch someone sent. On 18
+December a settings guide existed only on the reporter's branch while a park commit landed on main,
+so the piece looked delivered and was not: the next person to read main saw the park and no guide.
+The patch carried it a day late. If a piece matters today, the check is `git log origin/main -- <path>`,
+not a memory of having sent it.
