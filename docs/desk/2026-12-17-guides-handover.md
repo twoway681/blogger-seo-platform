@@ -188,6 +188,27 @@ Three things about the new draft that a person should look at before it runs:
    what it is, and two queue items go with it: **capture our own settings menu**, and the
    shader test. Both need the same machine.
 
+## 6d. 19 December: the capture procedure, and where the settings guide actually was
+
+Two things this morning, before any writing.
+
+**The settings guide was not on main.** Only the park commit had landed; the piece itself
+existed in my branch alone, and a branch is not a record. I rebuilt it on current main
+(49a4755) as one clean commit and re-sent it. The handover also had no 6b or 6c on main, so
+this file was the only place the park and the settings work were explained, and it was in the
+branch too. Anyone reading main yesterday would have found two drafts with `slot: none` and
+nothing saying why.
+
+**`docs/desk/capture-procedure.md`** is what today's writing is: the two measurements the desk
+owes, written so somebody with a Windows PC can take them without asking what we want.
+Capture one is a graphics settings menu for the settings guide, replacing the Steam art.
+Capture two is a first-run shader compile against a warm-cache run, on the same scene, which is
+the evidence the shader guide's causal claim needs. Both name what to record - game, patch, GPU,
+driver, resolution, preset, date - and both say that a failed capture, recorded, is worth more
+than a claimed one nobody can repeat.
+
+It is a procedure, not a result. Neither piece moves until someone runs it.
+
 ## 7. What I could not check
 
 - **The rendered page.** Nothing is published, so standards 4.1 (read it live), 4.7
