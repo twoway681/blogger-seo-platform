@@ -16,7 +16,7 @@ const path = require('path');
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'client', 'app.js'), 'utf8');
 
 test('the publish-now fallback sends the image source with the body', () => {
-  const at = SRC.indexOf("res = await api('/publish-now'");
+  const at = SRC.indexOf("res = await apiWithTimeout('/publish-now'");
   assert.ok(at > 0, 'the fallback publish call is still there');
   const block = SRC.slice(at, at + 900);
   assert.match(block, /imageSource:\s*editorImageSource\(\)/,

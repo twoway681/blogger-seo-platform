@@ -97,6 +97,32 @@ async function api(path, { method = 'GET', body, form } = {}) {
   return data;
 }
 
+// The publish call gets a deadline of its own. A request that never answers leaves the
+// button spinning for ever, which reads as a hang; at the deadline it becomes an error the
+// editor can see, and the message says the post may still have gone through.
+const PUBLISH_TIMEOUT_MS = 120000;
+async function apiWithTimeout(path, { method = 'GET', body } = {}, ms = PUBLISH_TIMEOUT_MS) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const opts = { method, headers: { 'Content-Type': 'application/json' }, signal: ctl.signal };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const res = await fetch(`/api${path}`, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.message || data.error || `HTTP ${res.status}`); e.status = res.status; e.data = data; throw e; }
+    return data;
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      const e = new Error(`No answer from the server after ${Math.round(ms / 1000)} seconds. The publish may still have completed - check the live blog before pressing Publish again.`);
+      e.status = 0;
+      throw e;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Announcements live in two persistent regions so screen readers hear them:
 // success/info politely, failures assertively. Created once, on demand.
 function liveRegion(kind) {
@@ -1679,15 +1705,49 @@ async function publish(mode, when, claimReview) {
   const buttons = ['pub-now', 'pub-draft', 'pub-schedule']
     .map((id) => document.getElementById(id)).filter(Boolean);
   const labels = buttons.map((b) => b.textContent);
+  const base = mode === 'draft' ? 'Saving draft' : 'Publishing';
   state.publishing = true;
   buttons.forEach((b) => { b.disabled = true; });
-  if (buttons[0]) buttons[0].textContent = mode === 'draft' ? 'Saving draft...' : 'Publishing...';
+  // The seconds are on the button because a slow call and a dead one look identical
+  // without them. Twice on 19 December a refused or slow publish read as a hang, and
+  // the desk handed the piece over by hand while this was still running.
+  const startedAt = Date.now();
+  let ticker = null;
+  const paint = () => {
+    if (!buttons[0]) return;
+    const s = Math.round((Date.now() - startedAt) / 1000);
+    buttons[0].textContent = s < 3 ? base + '...' : base + '... ' + s + 's';
+  };
+  paint();
+  ticker = setInterval(paint, 1000);
   try {
     return await publishOnce(mode, when, claimReview);
+  } catch (err) {
+    // Nothing that comes back from the route may end in silence. A refusal the person at
+    // the keyboard cannot see is the same as a crash, which is exactly how a gate refusal
+    // looked like a hang today.
+    publishFailed(err);
   } finally {
+    if (ticker) clearInterval(ticker);
     state.publishing = false;
     buttons.forEach((b, i) => { b.disabled = false; b.textContent = labels[i]; });
   }
+}
+
+// Any non-2xx from the publish route that no other handler claimed, and any call that
+// never came back, ends here: a modal with the status and the server's own sentence.
+function publishFailed(err) {
+  const status = err && err.status ? err.status : 0;
+  const message = (err && err.message) || 'No answer from the server.';
+  const heading = status ? `Not published: the server refused (${status})` : 'Not published: no answer from the server';
+  const modal = el(`<div class="modal-backdrop"><div class="modal">
+    <h3>${esc(heading)}</h3>
+    <p class="gate-message">${esc(message)}</p>
+    <p class="hint">The draft is safe. Nothing was published by this attempt. If the message names a rule, fix the piece and press Publish again; if it is a timeout, the post may still have gone through - check the live blog before retrying.</p>
+    <div class="row"><button class="btn-primary" id="pubfail-close">Back to the editor</button></div></div></div>`);
+  modal.querySelector('#pubfail-close').onclick = () => modal.remove();
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  document.body.appendChild(modal);
 }
 
 // The hero image the body carries, with the credit the editor typed beside it. The gate
@@ -1710,7 +1770,7 @@ async function publishOnce(mode, when, claimReview) {
   try {
     let res;
     try {
-      res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: payload });
+      res = await apiWithTimeout(`/posts/${state.post.id}/publish`, { method: 'POST', body: payload }, PUBLISH_TIMEOUT_MS);
     } catch (err) {
       // The draft is older than the page it would replace. Show what would be lost and let
       // the editor decide, rather than replacing a newer live page without saying so.
@@ -1725,12 +1785,15 @@ async function publishOnce(mode, when, claimReview) {
       if (err.status === 409 && err.data && err.data.error === 'wrong_blog') return toast(err.data.message);
       if (err.status === 409 && err.data && err.data.error === 'claims_blocked') return claimBlocked(err.data && err.data.check, mode, when);
       if (err.status === 409) return toast((err.data && err.data.message) || 'Publishing was refused.');
+      // A call that never answered may have gone through. Retrying it down the fallback
+      // path could publish the piece twice, so it ends as a visible error instead.
+      if (!err.status) throw err;
       if (mode === 'schedule') throw err;
       // The saved draft can live on a different serverless instance than this
       // request. Publish what the editor is actually showing instead of failing.
       const labels = String((document.getElementById('f-labels') || {}).value || '')
         .split(',').map((t) => t.trim()).filter(Boolean);
-      res = await api('/publish-now', {
+      res = await apiWithTimeout('/publish-now', {
         method: 'POST',
         body: {
           blogId: state.post.blogId,
@@ -1748,7 +1811,7 @@ async function publishOnce(mode, when, claimReview) {
           // the editor did not ask for.
           imageSource: editorImageSource(),
         },
-      });
+      }, PUBLISH_TIMEOUT_MS);
     }
     if (res.idempotent && res.result && res.result.url) {
       toast(`Already published a moment ago: ${res.result.url}`);
