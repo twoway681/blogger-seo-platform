@@ -333,3 +333,30 @@ a publish slot dies on a Saturday evening with no explanation.
 **Do not** publish the app, change the consent screen, or start verification without Gsh's decision.
 The token is revoked now; the app shows the Reconnect Google card and nothing else works until he
 reconnects.
+
+## Reconnected 19 December 23:58 IST - and the three days nobody noticed
+
+**What was wrong with the reconnect, beyond the token.** `BASE_URL` was set to the blog's address
+(`https://blogsmithai.blogspot.com`) while the app is served from `blogsmith-app.vercel.app`. The
+OAuth redirect is built from `BASE_URL`, so Google refused every sign-in with
+`Error 400: redirect_uri_mismatch`, and the callback it was told to use could never have worked
+anyway: nothing on Blogger serves `/auth/google/callback`.
+
+**Why it went unnoticed for three days.** `BASE_URL` was set on 16 December, when the reader beacon
+went in. The existing token kept working until Google expired it, so nothing exercised the
+re-authentication path - not a test, not a routine check, not a slot. The first sign-in attempt after
+the change was the one that failed, at the worst possible moment: 23:55 on a Saturday with two posts
+due.
+
+**Fixed.** `BASE_URL` is now the app's address. The beacon is unaffected: `server/config.js` resolves
+`MEASURE_ENDPOINT` first, the live post's beacon points at `https://blogsmith-app.vercel.app/api/measure`,
+and the beacon was proved after the change by loading one live post and watching the counter go from
+69 views to 70, 56 to 57 on AI Pulse, 9 to 10 today.
+
+**What to test, not just fix.** The reconnect path needs a check that runs without waiting for a
+failure: a scheduled probe that starts the OAuth flow far enough to confirm Google accepts the
+redirect (a `redirect_uri` check, not a full sign-in), or a weekly reminder that reconnects on our
+terms. The reminder exists now - a one-shot wake on 25 December, six days after this reconnect,
+because the client is in Testing status and Google expires these tokens every seven days.
+
+**Dates.** Token reconnected 19 December 2026, about 23:58 IST. Expiry 26 December, same time.
