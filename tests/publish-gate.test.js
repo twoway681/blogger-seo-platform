@@ -7,7 +7,8 @@ const assert = require('node:assert');
 const { runPublishGate, checkImage, checkHeadline, checkStructure } = require('../server/publish/gate');
 
 const GOOD_IMG = 'https://storage.googleapis.com/gweb-uniblog-publish-prod/images/settings.webp';
-const body = (img = GOOD_IMG) => `<p>Lede.</p><figure><img src="${img}" alt="The admin panel"></figure>`
+const body = (img = GOOD_IMG) => `<p>Lede.</p><figure><img src="${img}" alt="The admin panel">`
+  + `<figcaption>Google's admin panel. Source: <a href="https://blog.google/products/search/">Google</a></figcaption></figure>`
   + '<h2>One</h2><p>Text.</p><h2>Two</h2><p>Text.</p>';
 const composed = () => body() + '<p><em>By AI Pulse.</em></p><script>/* /api/measure */</script>';
 const SRC = { url: GOOD_IMG, credit: 'Google', licence: 'press image' };
@@ -123,4 +124,36 @@ test('a credit from the editor field satisfies the image rule, and lands in the 
   } finally {
     await new Promise((r) => server.close(r));
   }
+});
+
+// The image rule is the one that keeps failing because a person has to remember it: of five posts
+// published after it went out, one carried the right picture from the right place with no caption,
+// so no credit and no link. A caption is checkable, so it belongs here rather than in a document.
+test('a figure with no caption is a refusal', () => {
+  const { checkFigureCaption } = require('../server/publish/gate');
+  const f = checkFigureCaption({ html: '<figure><img src="https://example.com/a.jpg"></figure>' });
+  assert.equal(f.length, 1);
+  assert.equal(f[0].rule, 'figure-caption-missing');
+});
+
+test('a caption with no link to its source is a refusal', () => {
+  const { checkFigureCaption } = require('../server/publish/gate');
+  const f = checkFigureCaption({ html: '<figure><img src="https://example.com/a.jpg"><figcaption>Example Corp</figcaption></figure>' });
+  assert.equal(f.length, 1);
+  assert.equal(f[0].rule, 'figure-caption-no-link');
+});
+
+test('a caption that links its source passes, and a body with no figures raises nothing', () => {
+  const { checkFigureCaption } = require('../server/publish/gate');
+  assert.deepEqual(checkFigureCaption({ html: '<figure><img src="https://example.com/a.jpg"><figcaption>Example. Source: <a href="https://example.com/page">Example</a></figcaption></figure>' }), []);
+  assert.deepEqual(checkFigureCaption({ html: '<p>No pictures here.</p>' }), []);
+});
+
+test('every figure is checked, not just the first', () => {
+  const { checkFigureCaption } = require('../server/publish/gate');
+  const html = '<figure><img src="https://example.com/a.jpg"><figcaption><a href="https://example.com/a">A</a></figcaption></figure>'
+    + '<figure><img src="https://example.com/b.jpg"></figure>';
+  const f = checkFigureCaption({ html });
+  assert.equal(f.length, 1);
+  assert.equal(f[0].rule, 'figure-caption-missing');
 });

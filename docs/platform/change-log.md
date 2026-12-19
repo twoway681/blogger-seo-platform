@@ -967,3 +967,28 @@ numbers: the desk-hit count should stop climbing with every check.
 **What this does not fix.** It does not undo the hits already recorded, and it does not change what
 the analytics tag counts, since anyone else's browser load still fires it. The rule is a discipline
 for our own checks, not a filter on the world.
+
+## 2026-12-19 - a figure without a credited, linked caption cannot publish
+
+**Why.** Of the five posts published after the image rule went out, one carried the right picture
+from the right place with no `<figcaption>` at all: no credit, no link, nothing that says where the
+picture came from. The rule lived in a document and in whoever remembered it. That is the third
+rule this week that held only because somebody remembered, and the gate is the only thing that has
+actually held.
+
+**Changed.** `checkFigureCaption` in `server/publish/gate.js`. Every `<figure>` in the composed body
+must contain a `<figcaption>`, and that caption must carry a link with a real `href`. Two named
+failures: `figure-caption-missing` when the figure has no caption at all, `figure-caption-no-link`
+when the caption exists but links nothing. Both stop a live publish the same way the claim gate
+does, and both come back as warnings under the fake provider so the suite can still publish. The
+existing test fixture gained a caption, since a caption-less figure is now a refused post rather
+than a passing one.
+
+**Verified.** Suite 418/418 with the real credentials moved aside (with `.env` in place the suite
+runs against live services and 52 tests fail for that reason, not this one), including four new
+tests: a figure with no caption, a caption with no link, a caption that links its source, and a
+second figure in the same body being checked rather than only the first.
+
+**What this does not fix.** It checks that a caption links something, not that the link is the right
+source or that the credit names the right publisher. It also says nothing about an image that sits
+outside a `<figure>`: the hero rule covers the credit for that one, not the caption.

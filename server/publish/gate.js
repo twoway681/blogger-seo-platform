@@ -84,6 +84,31 @@ function checkImage({ html, imageSource = null, stockReason = '' } = {}) {
   return failures;
 }
 
+// The image rule is the one that keeps failing on a person remembering it: of five posts published
+// after it went out, one carried the right picture from the right place with no caption at all, so
+// no credit and no link. A caption that names the source and links it is the difference between
+// "a picture appeared" and "a picture with a provenance". Checked per figure, on the composed body,
+// because that is what Blogger stores.
+function checkFigureCaption({ html, content } = {}) {
+  const body = String(content || html || '');
+  const figures = body.match(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi) || [];
+  const failures = [];
+  figures.forEach((fig, i) => {
+    const n = i + 1;
+    const cap = fig.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i);
+    if (!cap) {
+      failures.push({ rule: 'figure-caption-missing', message: `Figure ${n} has no <figcaption>. Every figure carries a caption that names the image's source and links to it.` });
+      return;
+    }
+    const link = cap[1].match(/<a\b[^>]*href=["']([^"']*)["']/i);
+    const href = link ? String(link[1]).trim() : '';
+    if (!href || href.startsWith('#')) {
+      failures.push({ rule: 'figure-caption-no-link', message: `Figure ${n}'s caption has no link to its source. Credit and link it in the caption, for example <a href="https://example.com/page">Publisher</a>.` });
+    }
+  });
+  return failures;
+}
+
 function checkHeadline({ title, html } = {}) {
   const t = textOf(title);
   if (/\?\s*$/.test(t)) return []; // a question asks, it does not assert
@@ -143,6 +168,7 @@ function checkStructure({ title, content, measurementOn = true } = {}) {
 function runPublishGate({ title, html, content, imageSource, stockReason, description, measurementOn = true } = {}) {
   const failures = [
     ...checkImage({ html: html || content, imageSource, stockReason }),
+    ...checkFigureCaption({ html, content }),
     ...checkHeadline({ title, html: html || content }),
     ...checkDescription({ description }),
     ...checkStructure({ title, content: content || html, measurementOn }),
@@ -150,4 +176,4 @@ function runPublishGate({ title, html, content, imageSource, stockReason, descri
   return { ok: failures.length === 0, failures };
 }
 
-module.exports = { runPublishGate, checkImage, checkHeadline, checkDescription, checkStructure, isStockHost, heroImage, STOCK_HOSTS };
+module.exports = { runPublishGate, checkImage, checkFigureCaption, checkHeadline, checkDescription, checkStructure, isStockHost, heroImage, STOCK_HOSTS };
