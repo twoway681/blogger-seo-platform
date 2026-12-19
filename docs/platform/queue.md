@@ -248,3 +248,31 @@ to the 302s lists our own post URLs. So roughly half of a very thin crawl is spe
 
 What would remove it: a custom domain, which costs money and is Gsh's decision, not a change to make
 here. Nothing on the theme or the post side does.
+
+## Push-to-deploy: parked 19 December, waiting on one GitHub verification
+
+**What is wrong.** A push to main does not deploy. The deploy is a command run by hand from one
+box (`npx vercel deploy --prod`). That is how a fix can be pushed, reported as done, and not be
+live - and it happened tonight, when a four-minute gap between the push and the deploy looked
+like the push had failed.
+
+**What is ready.** `docs/platform/deploy-workflow.yml` is a GitHub Actions workflow that deploys on
+push to main and then waits for `/healthz` to answer 200. It is not in `.github/workflows/` because
+the GitHub token this desk holds has no `workflow` scope, and a push that creates a file under
+`.github/workflows/` is rejected outright. The deploy steps skip while `VERCEL_TOKEN` is unset, so
+the workflow can land before the secret exists without turning every push into a red run.
+`.vercel/project.json` holds the project and team ids the CLI needs in CI; it is ids, not secrets.
+
+**What blocks it.** Vercel's own git connection is the better route and needs no token in the
+repository at all, but it needs Vercel's "Login Connection" to GitHub, which is an OAuth sign-in as
+the GitHub account. Two attempts on 19 December:
+- The vault's `GitHub` login was rejected: "Incorrect username or password." **The vault password is
+  stale.** It needs a fresh password from Gsh; do not retry it.
+- GitHub's "Continue with Google" reached Google's "Verify that it's you", which wants a tap on the
+  phone prompt plus a number, or a code read from the phone. That is Gsh's to do, in the morning,
+  when he is at his phone expecting it.
+
+**Order for the morning.** Ask Gsh for one thing: the phone verification, with the browser parked on
+that page. If he would rather not, the fallback is the `workflow` scope on the GitHub token plus the
+workflow file already written. Either way, prove it by pushing a trivial commit and watching the
+deployment appear with no `vercel deploy` run by hand.
