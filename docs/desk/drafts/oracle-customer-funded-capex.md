@@ -14,7 +14,7 @@ subject: Oracle's fiscal Q2 2027 results and who finances its AI data-centre bui
 image_subject: Oracle's funding bridge chart, showing vendor financing, customer-provided hardware and prepayments against the remaining self-funded investment
 ---
 
-**Oracle AI capex reached $31 billion in the quarter to 30 November 2026, and the company reported negative free cash flow of $24.4 billion. The figure under the headline is how the rest of the build gets paid for: about $110 billion of upfront cash outlay deferred through customer prepayments, hardware its customers buy themselves, and $25 billion of contracted vendor financing whose supplier Oracle did not name. Semafor reported that the $15.7 billion equipment facility inside that financing is Nvidia's; Oracle's 10-Q shows nothing drawn on it at 30 November.**
+**Oracle AI capex reached $31 billion in the quarter to 30 November 2026, and the company reported negative free cash flow of $24.4 billion. The figure under the headline is how the rest of the build gets paid for: about $110 billion of upfront cash outlay deferred through customer prepayments, hardware customers buy themselves, and $25 billion of contracted vendor financing whose supplier Oracle did not name. Semafor reported that the $15.7 billion equipment facility inside that financing is Nvidia's; Oracle's 10-Q shows nothing drawn on it at 30 November.**
 
 ![The funding bridge chart from the Oracle Q2 FY2027 earnings release: bars for the remaining self-funded investment, vendor financing of about 25 billion dollars, customer-provided hardware of about 45 billion, prepayments of about 40 billion, other cash flows of about 90 billion, and a final capital raise of 20 billion dollars.](https://www.oracle.com/a/pr/img/q2fy27-1.gif)
 
