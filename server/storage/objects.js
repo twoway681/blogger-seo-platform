@@ -169,8 +169,68 @@ const vercelBlob = {
   },
 };
 
-function driver() {
-  return config.objectStore === 'blob' ? vercelBlob : local;
+// --- Upstash Redis ----------------------------------------------------------
+// Vercel Blob is billed by usage and an account that exceeds its allowance has every
+// store suspended at once, which is what took publishing down on 20 December. Upstash's
+// free tier needs no card (their own docs, "Add a Payment Method": "Upstash does not
+// require a credit card for Free databases") and speaks HTTP, so it works from a
+// serverless function with no connection pool.
+//
+// Same four methods as every other driver. Text only: images do not belong here, they
+// go through server/images/storage.js, which needs a public URL that Redis cannot give.
+function redisConfig() {
+  return {
+    url: (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, ''),
+    token: process.env.UPSTASH_REDIS_REST_TOKEN || '',
+  };
 }
 
-module.exports = { driver, drivers: { local, vercelBlob }, assertKey, resolvedAccess: () => resolvedAccess, __resetAccess: () => { resolvedAccess = null; } };
+async function redisCommand(command) {
+  const { url, token } = redisConfig();
+  if (!url || !token) throw storeError(new Error('UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are not both set'), 'connect', 'redis');
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(command),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw storeError(new Error(data.error || `HTTP ${res.status}`), command[0].toLowerCase(), String(command[1] || ''));
+  return data.result;
+}
+
+const redis = {
+  name: 'redis',
+  async put(key, body) {
+    const k = assertKey(key);
+    const value = typeof body === 'string' ? body : String(body);
+    await redisCommand(['SET', k, value]);
+    return { key: k };
+  },
+  async get(key) {
+    const k = assertKey(key);
+    const value = await redisCommand(['GET', k]);
+    return value == null ? null : String(value);
+  },
+  async delete(key) {
+    const k = assertKey(key);
+    await redisCommand(['DEL', k]);
+  },
+  async list(prefix) {
+    const out = [];
+    let cursor = '0';
+    do {
+      const page = await redisCommand(['SCAN', cursor, 'MATCH', `${prefix}*`, 'COUNT', '500']);
+      cursor = String(page[0]);
+      for (const key of page[1] || []) out.push({ key, uploadedAt: new Date(0) });
+    } while (cursor !== '0');
+    return out;
+  },
+};
+
+function driver() {
+  if (config.objectStore === 'blob') return vercelBlob;
+  if (config.objectStore === 'redis') return redis;
+  return local;
+}
+
+module.exports = { driver, drivers: { local, vercelBlob, redis }, assertKey, resolvedAccess: () => resolvedAccess, __resetAccess: () => { resolvedAccess = null; } };

@@ -101,8 +101,18 @@ function resolveDriver(pref, blobName) {
   if (pref === 'local') return 'local';
   return config.blobConfigured ? blobName : 'local';
 }
-config.objectStore = resolveDriver(config.draftsStorage, 'blob');
-config.imageStorage = resolveDriver(config.imageStorage, 'blob');
+// Redis (Upstash's free tier) is preferred when it is configured, because a Blob
+// account that exceeds its allowance is suspended wholesale - every store at once - and
+// that took publishing down on 20 December. With no Redis configured this resolves
+// exactly as before: blob if a store is connected, local otherwise.
+const redisConfigured = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+config.objectStore = (config.draftsStorage === 'auto' && redisConfigured)
+  ? 'redis'
+  : resolveDriver(config.draftsStorage, 'blob');
+const repoImagesConfigured = Boolean(process.env.GITHUB_IMAGES_REPO && process.env.GITHUB_IMAGES_TOKEN);
+config.imageStorage = (config.imageStorage === 'auto' && repoImagesConfigured)
+  ? 'repo'
+  : resolveDriver(config.imageStorage, 'blob');
 
 // Fall back to the offline fake provider whenever Google credentials are absent.
 config.googleConfigured = Boolean(config.google.clientId && config.google.clientSecret);
