@@ -26953,7 +26953,7 @@ ${prefix}
         </div>
         <div class="publish-bar" id="publish-bar">
           <div class="publish-primary">
-            <span class="publish-blog" id="publish-blog" title="blog id ${esc(post.blogId)}">to ${esc((state.blogs.find((b) => String(b.id) === String(post.blogId)) || {}).name || post.blogId)}</span>
+            <span class="publish-blog" id="publish-blog" title="blog id ${esc(post.blogId)}">to ${post.status === "published" || post.bloggerPostId ? esc((state.blogs.find((b) => String(b.id) === String(post.blogId)) || {}).name || post.blogId) : `<label class="sr-only" for="f-blog">Blog</label><select id="f-blog" title="Which blog this draft publishes to">${state.blogs.map((b) => `<option value="${esc(String(b.id))}"${String(b.id) === String(post.blogId) ? " selected" : ""}>${esc(b.name || b.url || b.id)}</option>`).join("")}</select>`}</span>
             <button class="btn-primary" id="pub-now">Publish now</button>
             <button class="btn-ghost" id="pub-draft">Save draft</button>
             <button class="btn-ghost publish-more-toggle" id="more-toggle" aria-expanded="false" aria-controls="publish-more">More</button>
@@ -27064,6 +27064,27 @@ ${prefix}
     });
     document.getElementById("pub-now").onclick = () => publish("publish");
     document.getElementById("pub-draft").onclick = () => publish("draft");
+    const blogSel = document.getElementById("f-blog");
+    if (blogSel) {
+      blogSel.onchange = async () => {
+        const wanted = blogSel.value;
+        const before = state.post.blogId;
+        blogSel.disabled = true;
+        try {
+          const next = await api(`/posts/${state.post.id}`, { method: "PUT", body: { blogId: wanted } });
+          state.post.blogId = next.blogId;
+          const name = (state.blogs.find((b) => String(b.id) === String(next.blogId)) || {}).name || next.blogId;
+          const label = document.getElementById("publish-blog");
+          if (label) label.title = `blog id ${next.blogId}`;
+          toast(`This draft now publishes to ${name}`);
+        } catch (e) {
+          blogSel.value = before;
+          toast(`Could not move the draft: ${e.message}`, "alert");
+        } finally {
+          blogSel.disabled = false;
+        }
+      };
+    }
     document.getElementById("pub-schedule").onclick = () => {
       const when2 = document.getElementById("schedule-at").value;
       if (!when2) return toast("Pick a date/time to schedule first", "alert");

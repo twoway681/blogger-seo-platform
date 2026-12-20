@@ -240,6 +240,31 @@ router.put('/posts/:id', requireAuth, async (req, res) => {
     patch.bloggerPostId = bloggerPostId;
     patch.publishedUrl = publishedUrl;
   }
+  // Moving a draft to another blog. A draft's blog is fixed when it is created, from that
+  // blog's own New post button, and nothing could change it afterwards - so a draft staged on
+  // the wrong blog's card could only be thrown away and retyped, and the mistake was only
+  // visible in the post list after the fact. Only a draft that has never been published may
+  // move, and only to a blog this account actually holds.
+  if (req.body && req.body.blogId != null && String(req.body.blogId) !== String(post.blogId)) {
+    const wanted = String(req.body.blogId).trim();
+    if (!wanted) {
+      return res.status(400).json({ error: 'blog_required', message: 'Pick a blog to move this draft to.' });
+    }
+    if (post.status === 'published' || post.bloggerPostId) {
+      return res.status(409).json({ error: 'already_published', message: 'This post is already on a blog. A published post cannot be moved between blogs; write a new draft on the right one.' });
+    }
+    let blogs = [];
+    try {
+      const data = await provider.listBlogs(req.user, saveTokens(req.user.id));
+      blogs = (data && data.items) || [];
+    } catch (err) {
+      return res.status(502).json({ error: 'blogger_api_error', message: `Could not read the connected blogs, so the draft was left where it is: ${err.message}` });
+    }
+    if (!blogs.some((b) => String(b.id) === wanted)) {
+      return res.status(400).json({ error: 'unknown_blog', message: 'That blog is not connected to this account.' });
+    }
+    patch.blogId = wanted;
+  }
   const next = await drafts.update(req.user.id, post.id, patch);
   res.json(drafts.toApi(next || post));
 });
