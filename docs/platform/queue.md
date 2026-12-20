@@ -406,3 +406,21 @@ so the claim check passes. Gemini Decision 2, GPT-6.3 Astra and California also 
 beacon, so they need one in the same edit. GPU Kill Switch has a beacon and is next, 11:00 on
 21 December, then the rest one a day. Check each post's claims before touching it, and stop rather
 than fixing someone else's arithmetic.
+
+## Rule: a store migration carries its history, or says what it dropped
+
+**From Main, 20 December.** Moving the reader counter off Vercel Blob onto Redis fixed the writes
+and lost the past. The endpoint held 64 objects and 79 events on the night of 19 December; the
+next morning it held three and three. The Blob store is suspended and unreadable, so the reader
+numbers for 15-19 December are gone from every live source and survive only in the analyst's
+scoreboard file. Nobody decided that; it was discovered.
+
+**The rule.** A migration of any store that holds numbers we report - reader counts, publish
+ledger rows, Search Console snapshots, drafts - either carries the history across, or the change
+that performs it states, in its own row, exactly what it dropped and where the old copy still
+lives. A migration that silently starts from zero is a data loss dressed as a fix.
+
+**How to apply it.** Before switching a store: count what is in the old one (objects and the
+events inside them, not just objects), write that count into the change-log row, and either
+migrate it or name the file where the numbers still exist. After the switch, read the new store
+back and compare the two counts.
