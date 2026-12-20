@@ -43,6 +43,13 @@ not an audience number, so it is never one of the four.
 The explainer is A0, the page the desk has been saying for a week it needs to open the cluster.
 Both are `Page is not indexed: URL is unknown to Google` at 20:50, which is normal on the day.
 
+### Watch: the Nvidia page
+
+The one page to follow from today: https://blogsmithai.blogspot.com/2026/12/nvidia-halts-china-chip-shipments-it.html
+Indexed by 19 Dec, first impression on 18 Dec (one, position not separable from the aggregate). Every
+entry from tomorrow reports this page's impressions and position on their own, next to the totals, so a
+second impression can be told apart from the aggregate moving.
+
 ### Impressions: the first movement in five days
 
 Search Console performance, read 20:49 IST: **4 impressions, 0 clicks, average position 46.5**
@@ -96,7 +103,7 @@ Four-Rung 27, California 23, FTC 15, GPU Kill Switch 14, Decepticon 13.
 | Posts published | **14 of 14 due** (two a day, 13-19 Dec) | live blog feed, counted at capture 20:57 IST | final |
 | Share of URLs indexed | **10 of 18 = 56%** | URL Inspection: 14 posts on 17 Dec 22:30, the four newest on 19 Dec 20:58-20:59 | final for those capture times |
 | Impressions | **3**, clicks 0, average position 58.7 | Search Console performance, 11-17 Dec | provisional (17 Dec may still move) |
-| Reader-days | **3 measurable** (19 Dec only) | `/api/readers` at 20:57 IST; every day before 18 Dec is `not instrumented` | measured for 19 Dec; not measurable earlier |
+| Reader-days | **3 measurable** (19 Dec only) | `/api/readers` at 20:57 IST; every day before 18 Dec is `not instrumented` | measured for 19 Dec; **not reproducible from any live source**: the Blob store was suspended on 20 Dec and this file is the record |
 
 ## 2026-12-19 (Saturday) - captured 20:57-21:00 IST
 
