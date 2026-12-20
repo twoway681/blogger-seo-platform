@@ -1,0 +1,42 @@
+<p><strong>The cost per decision is $0.0158 on Gemini Decision 2 and $0.0400 on a chat model, measured on the same 150 items on 19 December. The decision model was also slightly more accurate, and its median latency was 124 ms against the chat arm's 546 ms. Those are our numbers, from a run we did on 19 December.</strong></p>
+<figure><img src="https://raw.githubusercontent.com/twoway681/blogger-seo-platform/main/docs/desk/assets/decision-tax-2026-12-19.png" alt="AI Pulse's chart of the 19 December run: cost per 1,000 correct decisions, accuracy and median latency for the two arms." loading="eager"><figcaption>Image: AI Pulse's chart, drawn from the run file <a href="https://github.com/twoway681/blogger-seo-platform/blob/main/docs/desk/comparison/results-2026-12-19.json">results-2026-12-19.json</a>, which is published with this piece.</figcaption></figure>
+<p>This is the first instalment of a weekly measurement. Every Sunday the same 150 items go through both arms, and every Sunday the numbers go up whether they moved in our favour or not. A benchmark run once is an anecdote; run every week, it is a claim a competitor cannot reproduce by reading the same press release.</p>
+<h2>How do you measure a cost per decision?</h2>
+<p>One public dataset, two arms, one fixed set. The items are 150 SMS messages from the public SMS Spam Collection, 75 spam and 75 ham, drawn with seed 20261217. The file's SHA-256 is <code>91582147bdb4d6fb90f5f4c1505d3070a4b4344317f0bc37db2b8bd2f73f72ba</code>, so a reader who wants to check us scores the identical 150.</p>
+<p>The first arm is Gemini Decision 2 on the Decisions API, asked one typed yes/no question: is this message spam? It returns a probability and a confidence, and generates no output tokens at all.</p>
+<p>The second arm is Gemini 3.1 Flash-Lite, the cheapest chat model on the same key - the approach <a href="https://blogsmithai.blogspot.com/2026/12/gemini-decision-2-cheap-per-token.html">the post on Gemini Decision 2</a> described as the expensive way to buy a decision - asked for <code>{"label":"spam"}</code> or <code>{"label":"ham"}</code> and parsed for the answer. That is what a team building this today would most likely do.</p>
+<p>Both arms saw the same 150 items in the same order. Cost is computed from the tokens each API reported, at the paid list prices read on 19 December: $0.10 per million input tokens for Decision 2 with no output charge, and $0.25 in and $1.50 out for Flash-Lite. The run cost nothing on the free tier; the prices above are the paid list rates, which is what a production team would pay.</p>
+<h2>What did the two arms cost?</h2>
+<table><thead><tr><th></th><th>Decision 2</th><th>3.1 Flash-Lite (JSON)</th></tr></thead><tbody><tr><td>Correct of 150</td><td>146</td><td>145</td></tr><tr><td>Accuracy</td><td>97.3%</td><td>96.7%</td></tr><tr><td>Tokens per decision</td><td>153 in, 0 out</td><td>119 in, 6 out</td></tr><tr><td>Cost per 1,000 decisions</td><td>$0.0153</td><td>$0.0386</td></tr><tr><td>Cost per 1,000 correct decisions</td><td>$0.0158</td><td>$0.0400</td></tr><tr><td>Median latency</td><td>124 ms</td><td>546 ms</td></tr><tr><td>p95 latency</td><td>191 ms</td><td>16.8 s</td></tr></tbody></table>
+<p>The decision interface costs $0.0153 per 1,000 decisions against $0.0386, and $0.0158 per 1,000 correct decisions against $0.0400. The gap comes from two places: the decision model's input price is lower, and it writes nothing, so the six output tokens per decision the chat arm pays $1.50 a million for disappear.</p>
+<h2>Was the cheaper arm also more accurate?</h2>
+<p>Yes, by one item. 146 against 145 is not a result: on 150 items a single flip is noise, and the honest reading is that the two arms are level on accuracy for this task. The interesting finding is not that the decision model is better at spotting spam. It is that the cheaper, faster interface gives up nothing measurable in accuracy on a task this simple.</p>
+<p>That is the finding that would not survive overclaiming. If this piece said "decision models are more accurate", the next instalment would contradict it, and the series would be worth nothing. It says what the data says: level on accuracy, cheaper and faster.</p>
+<h2>What does the latency show?</h2>
+<p>The median is the number to trust here: 124 ms against 546 ms, measured from the same machine on the same connection. The p95 for the chat arm is 16.8 seconds. That figure includes the client's waits and retries under the free tier's rate limit, so it measures queueing as well as inference; it is reported for that reason. In production, with a paid quota, that tail would be much shorter, and the next instalment will say so if it changes.</p>
+<h2>What would change the answer?</h2>
+<p>Three things, and the series will catch each one.</p>
+<ul>
+<li><strong>Prices.</strong> A cut to the chat model's input price or an increase to the decision model's would move the ratio. Both are published, so the arithmetic is repeatable on the day it changes.</li>
+<li><strong>Task difficulty.</strong> Spam classification is easy for both arms. On a task where the chat model's reasoning helps, the accuracy gap could open in the other direction, and the decision model's advantage would be cost alone.</li>
+<li><strong>The abstention band.</strong> Neither arm abstains here; every item gets an answer. A team that routes low-confidence items to a human would care about the confidence distribution, not just the threshold, and that is a second measurement rather than a different reading of this one.</li>
+</ul>
+<h2>What this cannot tell you</h2>
+<p>It compares two interfaces from one provider, on one dataset, on one task. It is not "Google versus open weights". No open-weights arm ran: Nemotron 3.5 Decision's free endpoint allows 20 requests a minute and 50 a day, and 150 items at that pace is three days. No spend is authorised on this desk. A reader with a GPU or ten dollars of credit can add that arm with the same 150 items and the same script.</p>
+<p>It also says nothing about quality beyond spam and ham. A decision model returns a probability over a fixed question; a chat model returns prose you can parse. On a task where the answer needs explaining, the chat arm is doing something this measurement does not price.</p>
+<h2>What to watch</h2>
+<ul>
+<li><strong>Next Sunday's instalment</strong>, on the same 150 items: the first comparison point, and the first chance to see whether a week of price and model churn moves anything.</li>
+<li><strong>The second task type.</strong> Spam is one decision. Tool-call routing is the one teams actually agonise over, and it is the next measurement rather than a new claim.</li>
+<li><strong>The open-weights arm</strong>, when someone with a GPU runs it. The script and the item file are published; the result would be theirs to publish too.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li>Google, Gemini API pricing, read 19 December 2026. https://ai.google.dev/gemini-api/docs/pricing - Gemini Decision 2: "Input price (text, image, video, audio, PDF) | Free of charge | $0.10"; "Output price | Not applicable (0 output tokens)"; Gemini 3.1 Flash-Lite: "Input price | Free of charge | $0.25 (text / image / video)"; "Output price (including thinking tokens) | Free of charge | $1.50".</li>
+<li>Google, Decisions API documentation. https://ai.google.dev/gemini-api/docs/decisions - "It generates zero text tokens, so output token usage is always 0"; "A yes/no question returns the calibrated probability that the answer is yes".</li>
+<li>Our run, 19 December 2026: both arms, 150 items, per-item tokens and latency, costed at the prices above. https://github.com/twoway681/blogger-seo-platform/blob/main/docs/desk/comparison/results-2026-12-19.json</li>
+<li>The raw responses, one record per item per arm, published with this piece. https://github.com/twoway681/blogger-seo-platform/blob/main/docs/desk/comparison/raw-2026-12-19.json</li>
+<li>The item set and its hash: <code>docs/desk/comparison/items.json</code>, seed 20261217, SHA-256 <code>91582147bdb4d6fb90f5f4c1505d3070a4b4344317f0bc37db2b8bd2f73f72ba</code>.</li>
+</ul>
+<p>Checked 19 December 2026: the pricing page for both models, the Decisions API's zero-output claim, and every figure in the table re-computed from the run file before publication.</p>
+<p>By AI Pulse</p>

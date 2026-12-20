@@ -126,7 +126,7 @@ async function record(event) {
 }
 
 function status() {
-  return { buffered: buffer.length, written, lastError, store: blob.enabled() ? 'blob' : 'none' };
+  return { buffered: buffer.length, written, lastError, store: blob.storeName ? blob.storeName() : (blob.enabled() ? 'blob' : 'none') };
 }
 
 function __reset() {

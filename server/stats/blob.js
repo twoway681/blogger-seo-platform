@@ -15,6 +15,14 @@
 
 const PREFIX = 'read-stats/v1/';
 
+// The Blob account this store was built on was suspended on 20 December, and every write has
+// failed since: reader counts sat in a per-instance buffer that the host freezes, so the
+// numbers were lost rather than delayed. The store now follows the platform's object store
+// the way the ledger does - Redis when it is configured - and keeps Blob only as the
+// fallback for installs that still use it.
+const objects = require('../storage/objects');
+const config = require('../config');
+
 let injected = null;
 let loaded = null;
 let loadError = null;
@@ -55,8 +63,35 @@ function accessOrder() {
   return declared === 'private' ? ['private', 'public'] : ['public', 'private'];
 }
 
+function isThrowawayDataDir() {
+  // Same rule as the ledger: on a serverless host the data directory is always ephemeral,
+  // so it never means "this is a test". Reading it that way is what silently disabled the
+  // ledger mirror in production.
+  if (process.env.VERCEL) return false;
+  const dir = String((config.paths && config.paths.data) || '');
+  return /^\/tmp\//.test(dir) || /^\/var\/folders\//.test(dir) || /\/(bsp|sess)-/.test(dir);
+}
+
+function sharedStore() {
+  if (injected) return null; // a test that injected a client gets that client, never the network
+  if (isThrowawayDataDir()) return null;
+  const driver = objects.driver();
+  return driver && driver.name === 'redis' ? driver : null;
+}
+
 function enabled() {
-  return Boolean(injected || token());
+  if (injected) return true;
+  if (sharedStore()) return true;
+  return Boolean(token());
+}
+
+// Which store the counts actually land in, so status never claims Blob when the numbers
+// live somewhere else.
+function storeName() {
+  const shared = sharedStore();
+  if (shared) return shared.name;
+  if (enabled()) return 'blob';
+  return 'none';
 }
 
 function client() {
@@ -81,6 +116,11 @@ function stamp() {
 async function putBatch(day, payload) {
   const pathname = `${PREFIX}${day}/${stamp()}.json`;
   const body = JSON.stringify(payload);
+  const shared = sharedStore();
+  if (shared) {
+    await shared.put(pathname, body, { contentType: 'application/json' });
+    return { pathname, url: null, access: 'private' };
+  }
   let lastError = null;
   for (const access of accessOrder()) {
     try {
@@ -101,6 +141,11 @@ async function putBatch(day, payload) {
 }
 
 async function listAll({ maxPages = 20, pageSize = 1000 } = {}) {
+  const shared = sharedStore();
+  if (shared) {
+    const rows = await shared.list(PREFIX);
+    return rows.map((r) => ({ pathname: r.key, url: null, uploadedAt: r.uploadedAt }));
+  }
   const out = [];
   let cursor;
   for (let page = 0; page < maxPages; page += 1) {
@@ -118,6 +163,16 @@ async function listAll({ maxPages = 20, pageSize = 1000 } = {}) {
 async function readAll(blobs, { limit = 4000 } = {}) {
   const queue = blobs.slice(0, limit);
   const out = [];
+  const shared = sharedStore();
+  if (shared) {
+    for (const row of queue) {
+      try {
+        const text = await shared.get(row.pathname);
+        if (text) out.push(JSON.parse(text));
+      } catch (err) { /* one unreadable object must not hide the rest */ }
+    }
+    return out;
+  }
   const workers = [];
   for (let i = 0; i < 6; i += 1) {
     workers.push((async () => {
@@ -142,7 +197,7 @@ async function readAll(blobs, { limit = 4000 } = {}) {
 }
 
 module.exports = {
-  PREFIX, enabled, putBatch, listAll, readAll, accessOrder, token,
+  PREFIX, enabled, storeName, putBatch, listAll, readAll, accessOrder, token,
   __setClient: (fn) => { injected = fn; resolvedAccess = null; },
   __reset: () => { injected = null; resolvedAccess = null; },
 };

@@ -1023,3 +1023,27 @@ refused, correctly, and the field still has to be cut to 150 by hand in the Blog
 the API cannot write it. The seconds counter tells a person to keep waiting; it does not make the
 route faster. And a publish that dies inside the serverless instance after Blogger has accepted
 the post will still look like a failure here.
+
+## 2026-12-19 - a revoked Google token says so, and offers the one thing that fixes it
+
+**Why.** At about 21:43 the Google refresh token was revoked. The app's entire surface came down to a
+single line: `Failed to load: token refresh failed: invalid_grant`. Publishing, the post list, the
+ledger, the Search Console reads - everything refreshes the same token, so everything failed, and the
+message named no action and no owner. The same token is what the daily snapshot script uses, so the
+19 December snapshot did not run either.
+
+**Changed.** `client/app.js`. `init()` now routes an error that reads like a revoked or expired token
+to `renderReconnect()`, a card that says Google has withdrawn access, quotes Google's own words in
+fine print, offers one button to `/auth/google` - the same route the normal sign-in uses, so it
+re-consents and replaces the token - and says that reconnecting publishes nothing and leaves posts and
+drafts untouched. Every other boot error still shows its message as before.
+
+**Verified.** Suite 420/420 with the real credentials moved aside, including a new test for the
+revoked-token branch, the reconnect route and that sentence about publishing nothing. Deployed
+(blogsmith-3kzjg4cen); `/healthz` 200; the served page fetched after the deploy renders the card with
+Google's own words and the button, and the screenshot is with the parent.
+
+**What this does not fix.** The token is still revoked. This changes what the person at the keyboard
+sees from a raw string to an explanation and one action; it does not restore access, and it cannot:
+only the account owner can re-consent. Until they do, nothing that touches Blogger works, and the
+honest state is that the platform is down for publishing while the blogs themselves are fine.

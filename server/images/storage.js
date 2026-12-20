@@ -89,9 +89,56 @@ const r2 = {
   },
 };
 
+// --- Repo ------------------------------------------------------------------
+// Images are static files that are written once and then referenced from a post, so the
+// repository is a good home for them: no quota to exceed, no card, and the URL is the
+// same raw.githubusercontent.com path the desk already uses for its charts. This exists
+// because the Blob account was suspended wholesale on 20 December and every image it
+// hosted went dead on live posts.
+//
+// Needs GITHUB_IMAGES_REPO (owner/name), GITHUB_IMAGES_TOKEN (contents:write) and
+// optionally GITHUB_IMAGES_BRANCH (main) and GITHUB_IMAGES_PATH
+// (docs/desk/assets/uploads).
+function repoConfig() {
+  return {
+    repo: process.env.GITHUB_IMAGES_REPO || '',
+    token: process.env.GITHUB_IMAGES_TOKEN || '',
+    branch: process.env.GITHUB_IMAGES_BRANCH || 'main',
+    dir: (process.env.GITHUB_IMAGES_PATH || 'docs/desk/assets/uploads').replace(/^\/+|\/+$/g, ''),
+  };
+}
+
+const repo = {
+  name: 'repo',
+  async put({ key, buffer, contentType = 'application/octet-stream' }) {
+    const { repo: name, token, branch, dir } = repoConfig();
+    if (!name || !token) throw new Error('GITHUB_IMAGES_REPO and GITHUB_IMAGES_TOKEN are not both set');
+    const path = `${dir}/${String(key).replace(/^\/+/, '')}`;
+    const api = `https://api.github.com/repos/${name}/contents/${path}`;
+    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
+    // An existing file needs its blob sha in the update, or GitHub refuses the write.
+    let sha = null;
+    const existing = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers });
+    if (existing.ok) { const found = await existing.json().catch(() => null); sha = found && found.sha ? found.sha : null; }
+    const body = JSON.stringify({
+      message: `images: ${path}`,
+      content: Buffer.from(buffer).toString('base64'),
+      branch,
+      ...(sha ? { sha } : {}),
+    });
+    const res = await fetch(api, { method: 'PUT', headers, body });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`repo image write failed for "${path}": HTTP ${res.status} ${text.slice(0, 160)}`);
+    }
+    return `https://raw.githubusercontent.com/${name}/refs/heads/${branch}/${path}`;
+  },
+};
+
 function driver() {
   switch (config.imageStorage) {
     case 'blob': return blob;
+    case 'repo': return repo;
     case 'r2': return r2;
     case 'local':
     default: return local;

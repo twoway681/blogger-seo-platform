@@ -90,8 +90,11 @@ let storageLogged = false;
 function logStorageOnce() {
   if (storageLogged) return;
   storageLogged = true;
-  const d = config.objectStore === 'blob' ? `blob (access: ${config.draftsBlob.access}, token: ${config.draftsBlob.token === config.blob.token ? 'shared' : 'drafts'})` : config.paths.objects;
-  const i = config.imageStorage === 'blob' ? `blob (access: ${config.blob.access})` : 'local disk';
+  // Print the driver that actually resolved, never a path: redis was printing as the
+  // local disk directory and repo as "local disk", which is a log that lies about
+  // where the data lives.
+  const d = config.objectStore === 'blob' ? `blob (access: ${config.draftsBlob.access}, token: ${config.draftsBlob.token === config.blob.token ? 'shared' : 'drafts'})` : config.objectStore;
+  const i = config.imageStorage === 'blob' ? `blob (access: ${config.blob.access})` : config.imageStorage;
   console.log(`Storage: drafts -> ${d} | images -> ${i}`);
 }
 

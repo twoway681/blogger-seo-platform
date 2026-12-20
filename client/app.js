@@ -1,8 +1,9 @@
-import { Editor } from '@tiptap/core';
+import { Editor, Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
+import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table';
 
 // Link extended with a rel attribute so affiliate links can carry
 // rel="sponsored noopener" (a Google requirement for paid links).
@@ -17,6 +18,25 @@ const LinkWithRel = Link.extend({
       },
     };
   },
+});
+
+// A chart with a caption is a <figure> with a <figcaption>, not an image followed by a
+// loose paragraph. Without these two nodes the editor flattened every captioned chart on
+// paste: the caption survived as text but stopped being the image's caption, and a live
+// post went out with the chart bare. Both nodes render back to the same HTML Blogger gets.
+const Figcaption = Node.create({
+  name: 'figcaption',
+  content: 'inline*',
+  parseHTML: () => [{ tag: 'figcaption' }],
+  renderHTML: ({ HTMLAttributes }) => ['figcaption', HTMLAttributes, 0],
+});
+
+const Figure = Node.create({
+  name: 'figure',
+  group: 'block',
+  content: 'image figcaption',
+  parseHTML: () => [{ tag: 'figure' }],
+  renderHTML: ({ HTMLAttributes }) => ['figure', HTMLAttributes, 0],
 });
 
 const app = document.getElementById('app');
@@ -238,8 +258,34 @@ async function init() {
     await loadDashboard();
   } catch (e) {
     if (e.status === 401) renderLogin();
+    else if (needsReconnect(e)) renderReconnect(e);
     else app.innerHTML = `<div class="loading">Failed to load: ${esc(e.message)}</div>`;
   }
+}
+
+// A revoked or expired Google token used to reach the page as a raw string:
+// "Failed to load: token refresh failed: invalid_grant". The reader of that message cannot
+// tell what to do, and on 19 December it was the whole app - publishing, the post list and
+// the ledger all fail on the same refresh. Say what happened and give the one action that
+// fixes it.
+function needsReconnect(err) {
+  const m = String((err && err.message) || '');
+  return /invalid_grant|expired or revoked|token refresh failed|No Google refresh token/i.test(m);
+}
+
+function renderReconnect(err) {
+  app.innerHTML = '';
+  app.appendChild(el(`
+    <div class="login-wrap"><div class="login-card">
+      <img class="logo" src="/logo.svg" alt="" />
+      <h1>Reconnect Google</h1>
+      <p class="tagline">Google has withdrawn this app's access, so nothing that touches Blogger will work until you reconnect: publishing, the post list, the ledger and the Search Console reads.</p>
+      <p class="fine" style="margin:0.6rem 0 1rem">Google's own words: <code>${esc((err && err.message) || 'invalid_grant')}</code></p>
+      <button class="btn-primary" id="reconnect">Reconnect Google Blogger</button>
+      <p class="fine">Your posts and drafts are untouched. Signing in again replaces the expired token; nothing is published by reconnecting.</p>
+    </div></div>`));
+  const b = document.getElementById('reconnect');
+  b.onclick = () => { window.location.href = '/auth/google'; };
 }
 
 function renderLogin() {
@@ -507,8 +553,11 @@ async function loadLedger() {
   const rows = data.rows || [];
   wrap.innerHTML = '';
 
+  const storeLabel = data.durableStore === 'redis' ? 'Redis'
+    : data.durableStore === 'blob' ? 'Vercel Blob'
+      : data.durableStore || 'the durable store';
   const durable = data.durableMirror === 'on'
-    ? 'Durable copy: on (Vercel Blob) - rows survive a cold start.'
+    ? `Durable copy: on (${storeLabel}) - rows survive a cold start.`
     : 'Durable copy: off - these rows live only in this instance.';
   // A publish whose ledger row failed still went out. Say so here rather than leaving
   // a gap in the table that looks like nothing was published.
@@ -904,7 +953,9 @@ async function openEditor(id) {
         </div>
         <div class="publish-bar" id="publish-bar">
           <div class="publish-primary">
-            <span class="publish-blog" id="publish-blog" title="blog id ${esc(post.blogId)}">to ${esc((state.blogs.find((b) => String(b.id) === String(post.blogId)) || {}).name || post.blogId)}</span>
+            <span class="publish-blog" id="publish-blog" title="blog id ${esc(post.blogId)}">to ${post.status === 'published' || post.bloggerPostId
+              ? esc((state.blogs.find((b) => String(b.id) === String(post.blogId)) || {}).name || post.blogId)
+              : `<label class="sr-only" for="f-blog">Blog</label><select id="f-blog" title="Which blog this draft publishes to">${state.blogs.map((b) => `<option value="${esc(String(b.id))}"${String(b.id) === String(post.blogId) ? ' selected' : ''}>${esc(b.name || b.url || b.id)}</option>`).join('')}</select>`}</span>
             <button class="btn-primary" id="pub-now">Publish now</button>
             <button class="btn-ghost" id="pub-draft">Save draft</button>
             <button class="btn-ghost publish-more-toggle" id="more-toggle" aria-expanded="false" aria-controls="publish-more">More</button>
@@ -975,6 +1026,15 @@ async function openEditor(id) {
       StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: false }),
       LinkWithRel.configure({ openOnClick: false }),
       ImageWithAlt.configure({ inline: false }),
+      Figure,
+      Figcaption,
+      // Tables: a measured piece compares numbers in a table. Without these nodes the
+      // pasted table collapsed into one paragraph of pipe characters, which is what the
+      // live post was showing where its cost comparison should be.
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
       Placeholder.configure({ placeholder: 'Start writing... drop images anywhere. H2/H3 subheadings, links and lists all count toward your SEO score.' }),
     ],
     content: post.html || '',
@@ -1001,6 +1061,30 @@ async function openEditor(id) {
 
   document.getElementById('pub-now').onclick = () => publish('publish');
   document.getElementById('pub-draft').onclick = () => publish('draft');
+  // The blog selector. Moving a draft is a real write, so it goes to the record and comes
+  // back with the id the server accepted; on any refusal the selector snaps back to the blog
+  // the draft is actually on, rather than showing a move that did not happen.
+  const blogSel = document.getElementById('f-blog');
+  if (blogSel) {
+    blogSel.onchange = async () => {
+      const wanted = blogSel.value;
+      const before = state.post.blogId;
+      blogSel.disabled = true;
+      try {
+        const next = await api(`/posts/${state.post.id}`, { method: 'PUT', body: { blogId: wanted } });
+        state.post.blogId = next.blogId;
+        const name = (state.blogs.find((b) => String(b.id) === String(next.blogId)) || {}).name || next.blogId;
+        const label = document.getElementById('publish-blog');
+        if (label) label.title = `blog id ${next.blogId}`;
+        toast(`This draft now publishes to ${name}`);
+      } catch (e) {
+        blogSel.value = before;
+        toast(`Could not move the draft: ${e.message}`, 'alert');
+      } finally {
+        blogSel.disabled = false;
+      }
+    };
+  }
   document.getElementById('pub-schedule').onclick = () => {
     const when = document.getElementById('schedule-at').value;
     if (!when) return toast('Pick a date/time to schedule first', 'alert');
@@ -1776,7 +1860,18 @@ async function publishOnce(mode, when, claimReview) {
       // the editor decide, rather than replacing a newer live page without saying so.
       if (err.status === 409 && err.data && err.data.error === 'stale_draft') {
         if (!(await askConfirm(`${err.data.message}\n\nReplace the live page anyway?`, 'Replace the page'))) return;
-        res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { ...payload, confirmOverwriteLive: true } });
+        // The retry is a publish like any other and can be refused in its own right - by
+        // the claim gate, the publish gate, or the wrong-blog check. Letting its refusal
+        // escape this handler is how an update ended as a silent nothing: the ledger had
+        // "blocked: 2 claims failed" while the screen showed no reason and no way forward.
+        try {
+          res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { ...payload, confirmOverwriteLive: true } });
+        } catch (retryErr) {
+          if (retryErr.status === 409 && retryErr.data && retryErr.data.error === 'publish_gate_blocked') return gateBlocked(retryErr.data.check);
+          if (retryErr.status === 409 && retryErr.data && retryErr.data.error === 'claims_blocked') return claimBlocked(retryErr.data && retryErr.data.check, mode, when);
+          if (retryErr.status === 409) return toast((retryErr.data && retryErr.data.message) || 'Publishing was refused.');
+          throw retryErr;
+        }
         return res;
       }
       // A refusal names its rule. Only a claims block gets the claim panel; a gate block

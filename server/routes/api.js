@@ -14,6 +14,7 @@ const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
 const { withByline } = require('../seo/byline');
 const { runPublishGate } = require('../publish/gate');
+const { checkImagesReachable } = require('../publish/images-reachable');
 const { verifyRendered } = require('../publish/verify');
 const { ensureSocialImage } = require('../images/social');
 const { buildBreadcrumbSchema } = require('../seo/schema');
@@ -175,6 +176,31 @@ router.get('/blogs', requireAuth, async (req, res) => {
   }
 });
 
+// Staging a desk piece. The desk writes each piece as files in the repo; the app is what
+// publishes it, and until now the only way to move the body across was a person copying it into
+// the editor - which is how a body once got pasted into the wrong draft. The files travel with
+// the deployment (vercel.json includes docs/**), so the route reads them from there. Scoped to
+// the drafts directory, two extensions and a plain slug, so a request cannot walk out of it.
+const DESK_DRAFTS = path.join(config.paths.root, 'docs', 'desk', 'drafts');
+
+router.get('/desk/draft', requireAuth, async (req, res) => {
+  const name = String(req.query.name || '').trim();
+  if (!/^[a-z0-9][a-z0-9-]{2,80}$/.test(name)) {
+    return res.status(400).json({ error: 'bad_name', message: 'A draft name is a plain slug, e.g. llm-api-explainer-2026-12-20.' });
+  }
+  const kind = String(req.query.file || 'html');
+  const ext = kind === 'sources' ? '.sources.json' : '.html';
+  const file = path.join(DESK_DRAFTS, name + ext);
+  if (!file.startsWith(DESK_DRAFTS + path.sep)) return res.status(400).json({ error: 'bad_path' });
+  try {
+    const body = await require('fs/promises').readFile(file, 'utf8');
+    if (ext === '.html') return res.json({ name, html: body, bytes: body.length });
+    return res.json({ name, sources: JSON.parse(body) });
+  } catch (err) {
+    return res.status(404).json({ error: 'not_found', message: `No ${ext} for "${name}" in this deployment's desk drafts.` });
+  }
+});
+
 router.get('/blogs/:blogId/posts', requireAuth, async (req, res) => {
   try {
     const data = await provider.listPosts(req.user, req.params.blogId, saveTokens(req.user.id));
@@ -225,6 +251,10 @@ router.put('/posts/:id', requireAuth, async (req, res) => {
       url: String(src.url || '').trim(),
       credit: String(src.credit || '').trim(),
       licence: String(src.licence || '').trim(),
+      // The gate's wordmark rule asks a person to say why the mark is the subject. The field
+      // existed on the record but was dropped here, so the editor typed a reason, saved, and
+      // the publish was still refused for having none.
+      logoReason: String(src.logoReason || '').trim(),
     };
   }
   // Reconciling a draft against a post that already exists: a piece published outside the
@@ -239,6 +269,31 @@ router.put('/posts/:id', requireAuth, async (req, res) => {
     patch.status = 'published';
     patch.bloggerPostId = bloggerPostId;
     patch.publishedUrl = publishedUrl;
+  }
+  // Moving a draft to another blog. A draft's blog is fixed when it is created, from that
+  // blog's own New post button, and nothing could change it afterwards - so a draft staged on
+  // the wrong blog's card could only be thrown away and retyped, and the mistake was only
+  // visible in the post list after the fact. Only a draft that has never been published may
+  // move, and only to a blog this account actually holds.
+  if (req.body && req.body.blogId != null && String(req.body.blogId) !== String(post.blogId)) {
+    const wanted = String(req.body.blogId).trim();
+    if (!wanted) {
+      return res.status(400).json({ error: 'blog_required', message: 'Pick a blog to move this draft to.' });
+    }
+    if (post.status === 'published' || post.bloggerPostId) {
+      return res.status(409).json({ error: 'already_published', message: 'This post is already on a blog. A published post cannot be moved between blogs; write a new draft on the right one.' });
+    }
+    let blogs = [];
+    try {
+      const data = await provider.listBlogs(req.user, saveTokens(req.user.id));
+      blogs = (data && data.items) || [];
+    } catch (err) {
+      return res.status(502).json({ error: 'blogger_api_error', message: `Could not read the connected blogs, so the draft was left where it is: ${err.message}` });
+    }
+    if (!blogs.some((b) => String(b.id) === wanted)) {
+      return res.status(400).json({ error: 'unknown_blog', message: 'That blog is not connected to this account.' });
+    }
+    patch.blogId = wanted;
   }
   const next = await drafts.update(req.user.id, post.id, patch);
   res.json(drafts.toApi(next || post));
@@ -307,6 +362,40 @@ router.get('/stock/search', requireAuth, async (req, res) => {
     res.json(data);
   } catch (err) {
     res.status(502).json({ error: 'stock_provider_error', message: err.message });
+  }
+});
+
+// Rehost an image the body already points at. Several live heroes sit on other people's CDNs at
+// full size - 1.3 MB of PNG for a chart that reads at 800px - and the only way to make them
+// lighter used to be to download the file by hand and upload it again. This fetches the URL the
+// page already uses, runs it through the same compression pipeline as an upload, and returns the
+// variants that now live in the repo.
+const REHOST_MAX_BYTES = Number(process.env.REHOST_MAX_BYTES || 15 * 1024 * 1024);
+router.post('/images/rehost', requireAuth, async (req, res) => {
+  const url = String((req.body && req.body.url) || '').trim();
+  if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'bad_url', message: 'A rehost needs an http(s) URL.' });
+  let buffer; let contentType = '';
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    const r = await fetch(url, { redirect: 'follow', signal: controller.signal, headers: { accept: 'image/*,*/*;q=0.8' } });
+    clearTimeout(timer);
+    if (r.status !== 200) return res.status(502).json({ error: 'source_unreachable', message: `The source image returned HTTP ${r.status}, so nothing was fetched.` });
+    contentType = String(r.headers.get('content-type') || '');
+    const len = Number(r.headers.get('content-length') || 0);
+    if (len && len > REHOST_MAX_BYTES) return res.status(413).json({ error: 'source_too_large', message: `The source image is ${Math.round(len / 1024)} KB, over the ${Math.round(REHOST_MAX_BYTES / 1024)} KB cap.` });
+    buffer = Buffer.from(await r.arrayBuffer());
+  } catch (err) {
+    return res.status(502).json({ error: 'source_fetch_failed', message: `Could not fetch the source image: ${err.message}` });
+  }
+  if (!buffer || buffer.length > REHOST_MAX_BYTES) return res.status(413).json({ error: 'source_too_large', message: 'The source image is larger than the cap.' });
+  if (!/^image\//i.test(contentType)) return res.status(400).json({ error: 'not_an_image', message: `That URL served ${contentType || 'no content type'}, not an image.` });
+  try {
+    const name = url.split('/').pop().split('?')[0] || 'image';
+    const result = await processImage({ buffer, originalName: name, alt: String((req.body && req.body.alt) || ''), userId: req.user.id });
+    return res.status(201).json({ source: url, bytesIn: buffer.length, variants: result.variants, html: result.html });
+  } catch (err) {
+    return res.status(500).json({ error: 'rehost_failed', message: err.message });
   }
 });
 
@@ -904,6 +993,18 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     description: post.metaDescription,
     measurementOn: config.measure.enabled,
   });
+  // An image that does not load is the same class of failure as a missing credit: the page
+  // looks finished and is not. The URLs are fetched here, against the body Blogger is about to
+  // receive, because the composed payload is where the final srcset lives.
+  // Only with the real provider: the fake one never reaches a reader, and a test that cannot
+  // reach the network must not fail on a fixture URL.
+  if (mode !== 'draft' && provider.isGoogle()) {
+    const reach = await checkImagesReachable(payload.content || post.html);
+    if (reach.failures.length) {
+      gate.failures.push(...reach.failures);
+      gate.ok = false;
+    }
+  }
   // A publish that will reach a real blog is gated: nothing reader-facing goes out with a
   // failed rule. With the fake provider nothing reaches a reader, so the same failures come
   // back as warnings instead of stopping the call.
@@ -1633,6 +1734,15 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     description: input.metaDescription !== undefined ? input.metaDescription : post.metaDescription,
     measurementOn: config.measure.enabled,
   });
+  // Same reachability rule as the publish path, and only when the body actually changed: an
+  // update that touches the title must not be refused because an image was slow that minute.
+  if (bodyChanged && provider.isGoogle()) {
+    const reach = await checkImagesReachable(payload.content || bodyForBlogger);
+    if (reach.failures.length) {
+      gate.failures.push(...reach.failures);
+      gate.ok = false;
+    }
+  }
   const failures = bodyChanged ? gate.failures : gate.failures.filter((f) => f.rule.startsWith('structure') || f.rule === 'headline-claim');
   // A dry run reports the failures; it never sends anything, so it must not be refused.
   if (failures.length && !dryRun && provider.isGoogle() && config.livePublishingEnabled) {
@@ -1871,6 +1981,7 @@ router.get('/publish-log', requireAuth, async (req, res) => {
     res.json({
       count: rows.length,
       durableMirror: ledger.mirrorEnabled() ? 'on' : 'off',
+      durableStore: ledger.mirrorStore(),
       remoteError,
       ledgerHealth: { ...ledgerHealth },
       rows,

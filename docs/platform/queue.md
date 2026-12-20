@@ -306,3 +306,100 @@ its target list has changed. The pass needs the list of the 6 indexed pages to c
 the "Indexed" drill-down in the console would not open on 19 December - the row and the button both
 refused to navigate. Until that list can be read, no body is edited: an edit on a guess moves a
 lastmod for nothing, which is exactly what the document warns against.
+
+## Why the Google token died on 19 December, and why it will die again next Saturday
+
+**Confirmed 19 December 23:52** in the Cloud console, Google Auth Platform > Audience, project
+`blogsmith-517514`: **Publishing status: Testing**, User type: External. Google expires refresh
+tokens for OAuth clients in testing status after seven days. The client was created on 12 December
+and the token died on 19 December - seven days to the day. That fits the evidence better than the
+GitHub sign-in attempt earlier the same evening, which was the first theory and is not supported by
+a seven-day clock.
+
+**What this means.** Every reconnect buys exactly seven days. The next expiry is the reconnect date
+plus seven, and it will land mid-slot if nobody plans for it. A weekly re-auth nobody expects is how
+a publish slot dies on a Saturday evening with no explanation.
+
+**The two ways out.**
+1. Publish the app (Testing -> In production). The Audience page says publishing requires the
+   Branding page to be completed first, and an external app using the Blogger scope may then need
+   Google verification - that is a Google process with a review queue, not a toggle, and it is a
+   decision for Gsh, not a change to make from here. Note also the 100-user lifetime cap while in
+   testing, which is irrelevant at one user but worth knowing.
+2. Accept the weekly reconnect and make it deliberate: when the token is renewed, record the date
+   and set a reminder for day six, so the reconnect happens on our terms rather than at 21:43 on a
+   Saturday with two posts due.
+
+**Do not** publish the app, change the consent screen, or start verification without Gsh's decision.
+The token is revoked now; the app shows the Reconnect Google card and nothing else works until he
+reconnects.
+
+## Reconnected 19 December 23:58 IST - and the three days nobody noticed
+
+**What was wrong with the reconnect, beyond the token.** `BASE_URL` was set to the blog's address
+(`https://blogsmithai.blogspot.com`) while the app is served from `blogsmith-app.vercel.app`. The
+OAuth redirect is built from `BASE_URL`, so Google refused every sign-in with
+`Error 400: redirect_uri_mismatch`, and the callback it was told to use could never have worked
+anyway: nothing on Blogger serves `/auth/google/callback`.
+
+**Why it went unnoticed for three days.** `BASE_URL` was set on 16 December, when the reader beacon
+went in. The existing token kept working until Google expired it, so nothing exercised the
+re-authentication path - not a test, not a routine check, not a slot. The first sign-in attempt after
+the change was the one that failed, at the worst possible moment: 23:55 on a Saturday with two posts
+due.
+
+**Fixed.** `BASE_URL` is now the app's address. The beacon is unaffected: `server/config.js` resolves
+`MEASURE_ENDPOINT` first, the live post's beacon points at `https://blogsmith-app.vercel.app/api/measure`,
+and the beacon was proved after the change by loading one live post and watching the counter go from
+69 views to 70, 56 to 57 on AI Pulse, 9 to 10 today.
+
+**What to test, not just fix.** The reconnect path needs a check that runs without waiting for a
+failure: a scheduled probe that starts the OAuth flow far enough to confirm Google accepts the
+redirect (a `redirect_uri` check, not a full sign-in), or a weekly reminder that reconnects on our
+terms. The reminder exists now - a one-shot wake on 25 December, six days after this reconnect,
+because the client is in Testing status and Google expires these tokens every seven days.
+
+**Dates.** Token reconnected 19 December 2026, about 23:58 IST. Expiry 26 December, same time.
+
+## Next: the dashboard should show what is live on a blog, not only what the app did
+
+**Raised by Main, 20 December.** The posts table lists the app's own records. Anything published
+outside the app - this week that was every Setve piece, because the desk published them - is
+invisible on the dashboard, so the page reads as "two posts exist" on a blog that has eleven.
+
+**Why it matters.** A list of our own actions is not the state of the blog. It hid a dead hero
+image on the newest post, it made a missing record look like a missing post, and it is why a piece
+published outside the app had to be reconciled by hand before it could be updated in place.
+
+**Shape.** Read the blog's posts from Blogger on dashboard load (the API already returns them for
+`GET /api/blogs/:blogId/posts`), and show each one with a mark for whether the app holds a record
+for it. A post with no record is still a post: it should be openable, updatable in place, and
+counted. The reconciliation path already exists - a record can be marked published with the
+Blogger post id and URL - so the dashboard row can offer it rather than requiring a script.
+
+**Not tonight.** Two posts are due at 19:00 on 20 December; this lands after them.
+
+## Heavy heroes: one a day, and what has to be true first
+
+**Measured 20 December, from the live pages.** Decepticon 1,351,735 bytes; Gemini Decision 2
+969,217; GPT-6.3 Astra 584,489; GPU Kill Switch 558,049; California 452,339. All on other
+people's CDNs at full size.
+
+**The fix exists.** `POST /api/images/rehost { url }` fetches the URL the page already uses, runs
+it through the same compression pipeline as an upload, and returns repo-hosted variants. Proven
+on Decepticon: 1,351,735 bytes in, 56,480 at 1600w, 20,920 at 800w, 8,980 at 480w.
+
+**What blocks a repoint.** The update route runs the same claim check as publishing, and every
+one of these five posts was published by the desk, so none has a record with sources - their
+records died with the Blob store. A body change on a post with no stored sources is refused.
+
+**Decepticon, specifically, is parked on its content, not its image.** It has no Sources block at
+all, and the claim check finds four blocking computed figures: 98.08 percent twice, 96.15
+percent, 85 percent - arithmetic on GitHub star counts that no source states. The desk has been
+asked to either label them as computed and list the counts, or cut them, and to add the Sources
+block. Then the repoint is two minutes.
+
+**Status, 20 December:** Decepticon parked on content. Gemini Decision 2, GPT-6.3 Astra and
+California also lack a reader beacon, so they need one in the same edit. GPU Kill Switch has a
+beacon and is next, one a day. Check each post's claims before touching it, and stop rather than
+fixing someone else's arithmetic.
