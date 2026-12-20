@@ -74,6 +74,9 @@ function normalize(record) {
       url: rec.imageSource.url ? String(rec.imageSource.url) : '',
       credit: rec.imageSource.credit ? String(rec.imageSource.credit) : '',
       licence: rec.imageSource.licence ? String(rec.imageSource.licence) : '',
+      // The gate's wordmark rule reads this, so a record that drops it on the way through
+      // storage refuses every hero that looks like a mark, however good the reason was.
+      logoReason: rec.imageSource.logoReason ? String(rec.imageSource.logoReason) : '',
     };
   } else rec.imageSource = null;
   if (Array.isArray(rec.revisions)) rec.revisions = rec.revisions;
