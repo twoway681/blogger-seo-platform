@@ -5,6 +5,7 @@ const cookieParser = require('cookie-parser');
 const config = require('./config');
 const auth = require('./routes/auth');
 const api = require('./routes/api');
+const hearing = require('./routes/hearing');
 
 function createApp() {
   logStorageOnce();
@@ -57,6 +58,8 @@ function createApp() {
   app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use('/auth', auth.router);
   app.use('/api', api);
+  // Public directory page, mounted outside /api so it keeps its own cache headers.
+  app.use('/hearing', hearing);
 
   // Static: editor app (client/) and, when images are stored on disk, the
   // uploads directory. With Blob storage the pipeline returns Blob CDN URLs, so

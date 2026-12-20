@@ -1,8 +1,13 @@
 {
   "functions": {
     "api/index.js": {
-      "includeFiles": "{client/**,templates/**,public/**,docs/**}"
+      "includeFiles": "{client/**,templates/**,public/**,docs/**,server/hearing/**}"
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index.js" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index.js"
+    }
+  ]
 }
