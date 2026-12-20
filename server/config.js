@@ -114,6 +114,13 @@ config.imageStorage = (config.imageStorage === 'auto' && repoImagesConfigured)
   ? 'repo'
   : resolveDriver(config.imageStorage, 'blob');
 
+// Say which storage drivers resolved, once, at boot. Without this line a deployment that
+// silently fell back to instance disk looks identical to a healthy one until someone's
+// draft disappears, and "did it resolve to redis?" cannot be answered from the logs.
+if (process.env.NODE_ENV !== 'test') {
+  console.log(`[storage] object store: ${config.objectStore}; images: ${config.imageStorage}`);
+}
+
 // Fall back to the offline fake provider whenever Google credentials are absent.
 config.googleConfigured = Boolean(config.google.clientId && config.google.clientSecret);
 config.bingConfigured = Boolean(config.bing.apiKey);
