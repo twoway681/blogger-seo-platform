@@ -251,6 +251,10 @@ router.put('/posts/:id', requireAuth, async (req, res) => {
       url: String(src.url || '').trim(),
       credit: String(src.credit || '').trim(),
       licence: String(src.licence || '').trim(),
+      // The gate's wordmark rule asks a person to say why the mark is the subject. The field
+      // existed on the record but was dropped here, so the editor typed a reason, saved, and
+      // the publish was still refused for having none.
+      logoReason: String(src.logoReason || '').trim(),
     };
   }
   // Reconciling a draft against a post that already exists: a piece published outside the
