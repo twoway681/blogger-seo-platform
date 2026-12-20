@@ -59,3 +59,27 @@ weekly reports - and write the date it was done here. **This is owed, not option
   days until the app is published. That is separate from storage.
 - Images written through the app now land in the repository, which means every uploaded image
   is a commit. That is acceptable at this volume and would not be at a larger one.
+
+## Publishing a piece: the steps that are part of publishing, not memory
+
+Verified on the 20 December Decision Tax publish (blogsmith-mxtdjmnys era deployment,
+published 10:41 IST), which is where each line comes from.
+
+1. **Body.** Paste the desk's HTML into the editor. The editor's schema has no figure node,
+   so a `<figure><figcaption>` arrives as a bare `<img>` plus a separate paragraph. Until the
+   schema is fixed, check the published page for `<figure>`; if it is missing, the caption is
+   floating and the piece is not done.
+2. **Search description.** Blogger's API cannot write it. The app's field does not reach the
+   live page, and `og:description` falls back to the blog's own blurb. Set it by hand in
+   Blogger: the post -> Post settings -> Search description (150 character cap). Read the
+   published page's `<meta name="description">` afterwards; if it shows the blog blurb, the
+   step did not take.
+3. **Image.** Every image is served from the repository, never a third-party CDN and never a
+   suspended store. Fetch the URL back and check for 200 before publishing.
+4. **After publishing.** Read the ledger row and the draft back from Upstash
+   (`publish-ledger/<day>/`, `drafts/`), then read the published page itself for the figure,
+   the description and the sources. The ledger row proves the row; it proves nothing about
+   the page.
+
+A publish that fails a gate for a reason other than the desk's own measured figures is not
+published "anyway": the refusal is reported with the reason it gave.
