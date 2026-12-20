@@ -14,6 +14,7 @@ const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
 const { withByline } = require('../seo/byline');
 const { runPublishGate } = require('../publish/gate');
+const { checkImagesReachable } = require('../publish/images-reachable');
 const { verifyRendered } = require('../publish/verify');
 const { ensureSocialImage } = require('../images/social');
 const { buildBreadcrumbSchema } = require('../seo/schema');
@@ -929,6 +930,18 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     description: post.metaDescription,
     measurementOn: config.measure.enabled,
   });
+  // An image that does not load is the same class of failure as a missing credit: the page
+  // looks finished and is not. The URLs are fetched here, against the body Blogger is about to
+  // receive, because the composed payload is where the final srcset lives.
+  // Only with the real provider: the fake one never reaches a reader, and a test that cannot
+  // reach the network must not fail on a fixture URL.
+  if (mode !== 'draft' && provider.isGoogle()) {
+    const reach = await checkImagesReachable(payload.content || post.html);
+    if (reach.failures.length) {
+      gate.failures.push(...reach.failures);
+      gate.ok = false;
+    }
+  }
   // A publish that will reach a real blog is gated: nothing reader-facing goes out with a
   // failed rule. With the fake provider nothing reaches a reader, so the same failures come
   // back as warnings instead of stopping the call.
@@ -1658,6 +1671,15 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     description: input.metaDescription !== undefined ? input.metaDescription : post.metaDescription,
     measurementOn: config.measure.enabled,
   });
+  // Same reachability rule as the publish path, and only when the body actually changed: an
+  // update that touches the title must not be refused because an image was slow that minute.
+  if (bodyChanged && provider.isGoogle()) {
+    const reach = await checkImagesReachable(payload.content || bodyForBlogger);
+    if (reach.failures.length) {
+      gate.failures.push(...reach.failures);
+      gate.ok = false;
+    }
+  }
   const failures = bodyChanged ? gate.failures : gate.failures.filter((f) => f.rule.startsWith('structure') || f.rule === 'headline-claim');
   // A dry run reports the failures; it never sends anything, so it must not be refused.
   if (failures.length && !dryRun && provider.isGoogle() && config.livePublishingEnabled) {
