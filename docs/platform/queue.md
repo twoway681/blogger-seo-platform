@@ -399,7 +399,10 @@ percent, 85 percent - arithmetic on GitHub star counts that no source states. Th
 asked to either label them as computed and list the counts, or cut them, and to add the Sources
 block. Then the repoint is two minutes.
 
-**Status, 20 December:** Decepticon parked on content. Gemini Decision 2, GPT-6.3 Astra and
-California also lack a reader beacon, so they need one in the same edit. GPU Kill Switch has a
-beacon and is next, one a day. Check each post's claims before touching it, and stop rather than
-fixing someone else's arithmetic.
+**Status, 20 December, end of day:** Decepticon done. Its corrected body (no tracker clause, the
+three moving figures cut) and the 56 KB WebP are live; the hero went from 1,351,735 bytes to
+56,480 and the old CDN URL is gone from the page. The desk supplied the sources with their text,
+so the claim check passes. Gemini Decision 2, GPT-6.3 Astra and California also lack a reader
+beacon, so they need one in the same edit. GPU Kill Switch has a beacon and is next, 11:00 on
+21 December, then the rest one a day. Check each post's claims before touching it, and stop rather
+than fixing someone else's arithmetic.
