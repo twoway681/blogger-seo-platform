@@ -26,7 +26,7 @@
 <h2>How do you price an agent's decision?</h2>
 <p>Three numbers, in this order: tokens per call, calls per task, and the share of tasks that need a second attempt.</p>
 <p>Tokens per call comes from the usage record, not from a guess; our run averaged 153 input tokens per decision through the decision interface and 119 plus 6 through the chat model. Calls per task is your design: an agent that asks three questions per item pays three times. And the retry share is the one teams forget - a parse failure on a chat reply is a second call, so the effective price per completed decision is the list price divided by the share that lands first time.</p>
-<p>That is what "cost per decision" means, and it is why a cheaper token price is not the same as a cheaper decision. <a href="https://blogsmithai.blogspot.com/2026/12/decision-tax-instalment-1.html">The first instalment of our own measurement</a> found the decision interface cheaper per correct decision by a factor of about two and a half, on a task where the two were level on accuracy.</p>
+<p>That is what "cost per decision" means, and it is why a cheaper token price is not the same as a cheaper decision. <a href="https://blogsmithai.blogspot.com/2026/12/cost-per-decision-00158-against-00400.html">The first instalment of our own measurement</a> found the decision interface cheaper per correct decision by a factor of about two and a half, on a task where the two were level on accuracy.</p>
 <h2>What to watch</h2>
 <ul>
 <li><strong>Output pricing.</strong> Every model charges more for output than input, and a decision interface charges nothing. If Google extends that pattern to more models, the arithmetic of agent loops changes with it.</li>
