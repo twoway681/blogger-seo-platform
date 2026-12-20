@@ -22,6 +22,73 @@ not an audience number, so it is never one of the four.
 
 ---
 
+## 2026-12-20 (Sunday) - captured 20:48-20:51 IST
+
+### The four numbers
+
+| Number | Value | Source | Final or provisional |
+| --- | --- | --- | --- |
+| Posts published | **2** today: Cost per Decision (10:41) and the A0 explainer, What an LLM API Actually Charges You For (18:59) | live blog feed, counted 20:48 IST | final |
+| Share of URLs indexed | **10 of 20 = 50%** - the two posts published today are `URL is unknown to Google` | URL Inspection: both new posts 20:50 IST, the other eighteen from 19 Dec 20:58 and 17 Dec 22:30 | final for those capture times |
+| Impressions | **4**, clicks 0, average position **46.5** - up from 3 and 58.7 yesterday | Search Console performance, 11-18 Dec | provisional (18 Dec may still move) |
+| Reader-days | **1** today (1 view), AI Pulse only, desk hits 1 separately | `/api/readers` 20:49 IST, **store: redis** | measured for today; the store changed and the earlier days are no longer in it |
+
+### Posts published
+
+| Slot (IST) | Post | Lane | SEO at publish |
+| --- | --- | --- | --- |
+| 10:41 | [Cost per Decision: $0.0158 Against $0.0400, Measured](https://blogsmithai.blogspot.com/2026/12/cost-per-decision-00158-against-00400.html) | AI, Measurement | 86 |
+| 18:59 | [What an LLM API Actually Charges You For](https://blogsmithai.blogspot.com/2026/12/what-an-llm-api-actually-charges-you-for.html) | AI, Explainer | 88 |
+
+The explainer is A0, the page the desk has been saying for a week it needs to open the cluster.
+Both are `Page is not indexed: URL is unknown to Google` at 20:50, which is normal on the day.
+
+### Impressions: the first movement in five days
+
+Search Console performance, read 20:49 IST: **4 impressions, 0 clicks, average position 46.5**
+over 11-18 Dec. Yesterday read 3 impressions and 58.7, so one impression arrived on 18 December
+and the average position improved by 12 places.
+
+| Page | Impressions |
+| --- | --- |
+| California shutoff post | 2 |
+| Nipah post | 1 |
+| **Nvidia Halts China Chip Shipments** | **1** |
+
+The Nvidia post earned its first impression on 18 December, the day after the 19 December capture
+found it newly indexed. That is the first evidence on this blog of the sequence the desk has been
+waiting for: indexed one day, shown in a result the next. It is one impression and it is not a
+trend; it is the only data point that says indexation is the gate and not the ceiling.
+
+### Reader-days: the store changed, and the history did not follow
+
+`/api/readers` at 20:49 IST reports **store: redis** and holds **3 objects, 3 events**: 1 view on
+AI Pulse (the Decepticon post at 20:48, one reader, bing referrer) and 2 on the games blog. Last
+night the same endpoint held **64 objects and 79 events** with the week's per-day rows. The
+counter has moved from the Blob store to Redis and the earlier days are not in the new store.
+
+- Today, AI Pulse: **1 reader-day, 1 view**. Desk hits: 1 (my own labelled proof of life at
+  20:49, which passed - the counter writes in the new store).
+- Everything before today is now unreachable through the endpoint. The numbers this file records
+  for 15-19 December are the only surviving copy, which is why today's change is about that.
+
+### Recorded separately: Blogger's own view counter
+
+Not an audience number. All time 547, today 19, yesterday 32. Per day: 20 Dec 19, 19 Dec 32,
+18 Dec 32, 17 Dec 58, 16 Dec 176, 15 Dec 43, 14 Dec 48. Per post: DeepSeek 35, Britain's 33,
+Four-Rung 27, California 23, FTC 15, GPU Kill Switch 14, Decepticon 13.
+
+### Capture log
+
+| Read | How | At (IST) |
+| --- | --- | --- |
+| Blog feed, sitemap | `curl` on the live blog | 20:48 |
+| Reader counter (per blog, per day, store name), publish ledger | `/api/readers`, `/api/publish-log?format=report` | 20:49 |
+| Proof of life | Cost per Decision opened with `?desk=1`; deskHits 0 to 1 | 20:49 |
+| Search Console performance, PAGES and DAYS | UI, 11-18 Dec | 20:49 |
+| URL Inspection, both new posts | Search Console UI | 20:50 |
+| Blogger per-day and per-post views | UI, Stats > week | 20:50 |
+
 ## The week in four numbers (13-19 December 2026)
 
 | Number | Week | Source | Final or provisional |
