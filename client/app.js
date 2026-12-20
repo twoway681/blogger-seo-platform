@@ -3,6 +3,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
+import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table';
 
 // Link extended with a rel attribute so affiliate links can carry
 // rel="sponsored noopener" (a Google requirement for paid links).
@@ -1025,6 +1026,13 @@ async function openEditor(id) {
       ImageWithAlt.configure({ inline: false }),
       Figure,
       Figcaption,
+      // Tables: a measured piece compares numbers in a table. Without these nodes the
+      // pasted table collapsed into one paragraph of pipe characters, which is what the
+      // live post was showing where its cost comparison should be.
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
       Placeholder.configure({ placeholder: 'Start writing... drop images anywhere. H2/H3 subheadings, links and lists all count toward your SEO score.' }),
     ],
     content: post.html || '',
