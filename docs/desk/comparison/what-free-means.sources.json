@@ -1,0 +1,37 @@
+[
+ {
+  "u": "https://store.steampowered.com/charts/mostplayed",
+  "t": "Setve Guides' own capture of Valve's Steam Most Played chart, 20 December 2026, 08:02 IST",
+  "x": "Setve Guides' own capture of Valve's Steam Most Played chart at 2026-12-20T08:02:24+05:30 (chart rollup 2026-12-19). Top 20 by Valve's weekly chart rank, with current players at capture time:\nrank 1: Counter-Strike 2 - current players 543786, weekly peak 1320202, last week rank 1, free to play True\nrank 2: PUBG: BATTLEGROUNDS - current players 147815, weekly peak 842443, last week rank 2, free to play True\nrank 3: Dota 2 - current players 390794, weekly peak 867155, last week rank 3, free to play True\nrank 4: Wallpaper Engine - current players 67391, weekly peak 123917, last week rank 4, free to play False\nrank 5: Path of Exile 2 - current players 383785, weekly peak 571484, last week rank 5, free to play True\nrank 6: ROB RUN - current players 244805, weekly peak 410341, last week rank 6, free to play True\nrank 7: Deadlock - current players None, weekly peak 201369, last week rank 7, free to play False\nrank 8: Apex Legends™ - current players 65213, weekly peak 209205, last week rank 8, free to play True\nrank 9: Slay the Spire 2 - current players 65544, weekly peak 122776, last week rank 10, free to play False\nrank 10: War Thunder - current players 53771, weekly peak 117422, last week rank 13, free to play True\nrank 11: Tom Clancy's Rainbow Six Siege - current players 74396, weekly peak 85605, last week rank 12, free to play True\nrank 12: Call of Duty® - current players 76728, weekly peak 91438, last week rank 15, free to play False\nrank 13: Marvel Rivals - current players 71533, weekly peak 74516, last week rank 17, free to play True\nrank 14: Grand Theft Auto V Enhanced - current players 42213, weekly peak 106815, last week rank 16, free to play False\nrank 15: Stardew Valley - current players 44348, weekly peak 105881, last week rank 27, free to play False\nrank 16: Warframe - current players 71714, weekly peak 91926, last week rank 14, free to play True\nrank 17: Geometry Dash - current players 39377, weekly peak 59975, last week rank 19, free to play False\nrank 18: Rust - current players 71232, weekly peak 135967, last week rank 25, free to play False\nrank 19: Dead by Daylight - current players 38349, weekly peak 56546, last week rank 18, free to play False\nrank 20: Drunken Goddess Reflux - current players 18902, weekly peak 41878, last week rank 11, free to play False"
+ },
+ {
+  "u": "https://partner.steamgames.com/doc/marketing/discounts/freeweekends",
+  "t": "Valve, Free Weekends, Steamworks documentation, read 19 December 2026",
+  "x": "A Free Weekend is a time-limited promotion that allows players to temporarily access and play an eligible game for free - typically over a long four-day weekend. Unlike a Demo, which offers a separate demo build of your game via a separate demo app ID, Free Weekends grant players full access to your base game via its current app ID, albeit for a limited time. Free Weekends also differ from Free to Play games, which are always available at no cost. Once the Free Weekend ends, the free package is automatically removed from your store page. Players who participated will still see your game listed in their Steam libraries, but they'll only be able to uninstall it - continued play requires purchasing the full version. Free Weekends typically run from Thursday at 10 AM Pacific to Monday at 10 AM Pacific. Eligible games can run a Free Weekend once per calendar year. Yes, they can leave a review but it will be categorized as a non-Steam purchase."
+ },
+ {
+  "u": "https://help.steampowered.com/en/faqs/view/6285-A36E-8728-FED0",
+  "t": "Valve, Free to play games on Steam, Steam Support, read 19 December 2026",
+  "x": "Free to play games are available to download for free and can be played without a subscription or a credit card. Your Steam wallet allows you to purchase items and content in-game to customize your gameplay if supported by the specific game. You are absolutely under no obligation to purchase anything from the Steam Store in order to play and progress through these games."
+ },
+ {
+  "u": "https://support.xbox.com/en-US/help/subscriptions-billing/buy-games-apps/free-play-days-faq",
+  "t": "Microsoft, XBOX Free Play Days FAQ, Xbox Support, read 19 December 2026",
+  "x": "XBOX Free Play Days are exclusive to XBOX Game Pass Ultimate, Premium, and Essential subscribers. With XBOX Free Play Days, you can play select, fully featured, hot games for free. All points that are earned and downloadable content (DLC) that you bought carries over if you buy the game at the end of the free period."
+ },
+ {
+  "u": "https://www.playstation.com/en-us/support/games/upgrade-ps4-game-to-ps5-version/",
+  "t": "Sony, How to upgrade an eligible PS4 game to the digital PS5 version, PlayStation Support, read 19 December 2026",
+  "x": "Certain PlayStation 4 games can be upgraded to the digital PlayStation 5 version of the game on a PS5 console. When using a PS5 console, you may have the option to upgrade a disc or digital PS4 game to the digital PS5 version. Depending on the game, this upgrade may occur at no additional cost, may require a purchase, and may be available for a limited time. Please note, PS4 games redeemed as a PlayStation Plus benefit aren't eligible for a PS5 upgrade unless otherwise indicated."
+ },
+ {
+  "u": "https://www.bungie.net/7/en/News/Article/marathon_free_starter_edition_announcement",
+  "t": "Bungie, Marathon Free Starter Edition Announcement, Marathon Dev Team, 16 December 2026",
+  "x": "We want to expand beyond a single week of open access in the future, which is why we're excited to announce that a Free Starter Edition will be launching alongside our Evolved update next March. This edition of the game will provide players with a free and easy entry point to join friends, get some loot, and try many of Marathon's offerings across Tau Ceti IV, with the option to seamlessly upgrade to the full experience at any time. For players who own Marathon, nothing will change other than it will be easier than ever to invite your friends to play the game. Over the next few months, we'll be diving deeper into what Marathon's Free Starter Edition has to offer and what to expect in the new Evolved world, so stay tuned!"
+ },
+ {
+  "u": "https://store.steampowered.com/news/app/1030300/view/1851729137119766",
+  "t": "Team Cherry, Hollow Knight: Silksong - Sea of Sorrow, Available Now!, Steam announcement, 11 December 2026",
+  "x": "Hollow Knight: Silksong - Sea of Sorrow, is available now for all players! In this free content update, journey to Pharloom's long-forgotten sea and plunge into a whole new adventure!"
+ }
+]
