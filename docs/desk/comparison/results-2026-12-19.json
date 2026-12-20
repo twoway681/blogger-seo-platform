@@ -1,0 +1,45 @@
+{
+ "ran_at": "2026-12-19T02:26:06.165Z",
+ "items": 150,
+ "items_sha256": "91582147bdb4d6fb90f5f4c1505d3070a4b4344317f0bc37db2b8bd2f73f72ba",
+ "arms": {
+  "decision": {
+   "n": 150,
+   "correct": 146,
+   "accuracy": 0.9733333333333334,
+   "unparsed": 0,
+   "input_tokens": 23024,
+   "output_tokens": 0,
+   "latency_median_ms": 124,
+   "latency_p95_ms": 191,
+   "price_in_per_mtok": 0.1,
+   "price_out_per_mtok": 0.0,
+   "tokens_per_decision": 153.49,
+   "cost_per_decision_usd": 1.535e-05,
+   "cost_per_1000_decisions_usd": 0.0153,
+   "cost_per_correct_decision_usd": 1.577e-05,
+   "cost_per_1000_correct_usd": 0.0158
+  },
+  "chat": {
+   "n": 150,
+   "correct": 145,
+   "accuracy": 0.9667,
+   "input_tokens": 17889,
+   "output_tokens": 882,
+   "latency_median_ms": 546,
+   "latency_p95_ms": 16819,
+   "price_in_per_mtok": 0.25,
+   "price_out_per_mtok": 1.5,
+   "tokens_per_decision": 119.26,
+   "output_tokens_per_decision": 5.88,
+   "cost_per_decision_usd": 3.863e-05,
+   "cost_per_1000_decisions_usd": 0.0386,
+   "cost_per_correct_decision_usd": 3.997e-05,
+   "cost_per_1000_correct_usd": 0.04
+  }
+ },
+ "prices_read": "19 December 2026, ai.google.dev/gemini-api/docs/pricing, paid tier",
+ "ratio_cost_per_decision": 2.52,
+ "ratio_cost_per_correct": 2.53,
+ "ratio_median_latency": 4.4
+}
