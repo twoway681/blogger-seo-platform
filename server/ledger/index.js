@@ -389,8 +389,8 @@ async function mirror(row) {
   }
   try {
     await withTimeout(blobStore.put(row), 5000);
-    setDurable(row.id, 'blob');
-    row.durable = 'blob';
+    setDurable(row.id, blobStore.storeName());
+    row.durable = blobStore.storeName();
   } catch (err) {
     setDurable(row.id, `error: ${err.message}`.slice(0, 300));
     row.durable = `error: ${err.message}`;
@@ -517,7 +517,7 @@ async function setPresence(userId, id, presence, { at = null, row = null } = {})
 async function mirrorPresence(row) {
   try {
     await withTimeout(blobStore.put(row), 5000);
-    row.durable = 'blob';
+    row.durable = blobStore.storeName();
   } catch (err) {
     row.durable = `error: ${err.message}`.slice(0, 300);
     console.warn('[ledger] durable mirror failed:', err.message);
@@ -824,5 +824,6 @@ module.exports = {
   setPresence, reconcileBlog, isTestPayload,
   REPORT_SCHEMA,
   mirrorEnabled: () => blobStore.enabled(),
+  mirrorStore: () => blobStore.storeName(),
   providerName: () => config.effectiveProvider,
 };

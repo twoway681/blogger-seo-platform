@@ -1871,6 +1871,7 @@ router.get('/publish-log', requireAuth, async (req, res) => {
     res.json({
       count: rows.length,
       durableMirror: ledger.mirrorEnabled() ? 'on' : 'off',
+      durableStore: ledger.mirrorStore(),
       remoteError,
       ledgerHealth: { ...ledgerHealth },
       rows,

@@ -533,8 +533,11 @@ async function loadLedger() {
   const rows = data.rows || [];
   wrap.innerHTML = '';
 
+  const storeLabel = data.durableStore === 'redis' ? 'Redis'
+    : data.durableStore === 'blob' ? 'Vercel Blob'
+      : data.durableStore || 'the durable store';
   const durable = data.durableMirror === 'on'
-    ? 'Durable copy: on (Vercel Blob) - rows survive a cold start.'
+    ? `Durable copy: on (${storeLabel}) - rows survive a cold start.`
     : 'Durable copy: off - these rows live only in this instance.';
   // A publish whose ledger row failed still went out. Say so here rather than leaving
   // a gap in the table that looks like nothing was published.

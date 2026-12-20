@@ -12,6 +12,7 @@
 // Without a token the ledger stays local and says so in the row's `durable` field.
 
 const config = require('../config');
+const objects = require('../storage/objects');
 
 const PREFIX = 'publish-ledger/';
 
@@ -75,10 +76,32 @@ function isThrowawayDataDir() {
   return /^\/tmp\//.test(dir) || /^\/var\/folders\//.test(dir) || /\/(bsp|sess)-/.test(dir);
 }
 
+// The ledger rides on the app's object store when that store is Redis. It used to talk
+// to Vercel Blob directly, which meant that moving drafts off Blob left the ledger
+// writing to a store that had been suspended - a publish that went out and left no row
+// behind. Redis is the shared store this app has actually been moved to; a Blob-configured
+// deployment keeps the original path below, unchanged, so nothing that worked before
+// changes behaviour because of this.
+function sharedStore() {
+  if (injected) return null;
+  const driver = objects.driver();
+  return driver && driver.name === 'redis' ? driver : null;
+}
+
 function enabled() {
   if (injected) return true;
   if (isThrowawayDataDir()) return false;
+  if (sharedStore()) return true;
   return Boolean(token());
+}
+
+// Which store a row actually lands in: 'redis', 'blob' or 'local'. Reported to the
+// dashboard so the page never claims Blob when the rows live somewhere else.
+function storeName() {
+  const shared = sharedStore();
+  if (shared) return shared.name;
+  if (enabled()) return 'blob';
+  return 'local';
 }
 
 function client() {
@@ -107,6 +130,12 @@ function pathnameFor(row) {
 
 async function put(row) {
   const body = JSON.stringify(row);
+  const shared = sharedStore();
+  if (shared) {
+    const key = pathnameFor(row);
+    await shared.put(key, body, { contentType: 'application/json' });
+    return { pathname: key };
+  }
   // Same lesson as the read path: the declared mode is a guess. Try it, then the other
   // one, so a public store never swallows a row because the default said private.
   const modes = access() === 'private' ? ['private', 'public'] : ['public', 'private'];
@@ -173,10 +202,28 @@ async function readAll(blobs, limit) {
 // Every ledger row the store holds, newest first. Small by design: two publishes a
 // day for a week is fourteen objects.
 async function listRows({ limit = 500 } = {}) {
+  const shared = sharedStore();
+  if (shared) {
+    const entries = await shared.list(PREFIX);
+    const keys = entries.slice(0, limit).map((e) => e.key);
+    const rows = [];
+    let firstError = null;
+    for (const key of keys) {
+      try {
+        const text = await shared.get(key);
+        if (text) rows.push(JSON.parse(text));
+      } catch (err) {
+        // One unreadable row must not hide the rest, but the caller has to hear it.
+        if (!firstError) firstError = err;
+      }
+    }
+    if (!rows.length && firstError) throw firstError;
+    return rows.sort((a, b) => String(b.publishedAt || b.createdAt || '').localeCompare(String(a.publishedAt || a.createdAt || '')));
+  }
   const listed = await client().list({ prefix: PREFIX, limit: Math.min(Math.max(limit, 1), 1000), token: token() || undefined });
   const blobs = (listed && listed.blobs) || [];
   const rows = await readAll(blobs, limit);
   return rows.sort((a, b) => String(b.publishedAt || b.createdAt || '').localeCompare(String(a.publishedAt || a.createdAt || '')));
 }
 
-module.exports = { PREFIX, enabled, put, listRows, pathnameFor, access, accessFor, token, __setClient: (fn) => { injected = fn; }, __reset: () => { injected = null; } };
+module.exports = { PREFIX, enabled, storeName, put, listRows, pathnameFor, access, accessFor, token, __setClient: (fn) => { injected = fn; }, __reset: () => { injected = null; } };
