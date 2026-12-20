@@ -83,3 +83,18 @@ published 10:41 IST), which is where each line comes from.
 
 A publish that fails a gate for a reason other than the desk's own measured figures is not
 published "anyway": the refusal is reported with the reason it gave.
+
+### Never edit a published post's body in Blogger's own editor
+
+The Blogger post editor shows the body in a textarea, and that textarea is not the
+document the editor saves. Writing to it and clicking Update produced the article three
+times on a live page (146 KB, three tables, three bylines) on 20 December, while the
+editor itself looked correct. The fix was to republish the single body from Blogsmith,
+which is the path that owns the post.
+
+Post settings is different: Search description there does save, and it is the only way to
+set it, because the Blogger API cannot write that field. So the publishing checklist step
+is: Blogger -> the post -> Post settings -> Search description, and touch nothing else.
+
+Whatever you do, read the published page afterwards and count the elements. A save that
+returns 200 and an editor that looks right are not evidence.
