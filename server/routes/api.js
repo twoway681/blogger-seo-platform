@@ -365,6 +365,40 @@ router.get('/stock/search', requireAuth, async (req, res) => {
   }
 });
 
+// Rehost an image the body already points at. Several live heroes sit on other people's CDNs at
+// full size - 1.3 MB of PNG for a chart that reads at 800px - and the only way to make them
+// lighter used to be to download the file by hand and upload it again. This fetches the URL the
+// page already uses, runs it through the same compression pipeline as an upload, and returns the
+// variants that now live in the repo.
+const REHOST_MAX_BYTES = Number(process.env.REHOST_MAX_BYTES || 15 * 1024 * 1024);
+router.post('/images/rehost', requireAuth, async (req, res) => {
+  const url = String((req.body && req.body.url) || '').trim();
+  if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'bad_url', message: 'A rehost needs an http(s) URL.' });
+  let buffer; let contentType = '';
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    const r = await fetch(url, { redirect: 'follow', signal: controller.signal, headers: { accept: 'image/*,*/*;q=0.8' } });
+    clearTimeout(timer);
+    if (r.status !== 200) return res.status(502).json({ error: 'source_unreachable', message: `The source image returned HTTP ${r.status}, so nothing was fetched.` });
+    contentType = String(r.headers.get('content-type') || '');
+    const len = Number(r.headers.get('content-length') || 0);
+    if (len && len > REHOST_MAX_BYTES) return res.status(413).json({ error: 'source_too_large', message: `The source image is ${Math.round(len / 1024)} KB, over the ${Math.round(REHOST_MAX_BYTES / 1024)} KB cap.` });
+    buffer = Buffer.from(await r.arrayBuffer());
+  } catch (err) {
+    return res.status(502).json({ error: 'source_fetch_failed', message: `Could not fetch the source image: ${err.message}` });
+  }
+  if (!buffer || buffer.length > REHOST_MAX_BYTES) return res.status(413).json({ error: 'source_too_large', message: 'The source image is larger than the cap.' });
+  if (!/^image\//i.test(contentType)) return res.status(400).json({ error: 'not_an_image', message: `That URL served ${contentType || 'no content type'}, not an image.` });
+  try {
+    const name = url.split('/').pop().split('?')[0] || 'image';
+    const result = await processImage({ buffer, originalName: name, alt: String((req.body && req.body.alt) || ''), userId: req.user.id });
+    return res.status(201).json({ source: url, bytesIn: buffer.length, variants: result.variants, html: result.html });
+  } catch (err) {
+    return res.status(500).json({ error: 'rehost_failed', message: err.message });
+  }
+});
+
 // Insert the chosen photo: download (or generate, in demo mode) and run it through
 // the same compression pipeline as manual uploads, with the auto alt text applied.
 router.post('/stock/insert', requireAuth, async (req, res) => {
