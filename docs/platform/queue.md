@@ -378,3 +378,28 @@ counted. The reconciliation path already exists - a record can be marked publish
 Blogger post id and URL - so the dashboard row can offer it rather than requiring a script.
 
 **Not tonight.** Two posts are due at 19:00 on 20 December; this lands after them.
+
+## Heavy heroes: one a day, and what has to be true first
+
+**Measured 20 December, from the live pages.** Decepticon 1,351,735 bytes; Gemini Decision 2
+969,217; GPT-6.3 Astra 584,489; GPU Kill Switch 558,049; California 452,339. All on other
+people's CDNs at full size.
+
+**The fix exists.** `POST /api/images/rehost { url }` fetches the URL the page already uses, runs
+it through the same compression pipeline as an upload, and returns repo-hosted variants. Proven
+on Decepticon: 1,351,735 bytes in, 56,480 at 1600w, 20,920 at 800w, 8,980 at 480w.
+
+**What blocks a repoint.** The update route runs the same claim check as publishing, and every
+one of these five posts was published by the desk, so none has a record with sources - their
+records died with the Blob store. A body change on a post with no stored sources is refused.
+
+**Decepticon, specifically, is parked on its content, not its image.** It has no Sources block at
+all, and the claim check finds four blocking computed figures: 98.08 percent twice, 96.15
+percent, 85 percent - arithmetic on GitHub star counts that no source states. The desk has been
+asked to either label them as computed and list the counts, or cut them, and to add the Sources
+block. Then the repoint is two minutes.
+
+**Status, 20 December:** Decepticon parked on content. Gemini Decision 2, GPT-6.3 Astra and
+California also lack a reader beacon, so they need one in the same edit. GPU Kill Switch has a
+beacon and is next, one a day. Check each post's claims before touching it, and stop rather than
+fixing someone else's arithmetic.
