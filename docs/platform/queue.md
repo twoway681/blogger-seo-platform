@@ -360,3 +360,21 @@ terms. The reminder exists now - a one-shot wake on 25 December, six days after 
 because the client is in Testing status and Google expires these tokens every seven days.
 
 **Dates.** Token reconnected 19 December 2026, about 23:58 IST. Expiry 26 December, same time.
+
+## Next: the dashboard should show what is live on a blog, not only what the app did
+
+**Raised by Main, 20 December.** The posts table lists the app's own records. Anything published
+outside the app - this week that was every Setve piece, because the desk published them - is
+invisible on the dashboard, so the page reads as "two posts exist" on a blog that has eleven.
+
+**Why it matters.** A list of our own actions is not the state of the blog. It hid a dead hero
+image on the newest post, it made a missing record look like a missing post, and it is why a piece
+published outside the app had to be reconciled by hand before it could be updated in place.
+
+**Shape.** Read the blog's posts from Blogger on dashboard load (the API already returns them for
+`GET /api/blogs/:blogId/posts`), and show each one with a mark for whether the app holds a record
+for it. A post with no record is still a post: it should be openable, updatable in place, and
+counted. The reconciliation path already exists - a record can be marked published with the
+Blogger post id and URL - so the dashboard row can offer it rather than requiring a script.
+
+**Not tonight.** Two posts are due at 19:00 on 20 December; this lands after them.
