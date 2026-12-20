@@ -23603,6 +23603,19 @@ ${prefix}
       };
     }
   });
+  var Figcaption = Node2.create({
+    name: "figcaption",
+    content: "inline*",
+    parseHTML: () => [{ tag: "figcaption" }],
+    renderHTML: ({ HTMLAttributes }) => ["figcaption", HTMLAttributes, 0]
+  });
+  var Figure = Node2.create({
+    name: "figure",
+    group: "block",
+    content: "image figcaption",
+    parseHTML: () => [{ tag: "figure" }],
+    renderHTML: ({ HTMLAttributes }) => ["figure", HTMLAttributes, 0]
+  });
   var app = document.getElementById("app");
   var ImageWithAlt = src_default3.extend({
     addNodeView() {
@@ -24123,7 +24136,8 @@ ${prefix}
     }
     const rows = data.rows || [];
     wrap2.innerHTML = "";
-    const durable = data.durableMirror === "on" ? "Durable copy: on (Vercel Blob) - rows survive a cold start." : "Durable copy: off - these rows live only in this instance.";
+    const storeLabel = data.durableStore === "redis" ? "Redis" : data.durableStore === "blob" ? "Vercel Blob" : data.durableStore || "the durable store";
+    const durable = data.durableMirror === "on" ? `Durable copy: on (${storeLabel}) - rows survive a cold start.` : "Durable copy: off - these rows live only in this instance.";
     const health = data.ledgerHealth || null;
     const ledgerAlert = health && health.ok === false ? `<p class="ledger-alert" role="alert">The last ledger write failed: ${esc(health.lastError || "unknown error")}${health.lastErrorAt ? ` (${esc(health.lastErrorAt)})` : ""}. Any post published since then went out but has no row below.</p>` : "";
     const head = el(`<div class="ledger-head">
@@ -24578,6 +24592,8 @@ ${prefix}
         src_default2.configure({ heading: { levels: [2, 3, 4] }, link: false }),
         LinkWithRel.configure({ openOnClick: false }),
         ImageWithAlt.configure({ inline: false }),
+        Figure,
+        Figcaption,
         src_default4.configure({ placeholder: "Start writing... drop images anywhere. H2/H3 subheadings, links and lists all count toward your SEO score." })
       ],
       content: post.html || "",

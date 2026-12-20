@@ -1,4 +1,4 @@
-import { Editor } from '@tiptap/core';
+import { Editor, Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
@@ -17,6 +17,25 @@ const LinkWithRel = Link.extend({
       },
     };
   },
+});
+
+// A chart with a caption is a <figure> with a <figcaption>, not an image followed by a
+// loose paragraph. Without these two nodes the editor flattened every captioned chart on
+// paste: the caption survived as text but stopped being the image's caption, and a live
+// post went out with the chart bare. Both nodes render back to the same HTML Blogger gets.
+const Figcaption = Node.create({
+  name: 'figcaption',
+  content: 'inline*',
+  parseHTML: () => [{ tag: 'figcaption' }],
+  renderHTML: ({ HTMLAttributes }) => ['figcaption', HTMLAttributes, 0],
+});
+
+const Figure = Node.create({
+  name: 'figure',
+  group: 'block',
+  content: 'image figcaption',
+  parseHTML: () => [{ tag: 'figure' }],
+  renderHTML: ({ HTMLAttributes }) => ['figure', HTMLAttributes, 0],
 });
 
 const app = document.getElementById('app');
@@ -1004,6 +1023,8 @@ async function openEditor(id) {
       StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: false }),
       LinkWithRel.configure({ openOnClick: false }),
       ImageWithAlt.configure({ inline: false }),
+      Figure,
+      Figcaption,
       Placeholder.configure({ placeholder: 'Start writing... drop images anywhere. H2/H3 subheadings, links and lists all count toward your SEO score.' }),
     ],
     content: post.html || '',
