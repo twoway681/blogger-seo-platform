@@ -85,3 +85,5 @@ It also says nothing about quality beyond spam and ham. A decision model returns
 - The item set and its hash: `docs/desk/comparison/items.json`, seed 20261217, SHA-256 `91582147bdb4d6fb90f5f4c1505d3070a4b4344317f0bc37db2b8bd2f73f72ba`.
 
 Checked 19 December 2026: the pricing page for both models, the Decisions API's zero-output claim, and every figure in the table re-computed from the run file before publication.
+
+By AI Pulse

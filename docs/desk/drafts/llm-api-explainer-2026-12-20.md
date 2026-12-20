@@ -90,3 +90,5 @@ That is what "cost per decision" means, and it is why a cheaper token price is n
 - OpenAI, API pricing, read 20 December 2026. https://platform.openai.com/docs/pricing - "Prompts with more than 272K input tokens are priced at 2x input".
 
 Checked 20 December 2026: the token documentation, the models page for the context figures, the pricing page for all four rates, the Decisions API's zero-output claim, and the 272K threshold on OpenAI's table.
+
+By AI Pulse
