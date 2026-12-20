@@ -27847,7 +27847,14 @@ Reddit: ${d.intentUrls.reddit}`, null);
           if (!await askConfirm(`${err.data.message}
 
 Replace the live page anyway?`, "Replace the page")) return;
-          res = await api(`/posts/${state.post.id}/publish`, { method: "POST", body: { ...payload, confirmOverwriteLive: true } });
+          try {
+            res = await api(`/posts/${state.post.id}/publish`, { method: "POST", body: { ...payload, confirmOverwriteLive: true } });
+          } catch (retryErr) {
+            if (retryErr.status === 409 && retryErr.data && retryErr.data.error === "publish_gate_blocked") return gateBlocked(retryErr.data.check);
+            if (retryErr.status === 409 && retryErr.data && retryErr.data.error === "claims_blocked") return claimBlocked(retryErr.data && retryErr.data.check, mode, when2);
+            if (retryErr.status === 409) return toast(retryErr.data && retryErr.data.message || "Publishing was refused.");
+            throw retryErr;
+          }
           return res;
         }
         if (err.status === 409 && err.data && err.data.error === "publish_gate_blocked") return gateBlocked(err.data.check);

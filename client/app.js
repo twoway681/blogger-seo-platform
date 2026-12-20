@@ -1834,7 +1834,18 @@ async function publishOnce(mode, when, claimReview) {
       // the editor decide, rather than replacing a newer live page without saying so.
       if (err.status === 409 && err.data && err.data.error === 'stale_draft') {
         if (!(await askConfirm(`${err.data.message}\n\nReplace the live page anyway?`, 'Replace the page'))) return;
-        res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { ...payload, confirmOverwriteLive: true } });
+        // The retry is a publish like any other and can be refused in its own right - by
+        // the claim gate, the publish gate, or the wrong-blog check. Letting its refusal
+        // escape this handler is how an update ended as a silent nothing: the ledger had
+        // "blocked: 2 claims failed" while the screen showed no reason and no way forward.
+        try {
+          res = await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { ...payload, confirmOverwriteLive: true } });
+        } catch (retryErr) {
+          if (retryErr.status === 409 && retryErr.data && retryErr.data.error === 'publish_gate_blocked') return gateBlocked(retryErr.data.check);
+          if (retryErr.status === 409 && retryErr.data && retryErr.data.error === 'claims_blocked') return claimBlocked(retryErr.data && retryErr.data.check, mode, when);
+          if (retryErr.status === 409) return toast((retryErr.data && retryErr.data.message) || 'Publishing was refused.');
+          throw retryErr;
+        }
         return res;
       }
       // A refusal names its rule. Only a claims block gets the claim panel; a gate block
