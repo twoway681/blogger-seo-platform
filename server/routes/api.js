@@ -176,6 +176,31 @@ router.get('/blogs', requireAuth, async (req, res) => {
   }
 });
 
+// Staging a desk piece. The desk writes each piece as files in the repo; the app is what
+// publishes it, and until now the only way to move the body across was a person copying it into
+// the editor - which is how a body once got pasted into the wrong draft. The files travel with
+// the deployment (vercel.json includes docs/**), so the route reads them from there. Scoped to
+// the drafts directory, two extensions and a plain slug, so a request cannot walk out of it.
+const DESK_DRAFTS = path.join(config.paths.root, 'docs', 'desk', 'drafts');
+
+router.get('/desk/draft', requireAuth, async (req, res) => {
+  const name = String(req.query.name || '').trim();
+  if (!/^[a-z0-9][a-z0-9-]{2,80}$/.test(name)) {
+    return res.status(400).json({ error: 'bad_name', message: 'A draft name is a plain slug, e.g. llm-api-explainer-2026-12-20.' });
+  }
+  const kind = String(req.query.file || 'html');
+  const ext = kind === 'sources' ? '.sources.json' : '.html';
+  const file = path.join(DESK_DRAFTS, name + ext);
+  if (!file.startsWith(DESK_DRAFTS + path.sep)) return res.status(400).json({ error: 'bad_path' });
+  try {
+    const body = await require('fs/promises').readFile(file, 'utf8');
+    if (ext === '.html') return res.json({ name, html: body, bytes: body.length });
+    return res.json({ name, sources: JSON.parse(body) });
+  } catch (err) {
+    return res.status(404).json({ error: 'not_found', message: `No ${ext} for "${name}" in this deployment's desk drafts.` });
+  }
+});
+
 router.get('/blogs/:blogId/posts', requireAuth, async (req, res) => {
   try {
     const data = await provider.listPosts(req.user, req.params.blogId, saveTokens(req.user.id));

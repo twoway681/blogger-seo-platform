@@ -11,7 +11,7 @@
 <p>The asymmetry is the thing to notice: output costs six times input on Flash-Lite, and nothing at all on Decision 2, which generates no text.</p>
 <h2>Why does the same question cost different amounts?</h2>
 <p>Because the answer changes the token count, and because the interface decides whether there is an answer to pay for.</p>
-<p>On our run, a yes/no question about one SMS message used 153 input tokens through the Decisions API and produced no output tokens at all. The same question through the chat model used 119 input tokens and 6 output tokens, because it wrote a small JSON object back.</p>
+<p>On our run, a yes/no question about one SMS message used 153 input tokens through the Decisions API and produced no output tokens at all. The same question through the chat model used 119 input tokens and about 6 output tokens, because it wrote a small JSON object back.</p>
 <p>At list prices, that is $0.0153 per 1,000 decisions for the decision arm and $0.0386 for the chat arm. Of the chat arm's total, $0.0088 is the output - the JSON it wrote - and $0.0298 is the input. The decision arm's whole cost is input.</p>
 <p>That split is the practical lesson of the whole pricing model: <strong>you are paying for two things, and one of them is the model talking back.</strong> A decision interface removes the second one, which is why it can be cheaper per decision while charging a lower input rate as well.</p>
 <h2>What is a context window, and when does it start costing more?</h2>
