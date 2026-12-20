@@ -424,3 +424,22 @@ lives. A migration that silently starts from zero is a data loss dressed as a fi
 events inside them, not just objects), write that count into the change-log row, and either
 migrate it or name the file where the numbers still exist. After the switch, read the new store
 back and compare the two counts.
+
+## The snapshot must read the app's token, not a file beside it
+
+**From Main, 20 December.** The daily Search Console snapshot failed: `token refresh failed:
+invalid_grant`. It reads its refresh token from `/tmp/bsp/.rt`, a file last written on 12 December
+and dead since that night's revocation. The live token is in the app's own store, where every
+other Google call already gets it. So even a fresh reconnect would not have fixed the script - it
+would still have been reading the stale file.
+
+**The job.** Make `scripts/sc-snapshot.js` obtain its token the way the app does, and delete the
+`.rt` path so nobody trusts it again. Then do the reconnect through the app's own Reconnect
+button in the browser, on the account already signed in, so the token lands where the app uses it.
+
+**Not a data loss.** The missing 20 December capture costs the fresh-versus-final pair for one
+day; Search Console keeps its own history, so the numbers themselves are still there.
+
+**Standing clock.** The OAuth client is still in Testing, which is why tokens die on a seven-day
+schedule. The 25 December warning stands, and this recurs on that clock until the client is
+verified or the app stops depending on a refresh token Google expires.
