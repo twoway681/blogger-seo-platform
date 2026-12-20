@@ -388,9 +388,12 @@ async function mirror(row) {
     return row;
   }
   try {
-    await withTimeout(blobStore.put(row), 5000);
-    setDurable(row.id, blobStore.storeName());
+    // Say where the row lives before writing it, so the stored copy carries that
+    // answer too: a row that only learns its store after it is written is a row that
+    // says nothing about itself when it is read back later.
     row.durable = blobStore.storeName();
+    await withTimeout(blobStore.put(row), 5000);
+    setDurable(row.id, row.durable);
   } catch (err) {
     setDurable(row.id, `error: ${err.message}`.slice(0, 300));
     row.durable = `error: ${err.message}`;
@@ -516,8 +519,8 @@ async function setPresence(userId, id, presence, { at = null, row = null } = {})
 
 async function mirrorPresence(row) {
   try {
-    await withTimeout(blobStore.put(row), 5000);
     row.durable = blobStore.storeName();
+    await withTimeout(blobStore.put(row), 5000);
   } catch (err) {
     row.durable = `error: ${err.message}`.slice(0, 300);
     console.warn('[ledger] durable mirror failed:', err.message);
