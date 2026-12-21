@@ -1047,3 +1047,36 @@ Google's own words and the button, and the screenshot is with the parent.
 sees from a raw string to an explanation and one action; it does not restore access, and it cannot:
 only the account owner can re-consent. Until they do, nothing that touches Blogger works, and the
 honest state is that the platform is down for publishing while the blogs themselves are fine.
+
+## 2026-12-21 - the test suite stops reading the deployment's .env
+
+**Why.** `npm test` was 52 red all day and not one of the failures was a defect. `server/config.js`
+loaded `.env` unconditionally, so a checkout that had the deployment's environment sitting beside it
+ran every storage test against Vercel Blob: `objectStore` resolved to `blob` and the tests that
+assert against the local store got "This store does not exist" on writes and "Failed to fetch blob:
+400 Bad Request" on reads. Since the account was suspended on 20 December that was 51 tests. The
+52nd was `tests/ledger.test.js`, which asserted one write per publish - true before the attempt row
+was introduced, and wrong since: the flow now writes the same object twice, once when the publish
+starts and once when it finishes. A suite that is always 52 red is a suite nobody reads, and the
+next real regression lands inside that number.
+
+**Changed.** `server/config.js` loads `.env` for the app and never for a test run - it recognises one
+from `NODE_TEST_CONTEXT` (set by `node --test` in every test file's process), from `BLOGSMITH_TEST`,
+or from the process having been started on a `tests/*.test.js` file. `tests/setup.js`, run before
+each test file by `npm test`, deletes any storage or provider setting inherited from the shell so a
+box with the deployment's environment exported cannot reproduce the same failures from the other
+side, and prints one line naming what it ignored. `tests/ledger.test.js` now asserts one object at
+one pathname (and that the last write is the finished row) rather than one write. New
+`tests/env-isolation.test.js` pins both halves: a test run ignores `.env`, the app still reads it.
+`docs/platform/test-environment.md` is rewritten; the old "move .env aside" recipe was the workaround
+for this and is no longer needed.
+
+**Verified.** 456/456 with a `.env` carrying Blob tokens beside the checkout, 456/456 with the same
+tokens exported in the shell, 456/456 with neither. The same checkout before the change was 51 red
+with that `.env` and 1 red without it. Nothing in the app's runtime path changed, so there is nothing
+to deploy.
+
+**What this does not fix.** The suspended store. Drafts, ledger rows and theme snapshots written
+before 20 December are still inside it and still unreadable; the Redis migration in
+`docs/platform/storage-runbook.md` is the way out and this row does not touch it. Nor does it bring
+back the reader counts lost on 19 December.

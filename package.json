@@ -9,7 +9,7 @@
     "start": "node server/index.js",
     "dev": "npm run build && node server/index.js",
     "pretest": "node -e \"require('fs').existsSync('node_modules')||(console.error('node_modules is missing: run npm install first, or every test file fails with MODULE_NOT_FOUND and the run looks like 17 broken tests'),process.exit(1))\"",
-    "test": "node --test 'tests/*.test.js'"
+    "test": "node --require ./tests/setup.js --test 'tests/*.test.js'"
   },
   "dependencies": {
     "@tiptap/extension-table": "^3.34.0",

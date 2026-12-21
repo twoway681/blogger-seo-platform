@@ -215,13 +215,21 @@ test('with a Blob store configured each row is mirrored, and reads merge both si
     const blogs = await json(await call('GET', '/api/blogs'));
     const pub = await json(await call('POST', '/api/publish-now', { body: { blogId: blogs.items[0].id, ...FIELDS, mode: 'publish' } }));
 
-    assert.equal(calls.length, 1, 'one object per publish, never a shared document');
-    assert.match(calls[0].pathname, /^publish-ledger\/\d{4}-\d{2}-\d{2}\/pub_[a-z0-9]+\.json$/);
-    assert.equal(calls[0].options.access, 'private');
-    assert.equal(calls[0].options.addRandomSuffix, false);
-    assert.equal(calls[0].options.allowOverwrite, true);
-    assert.equal(calls[0].options.contentType, 'application/json');
-    const mirrored = JSON.parse(calls[0].body);
+    // The row is written when the publish starts and again when it finishes, so the object is
+    // written twice; what must hold is that both writes are the same object at the same
+    // pathname - one object per publish, never a read-modify-write of a shared document. The
+    // last write is the one a reader gets, so that is the row the rest of this test reads.
+    const pathnames = new Set(calls.map((c) => c.pathname));
+    assert.equal(pathnames.size, 1, 'one object per publish, never a shared document');
+    assert.equal(JSON.parse(calls[0].body).status, 'attempted', 'the row is written when the publish starts');
+    const final = calls[calls.length - 1];
+    assert.match(final.pathname, /^publish-ledger\/\d{4}-\d{2}-\d{2}\/pub_[a-z0-9]+\.json$/);
+    assert.equal(final.options.access, 'private');
+    assert.equal(final.options.addRandomSuffix, false);
+    assert.equal(final.options.allowOverwrite, true);
+    assert.equal(final.options.contentType, 'application/json');
+    const mirrored = JSON.parse(final.body);
+    assert.equal(mirrored.status, 'published', 'the finished row is what the durable copy holds');
     assert.equal(mirrored.url, pub.result.url);
     assert.equal(mirrored.focusKeyword, 'mobile photography tips');
     assert.equal(typeof mirrored.seoScore, 'number');

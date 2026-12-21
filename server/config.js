@@ -1,5 +1,21 @@
 'use strict';
-require('dotenv').config();
+// A test run owns its environment, so `.env` is loaded for the app and never for the suite.
+// A `.env` sitting beside the checkout carries whatever the deployment carries - real Blob
+// tokens, PROVIDER=google, PUBLISH_MODE=live - and dotenv would put all of it into every test
+// process before a test file can set its own. With a Blob token present `objectStore` resolves
+// to `blob`, so the storage tests talk to a real store instead of the local one they assert
+// against; while that store is suspended (20 December onward) that was 51 failures that had
+// nothing to do with the change under test, on top of one stale assertion. A suite that is
+// always red is a suite nobody reads, so the line is drawn here: `node --test` marks every
+// test file's process with NODE_TEST_CONTEXT, a file run by hand is recognised by its own
+// path, and BLOGSMITH_TEST forces it either way.
+function runningUnderTest() {
+  if (process.env.NODE_TEST_CONTEXT || process.env.BLOGSMITH_TEST) return true;
+  const main = (require.main && require.main.filename) || '';
+  return /[\\/]tests[\\/]/.test(main) || /\.test\.js$/.test(main);
+}
+
+if (!runningUnderTest()) require('dotenv').config();
 
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
