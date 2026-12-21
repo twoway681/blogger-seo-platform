@@ -110,8 +110,14 @@ async function get(url, init = {}) {
   // send one and back off before giving up.
   let last = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
+    // Every outbound call on the publish path needs a deadline. Node's fetch has none, so a
+    // stalled connection hangs the whole publish - which is what left the button counting to 122
+    // seconds on 21 December with no post and no error.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
     // eslint-disable-next-line no-await-in-loop
-    const res = await fetch(url, { ...init, headers: { 'user-agent': UA, ...(init.headers || {}) } });
+    const res = await fetch(url, { ...init, headers: { 'user-agent': UA, ...(init.headers || {}) }, signal: controller.signal })
+      .finally(() => clearTimeout(timer));
     if (res.status !== 429 && res.status < 500) return res;
     last = res;
     // eslint-disable-next-line no-await-in-loop

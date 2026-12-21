@@ -26125,7 +26125,7 @@ ${prefix}
     }
     return data;
   }
-  var PUBLISH_TIMEOUT_MS = 12e4;
+  var PUBLISH_TIMEOUT_MS = 45e3;
   async function apiWithTimeout(path, { method = "GET", body } = {}, ms = PUBLISH_TIMEOUT_MS) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), ms);
@@ -26143,7 +26143,7 @@ ${prefix}
       return data;
     } catch (err) {
       if (err && err.name === "AbortError") {
-        const e = new Error(`No answer from the server after ${Math.round(ms / 1e3)} seconds. The publish may still have completed - check the live blog before pressing Publish again.`);
+        const e = new Error(`No answer from the server after ${Math.round(ms / 1e3)} seconds, so this is not a confirmation and not a refusal: the post may or may not have published. Open the blog and look for it before pressing Publish again - the same draft will not be posted twice within two minutes.`);
         e.status = 0;
         throw e;
       }

@@ -120,7 +120,11 @@ async function api(path, { method = 'GET', body, form } = {}) {
 // The publish call gets a deadline of its own. A request that never answers leaves the
 // button spinning for ever, which reads as a hang; at the deadline it becomes an error the
 // editor can see, and the message says the post may still have gone through.
-const PUBLISH_TIMEOUT_MS = 120000;
+// A publish takes ten to twenty seconds. Two minutes of silence tells the person at the keyboard
+// nothing, and on 21 December a stuck request left the button counting to 122 seconds while the
+// post was never published and no row was written anywhere. Forty-five seconds is long enough for
+// a slow cold start and short enough to be an answer.
+const PUBLISH_TIMEOUT_MS = 45000;
 async function apiWithTimeout(path, { method = 'GET', body } = {}, ms = PUBLISH_TIMEOUT_MS) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
@@ -133,7 +137,7 @@ async function apiWithTimeout(path, { method = 'GET', body } = {}, ms = PUBLISH_
     return data;
   } catch (err) {
     if (err && err.name === 'AbortError') {
-      const e = new Error(`No answer from the server after ${Math.round(ms / 1000)} seconds. The publish may still have completed - check the live blog before pressing Publish again.`);
+      const e = new Error(`No answer from the server after ${Math.round(ms / 1000)} seconds, so this is not a confirmation and not a refusal: the post may or may not have published. Open the blog and look for it before pressing Publish again - the same draft will not be posted twice within two minutes.`);
       e.status = 0;
       throw e;
     }
