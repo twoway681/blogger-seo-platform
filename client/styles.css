@@ -386,3 +386,12 @@ body.modal-open { overflow: hidden; }
   background: #f6f6f2; border: 1px solid var(--line, #e3e3de); border-radius: 6px;
   padding: 0.8rem; font: 0.78rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+/* The update dialog's result panel: a block of lines, not the icon-plus-text row that
+   .notice is built for - as a flex row each line became its own narrow column. */
+.up-result { display: block; margin-top: 0.9rem; }
+.up-result.ok { background: #f2f7f1; border-color: #cfe3c9; border-left-color: var(--ok, #2f7d4f); }
+.up-result.bad { background: var(--warn-soft); }
+.up-result ul { margin: 0.25rem 0 0.35rem 1.1rem; padding: 0; }
+.up-result li { font-size: 0.78rem; line-height: 1.5; }
+.up-result code { font-size: 0.76rem; }

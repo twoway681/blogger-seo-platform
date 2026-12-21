@@ -27866,7 +27866,7 @@ Reddit: ${d.intentUrls.reddit}`, null);
     const checkRows = checks.map((c) => `<li>${c.ok ? "&#10003;" : "&#10007;"} ${esc(c.name)}: ${esc(String(c.detail || ""))}</li>`).join("");
     const warns = (res.gateWarnings || []).map((f) => `<li>${esc(f.rule)}: ${esc(f.message || "")}</li>`).join("");
     const r = res.revision || {};
-    return `<div class="notice">
+    return `<div class="notice up-result ok">
     <p><strong>${res.dryRun ? "Check only: nothing was sent." : "The page was updated in place."}</strong></p>
     <p class="hint">URL unchanged: ${esc(res.url || "")}</p>
     ${res.dryRun ? "" : `<p class="hint">Revision recorded ${esc(new Date(r.at).toLocaleString())} by ${esc(r.by || "")}</p>`}
@@ -27881,7 +27881,7 @@ Reddit: ${d.intentUrls.reddit}`, null);
     const data = err.data || {};
     const check = data.check || {};
     const items = [].concat(Array.isArray(check.violations) ? check.violations.map((v) => `${v.id || "claim"}: ${v.claim || v.message || ""}`) : []).concat(Array.isArray(check.failures) ? check.failures.map((f) => `${f.rule}: ${f.message || ""}`) : []);
-    return `<div class="notice">
+    return `<div class="notice up-result bad">
     <p><strong>Not updated${err.status ? ` (the server refused, ${err.status})` : ""}.</strong></p>
     <p class="gate-message">${esc(err.message || "No answer from the server.")}</p>
     ${items.length ? `<ul class="hint">${items.map((i2) => `<li>${esc(i2)}</li>`).join("")}</ul>` : ""}
@@ -27932,9 +27932,11 @@ Reddit: ${d.intentUrls.reddit}`, null);
           };
         }
         out.innerHTML = updateResultHtml(res);
+        out.scrollIntoView({ block: "nearest" });
         if (!res.dryRun) toast("Updated in place - the URL did not change.");
       } catch (err) {
         out.innerHTML = updateFailureHtml(err);
+        out.scrollIntoView({ block: "nearest" });
       } finally {
         buttons.forEach((b) => {
           b.disabled = false;

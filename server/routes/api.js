@@ -2064,13 +2064,22 @@ async function applyInPlaceUpdate(req, post, input, res) {
   // one this update happens to run at.
   let livePublishedAt = post.publishedAt || null;
   let liveUrl = null;
-  if (provider.isGoogle()) {
+  // The body a reader is actually being served. The draft record holds the editor's version,
+  // which may already carry changes that were never sent; the page a reader sees is the one
+  // this update replaces, so that is the body worth keeping. Found on a real post: the first
+  // update of a live page stored the edited draft as the "before" body, and the version on
+  // the blog - the only copy of what readers had - was not kept at all.
+  let liveHtml = null;
+  // Any provider that can read a post back is asked. One that cannot returns null, and the
+  // draft record is used, with `beforeSource: 'draft'` saying so.
+  if (post.bloggerPostId) {
     try {
       const live = await provider.getPost(req.user, post.blogId, post.bloggerPostId, saveTokens(req.user.id));
       if (live && live.published) livePublishedAt = live.published;
       if (live && live.url) liveUrl = live.url;
+      if (live && live.content) liveHtml = String(live.content);
     } catch (err) {
-      console.warn(`[update] could not read the live publish date, falling back to the stored one: ${err.message}`);
+      console.warn(`[update] could not read the live post, falling back to the stored record: ${err.message}`);
     }
   }
 
@@ -2132,9 +2141,11 @@ async function applyInPlaceUpdate(req, post, input, res) {
   // out is stored beside it. If the store cannot take it the update is refused: sending it would
   // destroy the only copy of the page as it stands.
   let kept = null;
+  const beforeHtml = liveHtml != null ? liveHtml : String(post.html || '');
+  const beforeSource = liveHtml != null ? 'live' : 'draft';
   if (!dryRun) {
     try {
-      const before = await revisions.put({ userId: req.user.id, postKey, html: String(post.html || '') });
+      const before = await revisions.put({ userId: req.user.id, postKey, html: beforeHtml });
       const after = await revisions.put({ userId: req.user.id, postKey, html: String(payload.content || '') });
       kept = { before, after };
     } catch (err) {
@@ -2215,6 +2226,9 @@ async function applyInPlaceUpdate(req, post, input, res) {
       after: { hash: kept.after.hash, bytes: kept.after.bytes, key: kept.after.key },
     } : null,
     restoredFrom: restore ? restore.hash : null,
+    // Where the kept body came from: the live page, or the draft record when the blog could
+    // not be read. A "draft" one is not what a reader saw, and the log says so.
+    beforeSource,
     seoScore: typeof analysis.score === 'number' ? analysis.score : null,
     claims: { blocking: Boolean(claims.blocking), blockingCount: claims.blockingCount || 0 },
     note,

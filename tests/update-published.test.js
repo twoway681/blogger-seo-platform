@@ -192,7 +192,16 @@ test('a dry run reports the gate failures instead of being refused', async () =>
 const crypto = require('crypto');
 const sha256 = (text) => crypto.createHash('sha256').update(String(text), 'utf8').digest('hex');
 
-test('an update keeps the body it replaced, and the log names both sides', async () => {
+// A provider that cannot read a post back (returns null). Used where the case under test is the
+// draft record's own body, so a live read cannot quietly change what "before" means.
+async function withoutLiveRead(fn) {
+  const provider = require('../server/blogger/provider');
+  const real = provider.getPost;
+  provider.getPost = async () => null;
+  try { return await fn(); } finally { provider.getPost = real; }
+}
+
+test('an update keeps the body it replaced, and the log names both sides', async () => withoutLiveRead(async () => {
   const { id } = await published('Kept guide');
   const before = await (await call('GET', `/api/posts/${id}`)).json();
   const res = await call('POST', `/api/posts/${id}/update-published`, {
@@ -211,7 +220,8 @@ test('an update keeps the body it replaced, and the log names both sides', async
   const stored = await (await call('GET', `/api/posts/${id}/revision-body?hash=${sha256(before.html)}`)).json();
   assert.equal(stored.verified, true, 'the store returns a body that matches its digest');
   assert.equal(stored.html, before.html, 'and it is the page as it stood before the update');
-});
+  assert.equal(out.revision.beforeSource, 'draft', 'with no live read available, the record says so');
+}));
 
 test('a stored body can be put back, and the restore is its own revision', async () => {
   const { id } = await published('Restore guide');
@@ -242,7 +252,7 @@ test('a restore from a digest this page never had is refused', async () => {
   assert.equal((await res.json()).error, 'revision_body_not_found');
 });
 
-test('the body an update sends carries one beacon and one JSON-LD block', async () => {
+test('the body an update sends carries one beacon and one JSON-LD block', async () => withoutLiveRead(async () => {
   const { id } = await published('Instrumented guide');
   await call('POST', `/api/posts/${id}/update-published`, {
     body: { html: body('<p>One more paragraph.</p>'), note: 'One more paragraph.' },
@@ -256,4 +266,27 @@ test('the body an update sends carries one beacon and one JSON-LD block', async 
   assert.equal(beacons, 1, `exactly one reader beacon in the body (got ${beacons})`);
   assert.equal(schema, 1, `exactly one JSON-LD block in the body (got ${schema})`);
   assert.equal(payload.published, undefined, 'an update that is not a re-stamp sends no new publish date');
+}));
+
+test('the body kept is the one that was live, not the local draft', async () => {
+  // A draft record holds the editor's version, which can already carry edits that were never
+  // sent. What a reader was served is the page the update replaces, so that is what is kept.
+  const provider = require('../server/blogger/provider');
+  const real = provider.getPost;
+  const LIVE = '<p>The page as it stands on the blog.</p><h2>Section</h2><p>Live text.</p>';
+  const { id } = await published('Live body guide');
+  provider.getPost = async () => ({ content: LIVE, published: null, url: null });
+  try {
+    const res = await call('POST', `/api/posts/${id}/update-published`, {
+      body: { html: body('<p>Changed after the live read.</p>'), note: 'A change made against the live page.' },
+    });
+    const out = await res.json();
+    assert.equal(res.status, 200, JSON.stringify(out));
+    assert.equal(out.revision.beforeHash, sha256(LIVE), 'the kept body is the live one');
+    assert.equal(out.revision.beforeSource, 'live');
+    const stored = await (await call('GET', `/api/posts/${id}/revision-body?hash=${sha256(LIVE)}`)).json();
+    assert.equal(stored.html, LIVE);
+  } finally {
+    provider.getPost = real;
+  }
 });
