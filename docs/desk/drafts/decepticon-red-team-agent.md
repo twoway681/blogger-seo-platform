@@ -3,11 +3,11 @@ slot: held - ready 17 Dec 2026, 08:05 IST; the editor's held queue assigns the s
 title: Decepticon: an AI red-team agent adds 2,614 stars in a day
 focus_keyword: AI red-team agent
 labels: AI, Open source
-sources: 7 fetched 17 Dec 2026, passages pasted in decepticon-red-team-agent.sources.json
+sources: 7 fetched 17 Dec 2026, the tracker re-read 20 Dec 2026, passages pasted in decepticon-red-team-agent.sources.json
 claim_gate: passes locally; every figure is quoted from a pasted passage, and every sentence that carries one links the page it came from
 internal_link: https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html - the managed agent harness; stand-in, no explainer page is live
 image: BitterSecurity, the Decepticon web workspace on the project's public sample run, from the repository's assets folder
-word_count: 1465 in the body; the checker counts the whole file
+word_count: 1435 in the body; the checker counts the whole file
 kill_if: an independent run of the XBOW set contradicts the project's figures, or a release changes the install steps before it is scheduled
 fallback: heygen-com/hyperframes, the open-source AI video editor by HeyGen (108,560 stars, 2,118 in the last day, Apache 2.0, a free Studio tier), if the editor wants a friendlier open-source story for the same slot
 subject: Decepticon, an open-source autonomous red-team agent climbing GitHub
@@ -38,11 +38,11 @@ It is not a one-click scanner. Running it means Docker and Compose v2 on macOS, 
 
 ## What the star numbers say, and what they do not
 
-The climb has been building for over a week rather than spiking today. A third-party tracker that samples the star counter every three hours records the repository on GitHub's daily trending list for six days since 6 December, with a peak rank of 1 on 15 December and a README change on 5 December ([githubtrending.today, read 17 December](https://githubtrending.today/repo/BitterSecurity/Decepticon/)). Every three-hour window in its table from 13 to 16 December shows a gain, the largest 379 stars in one window, while its daily row for 16 December reads "+0 Dec 16, 2026, partial", a day the tracker marks as not yet complete. It also records 564 stars on the day the repository entered the list, against a seven-day mean of 79 before that.
+The climb has been building for over a week rather than spiking today. A third-party tracker that samples the star counter every three hours shows the repository entering GitHub's daily trending list on 6 December, then returning on 15 December for a run that was still going when we read it, with a peak rank of 1 and a README change on 5 December, the day before it entered ([githubtrending.today](https://githubtrending.today/repo/BitterSecurity/Decepticon/)). Every window in its table from 13 to 16 December shows a gain, the largest 379 stars in one window, and no window in its record shows a drop.
 
 It is also not a launch. The newest release is v2.2.2, published on 28 October 2026 ([Decepticon releases](https://github.com/BitterSecurity/Decepticon/releases)), so the stars are arriving with no new version to point at. The repository page gives its creation date as 6 June 2025 ([repository page](https://github.com/BitterSecurity/Decepticon)).
 
-The two third-party readings of 16 December do not agree: the tracker puts the repository at 16,759 stars that day ([githubtrending.today, read 17 December](https://githubtrending.today/repo/BitterSecurity/Decepticon/)), while The Terminal quotes 17,201 from GitHub's API ([The Terminal, 16 December 2026](https://theterminal.space/security/decepticon-red-team-agent-17000-stars-abliterated-models)). The totals used here are the ones GitHub's own trending page showed on 17 December at 08:00 IST.
+The Terminal quotes 17,201 stars from GitHub's API on 16 December ([The Terminal, 16 December 2026](https://theterminal.space/security/decepticon-red-team-agent-17000-stars-abliterated-models)). The star totals in this piece are the ones GitHub's own trending page showed on 17 December at 08:00 IST.
 
 Stars are not installs, though, and nothing here measures use. The Terminal makes the point plainly: "A repository with 17,201 stars, 27 open issues and 66 open pull requests is popular, not necessarily widely deployed."
 
@@ -68,14 +68,14 @@ Three things would change this story. An independent run of the XBOW set, by any
 
 For the managed version of the same idea, our 12 December post on [Claude Managed Agents on Bedrock](https://blogsmithai.blogspot.com/2026/12/claude-agents-now-run-inside-aws-what.html) describes AWS running the agent harness inside a customer's own account. Decepticon is the other trade: you run the harness yourself, and you carry the authorization.
 
-Checked 17 December 2026: GitHub's daily trending list, the repository page, the README, the project site, its releases page, and two third-party write-ups from 16 December.
+Checked 17 December 2026: GitHub's daily trending list, the repository page, the README, the project site, its releases page, and two third-party write-ups from 16 December. The tracker was re-read on 20 December 2026.
 
 ## Sources
 
 - GitHub, "Trending repositories on GitHub today", read 17 December 2026 at 08:00 IST. https://github.com/trending?since=daily - "2,614 stars today" for BitterSecurity/Decepticon, 2,118 for heygen-com/hyperframes, 1,313 for mattpocock/skills; the same page lists 17,937 stars and 3,089 forks for the repository.
 - GitHub, BitterSecurity/Decepticon repository page, read 17 December 2026 at 08:00 IST. https://github.com/BitterSecurity/Decepticon - "Autonomous Hacking Agent for Red Team", "License: Apache License 2.0", "Created: 2025-06-06T12:55:02Z", contributors PurpleCHOIms and NetVar1337.
 - BitterSecurity, Decepticon README, read 17 December 2026 at 08:01 IST. https://github.com/BitterSecurity/Decepticon/blob/main/README.md - the XBOW table, "16 specialist agents", the OPPLAN and sandbox description, the install commands, the disclaimer.
-- Decepticon project site, read 17 December 2026 at 08:01 IST. https://decepticon.red - "Solo $19 / month", "Pro $39 / month", the pass-rate chart and "Figures as published by each project".
+- Decepticon project site, read 17 December 2026 at 08:01 IST. https://decepticon.red - "Solo $19 / month", "Pro $39 / month", and the pass-rate chart under the line "Figures as published by each project", which prints each tool's score: "Decepticon 98.08%", "Strix 96.15%", "Shannon white-box 96.15%", "PentestGPT 86.5%", "XBOW commercial 85%". The percentages in this piece are those published figures, quoted, not arithmetic on star counts.
 - GitHub, Decepticon releases, read 17 December 2026 at 08:01 IST. https://github.com/BitterSecurity/Decepticon/releases - "v2.2.2 ... 28 Oct 05:56".
 - The Terminal, "Decepticon, a 17,201-Star Red-Team Agent, Advertises 'Abliterated' Models in Its README", 16 December 2026. https://theterminal.space/security/decepticon-red-team-agent-17000-stars-abliterated-models
-- githubtrending.today, "BitterSecurity/Decepticon: 6 Days on GitHub Trending", read 17 December 2026. https://githubtrending.today/repo/BitterSecurity/Decepticon/ - "6 since Dec 6, 2026", "Peak rank 1 Dec 15, 2026", "README changed Dec 5, 2026", the three-hourly star table.
+- githubtrending.today, "BitterSecurity/Decepticon: 7 Days on GitHub Trending", read 17 December 2026 and re-read 20 December 2026. https://githubtrending.today/repo/BitterSecurity/Decepticon/ - "7 since Dec 6, 2026", "Peak rank 1 Dec 15, 2026", "README changed Dec 5, 2026", "Largest window +379", "Windows with a drop: 0", episodes "Dec 15-17, 2026: 3 days" and "Dec 6-9, 2026: 4 days", and the three-hourly star table. The page's star total is live, so this piece quotes no total from it.
