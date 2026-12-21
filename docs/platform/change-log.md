@@ -1080,3 +1080,43 @@ to deploy.
 before 20 December are still inside it and still unreadable; the Redis migration in
 `docs/platform/storage-runbook.md` is the way out and this row does not touch it. Nor does it bring
 back the reader counts lost on 19 December.
+
+## 2026-12-21 - a publish that dies leaves a row, and the snapshot stops using a copied token
+
+**Why.** Two failures with the same shape: the record of what happened lived somewhere that could
+quietly stop being true. A publish that died inside the serverless instance left no ledger row at
+all, because the row was written after the call returned - the instance is gone by then, so the
+morning showed an absence where an attempt had happened. And the daily Search Console snapshot had
+been failing with `invalid_grant` every night since 12 December while the app itself was publishing
+normally: `scripts/sc-snapshot.js` read a refresh token copied out of the app into `.rt` beside the
+repo, and a copied token drifts from the app it came from. The 20 December capture is still missing
+because of it.
+
+**Changed.** `server/` ledger and `client/app.js`: a publish now writes its attempt first - blog,
+slot, start time, status `attempted` - and the same row is finished with the outcome, so a row still
+reading `attempted` is a request that started and did not finish, and one attempt is still one row
+(46673bc). The first live publish after that commit lost its slot label, because the finishing entry
+carries none; the slot the attempt recorded is now kept (8dbf0de). The snapshot runs inside the app
+instead (`server/searchconsole/snapshot.js`, `GET /api/searchconsole/:blogId/snapshot`) on the same
+token path every other Google call uses, keeps the capture in the store at
+`sc-snapshots/<capturedAt>.jsonl` and returns a summary rather than pushing 250 rows through a
+browser tab (d484854, 11ae25b, 2dc09e1); `.rt` is gone from the script. The editor standards were
+brought in line with the desk's, section 12 and its seven subsections untouched (9d8d959), the desk's
+`plan-ai.md` brought current (b1a0e80), and `seo-measure` now checks a description for presence,
+length, a clean ending and its keyword, after a page went out with a description inside the ceiling
+and no keyword in it (128c336). The GPU Kill Switch hero was replaced in one in-place update, 558,049
+bytes on NVIDIA's CDN to 60,776 at 768w WebP with a 480w source, its credit and links taken from the
+page's own Sources block.
+
+**Verified.** First capture through the app, `2026-12-21T04:35:28Z`: 24 rows, 21 URLs inspected, both
+data states 200 with zero search rows for 18-20 December, two sitemaps, no errors. The served hero
+was re-fetched after the update and measures 60,776 bytes. The suite is 456/456, as the row above
+records: the 52 red that stood all day were the deployment's `.env` being read by a test run, not
+defects, and these changes were in that green run.
+
+**What this does not fix.** The attempted-row path has not been exercised by a live request that
+actually died - the mechanism is there, the proof is the next failure. The slot label has not yet
+been seen on a live publish either: the fix shipped after the 09:35 publish. The 20 December capture
+is not recoverable; the property had no impressions on 18-20 December, so the gap is empty rather
+than lost. And the snapshot is still only as good as the token: when Google revokes it, the route
+fails the way every other Google call fails, which is at least visible in one place now.
