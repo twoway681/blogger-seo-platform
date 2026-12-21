@@ -183,3 +183,77 @@ test('a dry run reports the gate failures instead of being refused', async () =>
   assert.ok(rules.includes('image-missing'), `the missing image is reported (got ${JSON.stringify(rules)})`);
   assert.ok(rules.includes('structure-h2'), 'and the missing sections');
 });
+
+// --- The original is kept ---------------------------------------------------
+// Blogger keeps no history, so an update that replaces a page destroys the body it replaced
+// unless we keep it. These hold the object store side: both bodies of a revision are stored
+// under their SHA-256, the log names them, and a stored body can be put back.
+
+const crypto = require('crypto');
+const sha256 = (text) => crypto.createHash('sha256').update(String(text), 'utf8').digest('hex');
+
+test('an update keeps the body it replaced, and the log names both sides', async () => {
+  const { id } = await published('Kept guide');
+  const before = await (await call('GET', `/api/posts/${id}`)).json();
+  const res = await call('POST', `/api/posts/${id}/update-published`, {
+    body: { html: body('<p>Second pass on the same page.</p>'), note: 'Added the second pass.' },
+  });
+  const out = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(out));
+
+  const log = await (await call('GET', `/api/posts/${id}/revisions`)).json();
+  assert.equal(log.count, 1, 'one revision');
+  assert.equal(log.original, sha256(before.html), 'the original body is named by its digest');
+  assert.equal(log.revisions[0].beforeHash, sha256(before.html));
+  assert.equal(log.revisions[0].afterHash, out.revision.bodyHash);
+  assert.ok(log.revisions[0].kept && log.revisions[0].kept.before.key, 'the stored keys are on the revision');
+
+  const stored = await (await call('GET', `/api/posts/${id}/revision-body?hash=${sha256(before.html)}`)).json();
+  assert.equal(stored.verified, true, 'the store returns a body that matches its digest');
+  assert.equal(stored.html, before.html, 'and it is the page as it stood before the update');
+});
+
+test('a stored body can be put back, and the restore is its own revision', async () => {
+  const { id } = await published('Restore guide');
+  const before = await (await call('GET', `/api/posts/${id}`)).json();
+  await call('POST', `/api/posts/${id}/update-published`, {
+    body: { html: body('<p>An edit that will be undone.</p>'), note: 'An edit that will be undone.' },
+  });
+  const log = await (await call('GET', `/api/posts/${id}/revisions`)).json();
+  const res = await call('POST', `/api/posts/${id}/update-published`, {
+    body: { restoreHash: log.original, note: 'Put the page back to the text it was published with.' },
+  });
+  const out = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(out));
+  assert.equal(out.restoredFrom, log.original);
+  const after = await (await call('GET', `/api/posts/${id}`)).json();
+  assert.ok(after.html.includes('1,250 tokens per second'), 'the original text is back');
+  assert.ok(!after.html.includes('An edit that will be undone'), 'and the edit is gone');
+  assert.equal(after.revisions.length, 2, 'the restore left a revision of its own');
+  assert.equal(after.revisions[1].restoredFrom, log.original);
+});
+
+test('a restore from a digest this page never had is refused', async () => {
+  const { id } = await published('Unknown digest guide');
+  const res = await call('POST', `/api/posts/${id}/update-published`, {
+    body: { restoreHash: 'a'.repeat(64), note: 'Restore something that is not there.' },
+  });
+  assert.equal(res.status, 404);
+  assert.equal((await res.json()).error, 'revision_body_not_found');
+});
+
+test('the body an update sends carries one beacon and one JSON-LD block', async () => {
+  const { id } = await published('Instrumented guide');
+  await call('POST', `/api/posts/${id}/update-published`, {
+    body: { html: body('<p>One more paragraph.</p>'), note: 'One more paragraph.' },
+  });
+  // The payload view reads the record's lastPayloadJson, which the update now writes: the body
+  // an update actually sent, not the one the first publish sent.
+  const payload = await (await call('GET', `/api/posts/${id}/payload`)).json();
+  const content = String(payload.content || '');
+  const beacons = content.split('/api/measure').length - 1;
+  const schema = content.split('BreadcrumbList').length - 1;
+  assert.equal(beacons, 1, `exactly one reader beacon in the body (got ${beacons})`);
+  assert.equal(schema, 1, `exactly one JSON-LD block in the body (got ${schema})`);
+  assert.equal(payload.published, undefined, 'an update that is not a re-stamp sends no new publish date');
+});

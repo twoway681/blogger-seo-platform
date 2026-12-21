@@ -12,8 +12,9 @@ checks counted as reader hits on it.
 | --- | --- |
 | `POST /api/desk/stage` | Body, sources, image URL, credit, title, description, keyword, labels. Holds the piece as a draft in the app. |
 | `POST /api/desk/publish` | Publishes a staged draft through the same path the app uses: gate, ledger, beacon, schema, sitemap, index observation. `{"mode":"dry_run"}` runs the gate and sends nothing. |
+| `POST /api/desk/update` | Updates a live page in place, keeping its URL: name it by `id` (draft id) or `url` (as the publish log records it). Same claim gate, same revision log, and the body it replaced is kept. `note` is required. `{"mode":"dry_run"}` reports without sending. |
 
-There is no third route. A desk token is refused on every other route - reading drafts, changing
+There is no fourth route. A desk token is refused on every other route - reading drafts, changing
 settings, the other blog, anything admin - and it is refused if it is presented as a session
 cookie. Those refusals are tests (`tests/desk-route.test.js`), not intentions.
 
@@ -27,7 +28,7 @@ curl -sX POST https://blogsmith-app.vercel.app/api/desk/token \
   -d '{"blogId":"4543694613019531946"}'
 ```
 
-The response carries the token, the blog it is scoped to, `scope: ["stage","publish"]`, and
+The response carries the token, the blog it is scoped to, `scope: ["stage","publish","update"]`, and
 `expiresAt` - **thirty days** from minting. Read the expiry and put it in the desk's calendar: a
 desk that finds out by failing at 09:00 has found out too late.
 
@@ -55,7 +56,7 @@ keep in step.
 
 ## What it does not do
 
-- It cannot update a live post in place. Re-saving a published page still needs a session.
 - It cannot read a draft back, list drafts, or reach another blog.
+- It updates a page but never creates one: a new piece goes through stage, then publish.
 - It expires. When it does, mint another from an authenticated session; there is no self-service
   renewal, by design.

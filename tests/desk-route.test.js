@@ -62,7 +62,7 @@ test('minting needs a blog, and prints the expiry it will have', async () => {
   const again = await call('POST', '/api/desk/token', { body: { blogId: 'fake-blog-1' } });
   const data = await again.json();
   assert.equal(data.blogId, 'fake-blog-1');
-  assert.deepEqual(data.scope, ['stage', 'publish']);
+  assert.deepEqual(data.scope, ['stage', 'publish', 'update']);
   const days = (Date.parse(data.expiresAt) - Date.now()) / 86400000;
   assert.ok(days > 29 && days < 31, `about thirty days, got ${days}`);
   assert.match(data.note, /password/i);
@@ -107,4 +107,73 @@ test('a desk token is refused for the other blog', async () => {
   });
   assert.equal(res.status, 403);
   assert.equal((await res.json()).error, 'out_of_scope');
+});
+
+// --- Updating a live page without a browser --------------------------------
+// An evergreen page keeps its URL and is revised. Until the desk route existed, a correction
+// meant Blogger's own editor, which skips the gate, the ledger, the beacon and the schema.
+
+const IMG = 'https://source.example/press/hero.png';
+const PAGE_BODY = (extra = '') => '<p>A guide that keeps its URL.</p>'
+  + `<figure><img src="${IMG}" alt="The publisher's art"></figure>`
+  + '<h2>What it is</h2><p>A game page.</p><h2>When</h2><p>Soon.</p>'
+  + extra
+  + '<p>Source: <a href="https://source.example/page">Publisher</a>.</p>';
+
+async function publishedOn(blogId, title) {
+  const created = await (await call('POST', '/api/posts', { body: { blogId, title } })).json();
+  await call('PUT', `/api/posts/${created.id}`, { body: { html: PAGE_BODY(), sources: [{ url: 'https://source.example/page', title: 'Publisher', text: 'The publisher says the page ships in spring.' }] } });
+  const pub = await (await call('POST', `/api/posts/${created.id}/publish`, { body: { mode: 'publish', imageSource: { url: IMG, credit: 'Publisher', licence: 'press kit' } } })).json();
+  assert.ok(pub.result && pub.result.url, `the fixture published (${JSON.stringify(pub).slice(0, 300)})`);
+  return { id: created.id, url: pub.result.url };
+}
+
+test('a desk updates its own live page in place, through the same gate and log', async () => {
+  assert.ok(deskToken, 'needs a minted token');
+  const { id, url } = await publishedOn('fake-blog-1', 'Desk evergreen');
+  const res = await call('POST', '/api/desk/update', {
+    body: { id, html: PAGE_BODY('<p>Updated: the page now names a release window.</p>'), note: 'Added the release window from the publisher page.' },
+    headers: { Authorization: `Bearer ${deskToken}`, Cookie: '' },
+  });
+  const out = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(out));
+  assert.equal(out.updatedInPlace, true);
+  assert.equal(out.url, url, 'the URL does not change');
+  assert.equal(out.revision.by, 'demo.creator@gmail.com', 'the desk token names who changed it');
+  assert.match(out.revision.beforeHash, /^[0-9a-f]{64}$/, 'and the body it replaced is kept');
+
+  const log = await (await call('GET', `/api/posts/${id}/revisions`)).json();
+  assert.equal(log.count, 1);
+});
+
+test('a desk update is refused for a page on the other blog', async () => {
+  assert.ok(deskToken, 'needs a minted token');
+  const { id } = await publishedOn('fake-blog-2', 'Other blog evergreen');
+  const res = await call('POST', '/api/desk/update', {
+    body: { id, html: PAGE_BODY('<p>Should not land.</p>'), note: 'Trying the other blog.' },
+    headers: { Authorization: `Bearer ${deskToken}`, Cookie: '' },
+  });
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).error, 'out_of_scope');
+});
+
+test('a desk update with no note is refused', async () => {
+  assert.ok(deskToken, 'needs a minted token');
+  const { id } = await publishedOn('fake-blog-1', 'Desk no note');
+  const res = await call('POST', '/api/desk/update', {
+    body: { id, html: PAGE_BODY('<p>No note.</p>') },
+    headers: { Authorization: `Bearer ${deskToken}`, Cookie: '' },
+  });
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'note_required');
+});
+
+test('a session is not a desk token on the update route', async () => {
+  const sid = String(cookie || '').split('; ').find((c) => c.startsWith('sid='));
+  assert.ok(sid, 'the test session exists');
+  const res = await call('POST', '/api/desk/update', {
+    body: { id: 'anything', note: 'x' },
+    headers: { Authorization: `Bearer ${sid.slice(4)}`, Cookie: '' },
+  });
+  assert.equal(res.status, 401);
 });

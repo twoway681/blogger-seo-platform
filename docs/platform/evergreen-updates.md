@@ -2,11 +2,15 @@
 
 Requirement, 16 December 2026: the games desk runs evergreen pages - one page per big
 game, updated in place, keeping its URL, re-stamped when the facts change. The app
-publishes new posts only, so today every evergreen update is a hand edit in Blogger and
-the ledger holds only the original publish. This note is the contract for the route that
-closes that gap. Nothing here is built yet.
+published new posts only, so every evergreen update was a hand edit in Blogger and the
+ledger held only the original publish. This note is the contract for the route that closes
+that gap.
 
-Order of work: after the publish-ledger durability fix, before the save-draft change.
+**Built, 21 December 2026.** The route, the revision store and the desk route are in
+`server/routes/api.js`; the bodies are kept by `server/posts/revisions.js`; the editor has
+"Update live post" and "Revision history" on any published draft; `tests/update-published.test.js`
+and `tests/desk-route.test.js` hold the contract below. What was added on top of the original
+contract is under "The original is kept" and "Desk access".
 
 ## Route
 
@@ -52,6 +56,37 @@ whose note does not name a fact change (a short list of cosmetic-only phrases is
 The revision list is the audit trail: what changed, when, and which desk agent did it.
 The body itself is not copied into the revision - the draft record already holds the
 current body, and the ledger row holds the payload that was sent.
+
+## The original is kept
+
+Blogger keeps no history: an update replaces the page and the body that was live a second
+earlier is gone. So both bodies of a revision go into the object store before the write, keyed
+by their SHA-256 (`post-revisions/<userId>/<postKey>/<sha256>.html`, where `postKey` is the
+draft id or the Blogger post id for a page the app has no draft for):
+
+- `beforeHash` - the body the update replaced, which is the page as a reader was seeing it;
+- `afterHash` - the body that was sent, equal to the revision's `bodyHash`.
+
+If the store cannot take them the update is refused (502 `revision_not_kept`) and nothing is
+sent, because sending it would destroy the only copy of the page.
+
+Two read routes make the kept bodies usable:
+
+- `GET /api/posts/:id/revisions` - the merged log (draft record and ledger row), with `original`,
+  the digest of the body the page was published with.
+- `GET /api/posts/:id/revision-body?hash=<sha256>` - the stored body, with `verified` saying the
+  stored text still hashes to its key.
+
+A restore is an ordinary update: send `restoreHash` instead of `html` and the stored body is
+composed, gated and sent like any other change, leaving its own revision with `restoredFrom`
+set. There is no separate rollback path to get wrong.
+
+## Desk access
+
+`POST /api/desk/update` takes the same body as the editor's route, plus either `id` (a draft id)
+or `url` (the live URL as the publish log records it), and a desk token. A desk token is scoped
+to one blog, and a page on another blog is refused with 403 `out_of_scope`. `scope` on a minted
+token is now `["stage", "publish", "update"]`.
 
 ## Ledger
 

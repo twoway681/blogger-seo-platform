@@ -26956,6 +26956,7 @@ ${prefix}
             <span class="publish-blog" id="publish-blog" title="blog id ${esc(post.blogId)}">to ${post.status === "published" || post.bloggerPostId ? esc((state.blogs.find((b) => String(b.id) === String(post.blogId)) || {}).name || post.blogId) : `<label class="sr-only" for="f-blog">Blog</label><select id="f-blog" title="Which blog this draft publishes to">${state.blogs.map((b) => `<option value="${esc(String(b.id))}"${String(b.id) === String(post.blogId) ? " selected" : ""}>${esc(b.name || b.url || b.id)}</option>`).join("")}</select>`}</span>
             <button class="btn-primary" id="pub-now">Publish now</button>
             <button class="btn-ghost" id="pub-draft">Save draft</button>
+            ${post.bloggerPostId && post.publishedUrl ? '<button class="btn-ghost" id="pub-update" title="Change the live page without changing its URL">Update live post</button>' : ""}
             <button class="btn-ghost publish-more-toggle" id="more-toggle" aria-expanded="false" aria-controls="publish-more">More</button>
           </div>
           <div class="publish-more" id="publish-more">
@@ -26968,6 +26969,7 @@ ${prefix}
             <button class="btn-ghost" id="repurpose">Repurpose for social</button>
             <button class="btn-ghost" id="share-kit">Share kit</button>
             <button class="btn-ghost" id="view-payload">View payload</button>
+            ${post.bloggerPostId && post.publishedUrl ? '<button class="btn-ghost" id="rev-history">Revision history</button>' : ""}
             <span class="save-state" id="save-state" role="status" aria-live="polite"></span>
             <div class="hint publish-hint" id="pub-hint"></div>
           </div>
@@ -27064,6 +27066,10 @@ ${prefix}
     });
     document.getElementById("pub-now").onclick = () => publish("publish");
     document.getElementById("pub-draft").onclick = () => publish("draft");
+    const updateBtn = document.getElementById("pub-update");
+    if (updateBtn) updateBtn.onclick = () => updatePublishedModal();
+    const historyBtn = document.getElementById("rev-history");
+    if (historyBtn) historyBtn.onclick = () => revisionsModal();
     const blogSel = document.getElementById("f-blog");
     if (blogSel) {
       blogSel.onchange = async () => {
@@ -27844,6 +27850,153 @@ Reddit: ${d.intentUrls.reddit}`, null);
       if (e.target === modal) modal.remove();
     };
     document.body.appendChild(modal);
+  }
+  function updateBodyFromEditor() {
+    const labels = String((document.getElementById("f-labels") || {}).value || "").split(",").map((t) => t.trim()).filter(Boolean);
+    return {
+      title: (document.getElementById("f-title") || {}).value || state.post.title || "",
+      html: state.editor ? state.editor.getHTML() : state.post.html,
+      labels,
+      sources: postSources(),
+      imageSource: editorImageSource()
+    };
+  }
+  function updateResultHtml(res) {
+    const checks = res.verification && Array.isArray(res.verification.checks) ? res.verification.checks : [];
+    const checkRows = checks.map((c) => `<li>${c.ok ? "&#10003;" : "&#10007;"} ${esc(c.name)}: ${esc(String(c.detail || ""))}</li>`).join("");
+    const warns = (res.gateWarnings || []).map((f) => `<li>${esc(f.rule)}: ${esc(f.message || "")}</li>`).join("");
+    const r = res.revision || {};
+    return `<div class="notice">
+    <p><strong>${res.dryRun ? "Check only: nothing was sent." : "The page was updated in place."}</strong></p>
+    <p class="hint">URL unchanged: ${esc(res.url || "")}</p>
+    ${res.dryRun ? "" : `<p class="hint">Revision recorded ${esc(new Date(r.at).toLocaleString())} by ${esc(r.by || "")}</p>`}
+    ${r.beforeHash ? `<p class="hint">Kept the body it replaced: <code>${esc(String(r.beforeHash).slice(0, 16))}</code></p>` : ""}
+    ${res.restoredFrom ? `<p class="hint">Restored from <code>${esc(String(res.restoredFrom).slice(0, 16))}</code></p>` : ""}
+    ${checkRows ? `<p class="hint">What the public page shows now:</p><ul class="hint">${checkRows}</ul>` : ""}
+    ${warns ? `<p class="hint">Gate notes:</p><ul class="hint">${warns}</ul>` : ""}
+  </div>`;
+  }
+  function updateFailureHtml(err) {
+    const data = err.data || {};
+    const check = data.check || {};
+    const items = [].concat(Array.isArray(check.violations) ? check.violations.map((v) => `${v.id || "claim"}: ${v.claim || v.message || ""}`) : []).concat(Array.isArray(check.failures) ? check.failures.map((f) => `${f.rule}: ${f.message || ""}`) : []);
+    return `<div class="notice">
+    <p><strong>Not updated${err.status ? ` (the server refused, ${err.status})` : ""}.</strong></p>
+    <p class="gate-message">${esc(err.message || "No answer from the server.")}</p>
+    ${items.length ? `<ul class="hint">${items.map((i2) => `<li>${esc(i2)}</li>`).join("")}</ul>` : ""}
+    <p class="hint">The live page is as it was. Nothing was changed by this attempt.</p>
+  </div>`;
+  }
+  function updatePublishedModal({ restoreHash = null } = {}) {
+    const post = state.post;
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal">
+    <h3>Update the live page</h3>
+    <p class="hint">The page keeps its URL: <a href="${esc(post.publishedUrl)}" target="_blank" rel="noopener">${esc(post.publishedUrl)}</a></p>
+    <p class="hint">The same gate as a publish runs on the new body, and the body it replaces is kept so the change can be put back.</p>
+    ${restoreHash ? `<p class="gate-message">Putting back the stored body <code>${esc(String(restoreHash).slice(0, 12))}</code>.</p>` : ""}
+    <label for="up-note">What changed, and why</label>
+    <textarea id="up-note" rows="3" placeholder="Corrected the release date: the publisher's page now says 12 March."></textarea>
+    <label class="check"><input type="checkbox" id="up-restamp" /> <span class="label">The facts changed: re-stamp the publish date</span></label>
+    <p class="hint">A new date tells the reader the page is current, so the note has to name the fact that changed. "Typo" will be refused.</p>
+    <div class="row">
+      <button class="btn-ghost" type="button" data-act="cancel">Cancel</button>
+      <button class="btn-ghost" type="button" data-act="dry">Check only</button>
+      <button class="btn-primary" type="button" data-act="send">Update the page</button>
+    </div>
+    <div id="up-result"></div>
+  </div></div>`);
+    const out = modal.querySelector("#up-result");
+    const send = async (mode) => {
+      const note = String((modal.querySelector("#up-note") || {}).value || "").trim();
+      if (!note) return toast("Say what changed: an update without a note is refused.", "alert");
+      const restamp = Boolean((modal.querySelector("#up-restamp") || {}).checked);
+      const body = { ...updateBodyFromEditor(), note };
+      if (restoreHash) body.restoreHash = restoreHash;
+      if (restamp) body.publishedAt = (/* @__PURE__ */ new Date()).toISOString();
+      if (mode === "dry_run") body.mode = "dry_run";
+      const buttons = [...modal.querySelectorAll("button[data-act]")];
+      buttons.forEach((b) => {
+        b.disabled = true;
+      });
+      out.innerHTML = `<p class="hint">${mode === "dry_run" ? "Checking the change..." : "Sending the change..."}</p>`;
+      try {
+        const res = await apiWithTimeout(`/posts/${post.id}/update-published`, { method: "POST", body }, PUBLISH_TIMEOUT_MS);
+        if (!res.dryRun) {
+          state.post = {
+            ...state.post,
+            title: body.title,
+            html: body.html,
+            labels: JSON.stringify(body.labels),
+            revisions: (state.post.revisions || []).concat([res.revision])
+          };
+        }
+        out.innerHTML = updateResultHtml(res);
+        if (!res.dryRun) toast("Updated in place - the URL did not change.");
+      } catch (err) {
+        out.innerHTML = updateFailureHtml(err);
+      } finally {
+        buttons.forEach((b) => {
+          b.disabled = false;
+        });
+      }
+    };
+    modal.querySelector("[data-act=send]").onclick = () => send("publish");
+    modal.querySelector("[data-act=dry]").onclick = () => send("dry_run");
+    modal.querySelector("[data-act=cancel]").onclick = () => modal.close();
+  }
+  async function revisionsModal() {
+    const post = state.post;
+    let data;
+    try {
+      data = await api(`/posts/${post.id}/revisions`);
+    } catch (err) {
+      return toast(`Could not read the revision log: ${err.message}`, "alert");
+    }
+    const rows = (data.revisions || []).map((r, i2) => {
+      const changed = [r.titleChanged && "title", r.bodyChanged && "body", r.labelsChanged && "labels", r.publishedAtChanged && "publish date"].filter(Boolean).join(", ") || "nothing recorded";
+      return `<div class="rev-row">
+      <p><strong>Revision ${i2 + 1}</strong> <span class="hint">${esc(new Date(r.at).toLocaleString())} by ${esc(r.by || "")}</span></p>
+      <p>${esc(r.note || "")}</p>
+      <p class="hint">Changed: ${esc(changed)}${r.restoredFrom ? " (a restore)" : ""}</p>
+      <div class="row">
+        ${r.beforeHash ? `<button class="btn-ghost" type="button" data-view="${esc(r.beforeHash)}">See the page before this</button>
+        <button class="btn-ghost" type="button" data-restore="${esc(r.beforeHash)}">Put that version back</button>` : ""}
+      </div>
+    </div>`;
+    }).join("");
+    const modal = openModal(`<div class="modal-backdrop"><div class="modal">
+    <h3>Revision history</h3>
+    <p class="hint">${data.count ? `${data.count} revision${data.count === 1 ? "" : "s"} on this page. The body each one replaced is kept, so any of them can be read or put back.` : "No revisions yet: this page has not been changed since it was published."}</p>
+    ${data.original ? `<p class="hint">The body as published: <code>${esc(String(data.original).slice(0, 16))}</code></p>` : ""}
+    <div class="rev-list">${rows}</div>
+    <div class="row"><button class="btn-primary" type="button" data-act="close">Close</button></div>
+  </div></div>`);
+    modal.querySelector("[data-act=close]").onclick = () => modal.close();
+    modal.querySelectorAll("[data-view]").forEach((b) => {
+      b.onclick = () => showRevisionBody(b.dataset.view);
+    });
+    modal.querySelectorAll("[data-restore]").forEach((b) => {
+      b.onclick = () => {
+        const hash = b.dataset.restore;
+        modal.close();
+        updatePublishedModal({ restoreHash: hash });
+      };
+    });
+  }
+  async function showRevisionBody(hash) {
+    try {
+      const body = await api(`/posts/${state.post.id}/revision-body?hash=${encodeURIComponent(hash)}`);
+      const modal = openModal(`<div class="modal-backdrop"><div class="modal">
+      <h3>The stored body</h3>
+      <p class="hint">${esc(String(body.bytes))} bytes. The digest matches the body: ${body.verified ? "yes" : "no"}.</p>
+      <pre class="rev-body"></pre>
+      <div class="row"><button class="btn-primary" type="button" data-act="close">Close</button></div>
+    </div></div>`);
+      modal.querySelector(".rev-body").textContent = String(body.html || "");
+      modal.querySelector("[data-act=close]").onclick = () => modal.close();
+    } catch (err) {
+      toast(`Could not read that body: ${err.message}`, "alert");
+    }
   }
   function editorImageSource() {
     const credit = String((document.getElementById("f-img-credit") || {}).value || "").trim();

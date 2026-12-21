@@ -56,6 +56,7 @@ const { findOrphans } = require('../links/orphans');
 const money = require('../monetize/kit');
 const { buildShareKit } = require('../distribution/sharekit');
 const ledger = require('../ledger');
+const revisions = require('../posts/revisions');
 const stats = require('../stats');
 const fs = require('fs');
 const path = require('path');
@@ -269,9 +270,9 @@ router.post('/desk/token', requireAuth, (req, res) => {
   res.json({
     token,
     blogId,
-    scope: ['stage', 'publish'],
+    scope: ['stage', 'publish', 'update'],
     expiresAt: exp,
-    note: `Bearer token for blog ${blogId}, stage and publish only. Treat it like a password: it can publish to that blog until ${exp}. Rotating SESSION_SECRET revokes every desk token at once.`,
+    note: `Bearer token for blog ${blogId}, stage, publish and update only. Treat it like a password: it can publish to that blog until ${exp}. Rotating SESSION_SECRET revokes every desk token at once.`,
   });
 });
 
@@ -338,6 +339,30 @@ router.post('/desk/publish', requireDesk, async (req, res) => {
     const status = err.status || 500;
     res.status(status).json({ error: err.code || 'publish_failed', message: err.message, check: err.check || null });
   }
+});
+
+// Update a live page in place, without a browser. An evergreen page keeps its URL and is
+// revised, and until this route existed the only way to correct one was Blogger's own editor,
+// which skips the gate, the ledger, the beacon and the schema. Name the page by its draft id or
+// its live URL; the token's blog decides what it may touch.
+router.post('/desk/update', requireDesk, async (req, res) => {
+  const b = req.body || {};
+  let post = null;
+  if (b.id) post = await drafts.get(req.user.id, String(b.id));
+  else if (b.url) post = await livePostByUrl(req, String(b.url));
+  if (!post) {
+    return res.status(404).json({
+      error: 'post_not_found',
+      message: 'Name the page by its draft id, or by its live URL as the publish log records it.',
+    });
+  }
+  if (String(post.blogId) !== req.desk.blogId) {
+    return res.status(403).json({
+      error: 'out_of_scope',
+      message: `This token is for blog ${req.desk.blogId} only; that page belongs to ${post.blogId}.`,
+    });
+  }
+  return applyInPlaceUpdate(req, post, b, res);
 });
 
 // --- Local drafts ------------------------------------------------------
@@ -1746,21 +1771,46 @@ function resolveImageSource({ requested = null, stored = null, html = '' } = {})
   return { url, credit, licence: String(req.licence || kept.licence || '').trim(), from: 'field' };
 }
 
-// A live post the ledger knows but this instance has no draft for - every AI Pulse post, since
-// that blog's posts reach us through the reconciler. The body comes from Blogger itself, so an
-// update is composed against what is actually served rather than against nothing.
-async function livePostForUpdate(req) {
-  // The row may live only in the durable mirror: an instance that never served the publish
-  // has no local copy, and that is the normal case for a post the reconciler recorded.
-  let row = ledger.getPublish(req.user.id, req.params.id);
+// The ledger row for a page, from this instance or the durable mirror. An instance that never
+// served the publish has no local copy, and that is the normal case for a post the reconciler
+// recorded.
+async function ledgerRowFor(req, id) {
+  let row = ledger.getPublish(req.user.id, id);
   if (!row) {
     try {
       const rows = await ledger.listPublishes({ limit: 2000 });
-      row = (rows || []).find((r) => String(r.id) === String(req.params.id)) || null;
+      row = (rows || []).find((r) => String(r.id) === String(id)) || null;
     } catch (err) {
-      console.warn(`[update] could not read the durable ledger for ${req.params.id}: ${err.message}`);
+      console.warn(`[update] could not read the durable ledger for ${id}: ${err.message}`);
     }
   }
+  return row || null;
+}
+
+// The URL a row is found by, however it was typed: scheme, www, trailing slash and query do
+// not decide which page a desk means.
+function normalizePublishUrl(value) {
+  return String(value || '').trim()
+    .replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/[#?].*$/, '').replace(/\/+$/, '')
+    .toLowerCase();
+}
+
+async function livePostByUrl(req, url) {
+  const want = normalizePublishUrl(url);
+  if (!want) return null;
+  let rows = [];
+  try { rows = await ledger.listPublishes({ limit: 2000 }); } catch (err) {
+    console.warn(`[update] could not read the durable ledger for ${url}: ${err.message}`);
+  }
+  // listPublishes is already scoped to the signed-in owner, so a match here is this account's row.
+  const found = (rows || []).find((r) => r && r.url && normalizePublishUrl(r.url) === want) || null;
+  return found ? livePostFromRow(req, found) : null;
+}
+
+// A live post the ledger knows but this instance has no draft for - every AI Pulse post, since
+// that blog's posts reach us through the reconciler. The body comes from Blogger itself, so an
+// update is composed against what is actually served rather than against nothing.
+async function livePostFromRow(req, row) {
   if (!row || !row.bloggerPostId || !row.url) return null;
   let content = '';
   let published = row.publishedAt || null;
@@ -1795,10 +1845,20 @@ async function livePostForUpdate(req) {
   };
 }
 
+async function livePostForUpdate(req) {
+  const row = await ledgerRowFor(req, req.params.id);
+  return row ? livePostFromRow(req, row) : null;
+}
+
 router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   const post = (await drafts.get(req.user.id, req.params.id)) || (await livePostForUpdate(req));
   if (!post) return res.status(404).json({ error: 'post_not_found' });
-  const input = req.body || {};
+  return applyInPlaceUpdate(req, post, req.body || {}, res);
+});
+
+// The update itself, shared by the editor's route and the desk route: one path, one gate, one
+// revision log, whether a person at a browser or a desk agent asked for it.
+async function applyInPlaceUpdate(req, post, input, res) {
   const note = String(input.note || '').trim();
   if (!note) {
     return res.status(400).json({
@@ -1814,13 +1874,30 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
   }
 
   const dryRun = input.mode === 'dry_run';
+  // The page a revision body is stored under: the draft id, or the Blogger post id for a page
+  // this app has no draft record for.
+  const postKey = String(post.id || post.bloggerPostId);
+  // A restore is an update like any other: the body comes from the revision store instead of
+  // the request, the same gate runs on it, and it leaves its own revision. Keeping the original
+  // is only worth something if putting it back is an ordinary action.
+  let restore = null;
+  if (input.restoreHash) {
+    try {
+      restore = await revisions.get({ userId: req.user.id, postKey, hash: String(input.restoreHash) });
+    } catch (err) {
+      return res.status(400).json({ error: 'restore_hash_invalid', message: err.message });
+    }
+    if (!restore) {
+      return res.status(404).json({ error: 'revision_body_not_found', message: 'No stored body has that digest for this page.' });
+    }
+  }
   const title = input.title !== undefined ? String(input.title) : post.title;
   // An in-place update is still a publish: the page must carry the reader beacon, and a piece
   // that reached the blog through Blogger's own editor carries none, so its own desk checks
   // counted as reader hits. The beacon is appended here, from the same snippet the publish path
   // uses, before the change comparison - so an update whose only change is the beacon is a real
   // change rather than "nothing changed".
-  let html = input.html !== undefined ? String(input.html) : post.html;
+  let html = restore ? restore.html : (input.html !== undefined ? String(input.html) : post.html);
   if (config.measure.enabled && !measure.hasSnippet(html)) {
     const snippet = measure.measureSnippet({ endpoint: config.measure.endpoint });
     if (snippet) html = `${html}\n${snippet}`;
@@ -1946,6 +2023,25 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     ));
   }
 
+  // The original is kept. Blogger keeps no history, so the body this update is about to replace
+  // goes into the object store under its SHA-256 before anything is sent, and the body that goes
+  // out is stored beside it. If the store cannot take it the update is refused: sending it would
+  // destroy the only copy of the page as it stands.
+  let kept = null;
+  if (!dryRun) {
+    try {
+      const before = await revisions.put({ userId: req.user.id, postKey, html: String(post.html || '') });
+      const after = await revisions.put({ userId: req.user.id, postKey, html: String(payload.content || '') });
+      kept = { before, after };
+    } catch (err) {
+      console.warn(`[update] the page as it stands could not be stored, so the update was not sent: ${err.message}`);
+      return res.status(502).json({
+        error: 'revision_not_kept',
+        message: `The update was not sent: the page as it stands could not be stored (${err.message}), and sending it would replace the only copy. Nothing changed on the blog.`,
+      });
+    }
+  }
+
   let verification = null;
   let publishedAtCheck = null;
   // The page this revision is verified at and recorded against. A row for a post published
@@ -2006,6 +2102,15 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
       restored: publishedAtCheck ? Boolean(publishedAtCheck.restored) : null,
     },
     bodyHash: sha256(payload.content),
+    // The two bodies this revision connects: what the page said before the write and what it
+    // says after. Both are in the object store, so a revision can be read back or restored.
+    beforeHash: kept ? kept.before.hash : null,
+    afterHash: kept ? kept.after.hash : null,
+    kept: kept ? {
+      before: { hash: kept.before.hash, bytes: kept.before.bytes, key: kept.before.key },
+      after: { hash: kept.after.hash, bytes: kept.after.bytes, key: kept.after.key },
+    } : null,
+    restoredFrom: restore ? restore.hash : null,
     seoScore: typeof analysis.score === 'number' ? analysis.score : null,
     claims: { blocking: Boolean(claims.blocking), blockingCount: claims.blockingCount || 0 },
     note,
@@ -2026,6 +2131,9 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
         revisions,
         seoJson: JSON.stringify(analysis),
         claimsJson: JSON.stringify(claims),
+        // What was actually sent, so the payload view shows the update rather than the last
+        // publish, and a reader of the record can see the JSON-LD and the beacon that went out.
+        lastPayloadJson: JSON.stringify(payload),
       });
     } catch (err) {
       draftSaveError = err.message;
@@ -2061,7 +2169,62 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
     gateWarnings: failures,
     measure: { instrumented: Boolean(readerInstrumented), endpoint: config.measure.enabled ? config.measure.endpoint : null },
     ledger: ledgerRow ? { id: ledgerRow.id, revisionCount: ledgerRow.revisionCount, lastRevisedAt: ledgerRow.lastRevisedAt } : null,
+    // The two bodies this revision connects, by digest: the page before the write and after it.
+    kept: kept ? { before: kept.before.hash, after: kept.after.hash } : null,
+    restoredFrom: restore ? restore.hash : null,
     draftSaveError,
+  });
+}
+
+// The revision log for a page, with the digest of the body it replaced. The draft record and the
+// ledger row each hold the revisions written by the instance that served the update, so the list
+// is merged by time: a revision is never lost because a different instance wrote the other copy.
+router.get('/posts/:id/revisions', requireAuth, async (req, res) => {
+  const post = (await drafts.get(req.user.id, req.params.id)) || (await livePostForUpdate(req));
+  if (!post) return res.status(404).json({ error: 'post_not_found' });
+  const row = await ledgerRowFor(req, req.params.id);
+  const fromDraft = Array.isArray(post.revisions) ? post.revisions : [];
+  const fromLedger = row && Array.isArray(row.revisions) ? row.revisions : [];
+  const byAt = new Map();
+  for (const r of [...fromLedger, ...fromDraft]) if (r && r.at) byAt.set(r.at, r);
+  const list = [...byAt.values()].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  res.json({
+    postId: post.id,
+    bloggerPostId: post.bloggerPostId,
+    url: post.publishedUrl,
+    count: list.length,
+    // The body the first revision replaced is the page as it was published.
+    original: list.length ? (list[0].beforeHash || null) : null,
+    revisions: list,
+  });
+});
+
+// The body behind a revision, by digest. A page can be hashed and compared with the hash a
+// revision recorded, so this is also how "is the live page still what we sent" is answered
+// without trusting the record.
+router.get('/posts/:id/revision-body', requireAuth, async (req, res) => {
+  const post = (await drafts.get(req.user.id, req.params.id)) || (await livePostForUpdate(req));
+  if (!post) return res.status(404).json({ error: 'post_not_found' });
+  const hash = String(req.query.hash || '');
+  if (!revisions.HASH_RE.test(hash)) {
+    return res.status(400).json({ error: 'hash_invalid', message: 'A revision body is named by its SHA-256, hex encoded.' });
+  }
+  const postKey = String(post.id || post.bloggerPostId);
+  let body = null;
+  try {
+    body = await revisions.get({ userId: req.user.id, postKey, hash });
+  } catch (err) {
+    return res.status(502).json({ error: 'object_store_error', message: err.message });
+  }
+  if (!body) return res.status(404).json({ error: 'revision_body_not_found', message: 'No stored body has that digest for this page.' });
+  res.json({
+    hash: body.hash,
+    bytes: body.bytes,
+    key: body.key,
+    // The store is content-addressed, so this should always be true; it is checked rather than
+    // assumed because a body that does not match its hash is not evidence of anything.
+    verified: revisions.digest(body.html) === body.hash,
+    html: body.html,
   });
 });
 
