@@ -1227,8 +1227,21 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     }
     if (!payload.published && before && before.published) payload.published = new Date(before.published).toISOString();
     const stateBefore = bloggerPostState(before);
-    result = await provider.updatePost(user, post.blogId, post.bloggerPostId, payload, saveTokens(user.id));
-    result = { ...(result || {}), id: post.bloggerPostId, updatedInPlace: true };
+    try {
+      result = await provider.updatePost(user, post.blogId, post.bloggerPostId, payload, saveTokens(user.id));
+      result = { ...(result || {}), id: post.bloggerPostId, updatedInPlace: true };
+    } catch (err) {
+      // The record points at a post the blog no longer has - deleted in Blogger by hand, or a
+      // draft someone cleared. Updating it can only fail forever, and a piece that cannot be
+      // published because of a dead id is a piece the desk loses. The id is dropped and the
+      // publish becomes an insert, which is what the caller asked for in the first place.
+      if (!/not found|notFound|404/i.test(err.message || '')) throw err;
+      console.warn(`[publish] post ${post.bloggerPostId} is not on the blog any more, so this publish inserts a new post: ${err.message}`);
+      const stale = post.bloggerPostId;
+      if (post.id) { try { await drafts.update(user.id, post.id, { bloggerPostId: null, publishedUrl: null }); } catch (e) { /* the write below still stands */ } }
+      result = await provider.insertPost(user, post.blogId, payload, saveTokens(user.id));
+      result = { ...(result || {}), replacedMissingPostId: String(stale) };
+    }
     // A PATCH updates a post; it does not publish one. When Blogger holds the piece as a
     // draft, the write above leaves it a draft, and the only write that turns it into a page
     // is posts.publish. On 21 December a piece that had been saved as a draft was published
