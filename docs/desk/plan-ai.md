@@ -57,6 +57,17 @@ Constraints the board works inside: two slots a day and no third publish, the he
 anything publishable that does not fit, and Saturday's sourcing deadline at Friday 20:00 so
 the board that evening can pick from sourced candidates rather than hopes.
 
+### The queue rule for same-day drafts
+
+A draft written for a same-day slot does not publish until a standards read has happened on it.
+Standards runs the extra reads at **09:15** for the 09:30 slot and **18:45** for the 19:30 slot,
+because a piece written after the 08:00 run has had nothing read it - which is how a wrong month
+reached a live page on 17 December, in the FTC piece written after 08:00 and published at 09:59.
+
+If the read blocks, **the slot is missed rather than the block shipped.** A missing slot is
+reported as a miss with the block that caused it; a blocked claim published is a correction on a
+live page, which costs more.
+
 ### The morning meeting, 07:45 IST
 
 It executes the board's call; it does not re-decide. Its work:
@@ -279,23 +290,206 @@ Standards: no veto line filed for the two picks. The blocks that were open tonig
 
 SEO intent, from `docs/desk/seo.md` §3: Decepticon serves `ai red team agent` (typed variants "ai red team agents", "ai red team agent github", "decepticon github"); Lyria 4 serves `lyria 4` ("lyria 4 google", "lyria 4 vs suno", "lyria 4 release date").
 
-### Saturday 19 December: two committed, one sourced so far
+### Medium as a topic source, from 21 December for a week
 
-**09:30 the TRACE Act.** Sourced, in hand.
+Gsh's instruction, 20 December: Medium becomes a topic source for AI Pulse, for one week.
 
-**19:30 is open.** Two are committed because two a day is what Gsh was promised for the week,
-and Saturday is inside that week. The second either lands by Friday 20:00 or Saturday reports
-a miss.
+- **Each morning, look at what is actually being read on Medium in AI** - posts with real
+  engagement, not the newest - and pick subjects worth covering.
+- **Write our own piece on that subject from primary sources**, exactly as now.
+- **Take the topic, never their text, their framing or their numbers.** Every claim traces to a
+  primary source or it does not go in. Much of what is on Medium is AI-written and wrong, so a
+  Medium post is a signal that a subject has an audience, not evidence about the subject.
+- **Two posts a day, same slots.** The scan is folded into the morning meeting, not a separate
+  pass. A day it produces nothing worth writing is reported as a thin day, not padded.
 
-The candidates, in the order they are being chased: the New York Times-Google deal (needs both
-companies' own statements), then Sakana Code (needs the licence read off the repository), then
-Oracle capex if its fixes hold. The 19:45 checkpoint tomorrow confirms which is actually
-sourced; the 20:30 board picks one.
+The scan's output goes into `candidates-ai.md` like any other candidate, with the Medium post's
+engagement as the "why it matters to a builder" evidence and the primary source named separately.
+An item whose only source is the Medium post is not a candidate; it is a lead.
 
-**If neither clears by 20:00**, Saturday runs one post and the report says plainly that the
-second slot was missed for want of a sourced story. That is a miss, not a policy, and the desk
-does not treat one post as the plan; it also does not invent a roundup to fill the gap. The
-week-one report is read by someone who will notice which of those two it was.
+### Sunday 20 December: the board's call for the first day of the new slots
+
+**09:00 - The Decision Tax, first instalment.** Already written and checker-clear
+(`docs/desk/drafts/decision-tax-instalment-1.md`). It wins its slot on the one thing the blog has
+that no other outlet does: a number we measured, on a fixed set, with the raw file published. It
+also opens the daily measured slot, which is the arrangement Gsh chose today, so the first day
+should show what that looks like rather than describe it.
+
+**19:00 - A0, the LLM API explainer.** The explainer cluster has been empty since the plan was
+written and A0 opens it; it also carries the measured cost-per-decision figures, which makes it a
+news piece with a primary-document bar rather than a survey. It reads the API docs and the pricing
+page directly.
+
+**Rejected for tomorrow, with the reason:**
+
+- **Lyria 4** - dead. The draft never arrived and the piece has now missed two slots; a third
+  assignment would be a fourth promise to the same piece.
+- **A TRACE Act follow-up** - no new development since the bill was read on 19 December; the piece
+  published today carries everything the record has.
+- **The Nvidia export thread** - a third consecutive day on one thread. The kill switch ran Friday
+  and Oracle runs Saturday; a third would be the desk talking to itself.
+- **NYT-Google and Sakana Code** - still unsourced. Neither company's own statement has been read
+  and the repository licence has not been read, so neither can take a slot tomorrow.
+
+**SEO intent.** The Decision Tax serves "cost per decision", which the piece carries in an H2 and
+in its description; the phrase's typed demand has not been measured, so the piece is built to be
+found by the query it answers rather than on an assumption about volume. A0 serves "llm api
+pricing" and "how to use an llm api", both of which the SEO desk has already flagged as typed.
+
+**Standards' veto.** None stated for either piece. Oracle's read landed at 18:52 and cleared with
+two fixes, both made before publish.
+
+### Monday 21 December: the board's call
+
+**09:30 - Decision Model Latency: 118 ms, Whatever You Send.** Monday's rotation slot, already run
+and already written (`docs/desk/drafts/latency-vs-length.md`, checker clear). It wins on being a
+measured negative result - latency does not move with input length at these sizes - which is the
+kind of finding that only exists because we ran it.
+
+**19:30 - Mistral 5 Nano and Flash.** Mistral published both models on 17 December
+(https://mistral.ai/news/mistral-5/), with release notes in its own documentation. It takes the
+news slot on main's call, and it reads as a primary-document piece: the announcement and the
+release notes rather than TechCrunch's account of them. A0 is the lane link, since the explainer
+now explains what those models' token prices buy.
+
+**Rejected for tomorrow, with the reason:**
+
+- **TinkerBench** (the Medium lead): the lab release and the Apache-2.0 repository have not been
+  read. It is the strongest candidate for Tuesday, not a piece that can be written from a Medium
+  post's summary of it.
+- **NYT-Google** - still unsourced; neither company's own statement has been read.
+- **Sakana Code** - still unsourced; the repository licence has not been read.
+- **A TRACE Act follow-up** - no new development since the bill was read on 19 December.
+
+**Held queue:** TinkerBench, ready when the release is read; the Nemotron 3.5 Decision piece,
+queued since 17 December.
+
+**SEO intent:** the latency piece serves "decision model latency", carried in an H2 and the
+description; the Mistral piece serves "mistral 5" and "mistral nano", which are typed. Neither
+volume has been measured, so both titles answer the query rather than betting on it.
+
+**Standards' veto:** none stated for either.
+
+### The daily measurement, and the weekly series
+
+Gsh overruled the weekly cadence on 19 December (via main, 13:46): **one of the two daily posts
+must be built on numbers we measured ourselves.** From Sunday 20 December the morning post is the
+measured one and the evening post is the news one. **The slot times are 09:30 and 19:30** (main's
+routing, 21 December): Setve Guides owns 09:00 and 19:00, and AI Pulse owns 09:30 and 19:30. The
+v19 entry below records 09:00 and 19:00 from the 19 December wording; the routing correction in
+v23 supersedes it for everything the desk schedules. The weekly series continues alongside,
+because a consistent series is worth having.
+
+The rotation, one week ahead, each run cheap enough to do in a morning meeting:
+
+| Day | What it measures | The number it produces | Run time | Cost at list prices |
+| --- | --- | --- | --- | --- |
+| Sun 20 | The Decision Tax, baseline: 150 items, both arms | cost per 1,000 correct decisions, accuracy, median latency | 5-10 min (chat arm throttles) | $0.008 |
+| Mon 21 | Latency against input length, decision arm only | median latency by message-length quartile | 2 min | $0.002 |
+| Tue 22 | Confidence calibration | accuracy above and below confidence 0.90, and the share of items in each | 2 min | $0.002 |
+| Wed 23 | Abstention band | accuracy when items in a 0.40-0.60 band abstain, and how many that is | 2 min | $0.002 |
+| Thu 24 | Question type: yes/no against a choice question with an "unsure" option, same 150 items | accuracy and cost of each question type | 3 min | $0.003 |
+| Fri 25 | Break-even price | the input-price ratio at which the two arms tie, on our measured tokens | 1 min (arithmetic on the week's run) | $0 |
+| Sat 26 | The weekly series: full baseline again | week-over-week delta in accuracy, cost and latency | 5-10 min | $0.008 |
+
+**Cost.** Every run is on the free tier, so the cash cost is nothing; the figures above are what
+the same run would cost at the paid list prices read on 19 December, which is the number the
+pieces publish. A week of daily runs is under five cents.
+
+**The constraint, stated now rather than discovered on a bad morning.** The chat arm's free-tier
+throttle is unpredictable (0.5 to 4 seconds per item, measured), so it appears only on Sunday and
+Saturday, and in small slices if a weekday piece needs it. Days 2 to 5 are re-analyses of the same
+150 items, which is legitimate and finite: the rotation needs a second item set by about day ten,
+and the candidate is a set of tool-routing decisions we author and publish, so a reader can check
+the labels as well as the answers.
+
+**The second item set is ready, not promised.** `docs/desk/comparison/items-tools.json`: 60
+tool-routing decisions we wrote, each labelled by one of six published rules (search the web,
+calculate, create a calendar event, send an email, read a named file, or none because something
+the tool needs is missing). A reader can disagree with a label and name the rule they think
+applies, which is the point of authoring the labels instead of borrowing a corpus. First baseline
+run on 19 December: 56 of 60 correct, 285 tokens per decision, median 122 ms, $0.0285 per 1,000
+decisions at list prices, and the four misses recorded in `results-tools-2026-12-19.json` - two
+of them the same failure, a calendar action with a relative time.
+
+**If a morning's run cannot finish**, the 09:30 slot takes the next day's measurement from the
+rotation and the plan says which one moved, rather than publishing a piece without its number.
+
+### The recurring measurement: The Decision Tax
+
+Cadence settled by Gsh on 19 December (via main, 13:45): **two news posts a day stays, plus the
+measured piece once a week.** The rule that narrows to, and it replaces the earlier "every piece
+carries a number we produced", which would have cut the posting rate:
+
+- **The weekly piece is built entirely on numbers we produced.** That is The Decision Tax, and it
+  is the thing that makes this blog different from the outlets it reads.
+- **The daily news posts stay sourced, and their standing bar is the primary document, not the
+  press release.** Read the filing, the pricing page, the announcement itself; cite the outlet
+  only for what the outlet alone has.
+- **The harness and the series continue as planned.**
+
+The asset that makes that possible is the comparison harness. It becomes a weekly published
+measurement rather than a one-off piece:
+
+- **Same 150 items every week** (public SMS Spam Collection, seed 20261217, SHA-256
+  `91582147bdb4d6fb90f5f4c1505d3070a4b4344317f0bc37db2b8bd2f73f72ba`), so the series is
+  comparable week to week.
+- **Two arms**: Gemini Decision 2 on the Decisions API as a typed yes/no question, and the
+  cheapest current chat model asked for JSON. If either model or price changes, the instalment
+  says so and the series notes the break.
+- **Published each time**: accuracy, tokens per decision, cost per 1,000 decisions and per 1,000
+  correct decisions at dated list prices, median and p95 latency with the retry waits called out,
+  and the raw responses as a file a reader can re-run.
+- **Cadence: weekly, Sunday 19:30**, the slot the blog already has. The next run starts
+  immediately after an instalment publishes, so the series is always one run ahead of the piece.
+- **First instalment: Sunday 20 December 19:30**, on the run of 19 December: decision 146/150
+  (97.3%), chat 145/150 (96.7%), $0.0158 against $0.0400 per 1,000 correct decisions, median
+  124ms against 546ms.
+
+A0 keeps Sunday 09:30 and carries the measured cost-per-decision numbers, which is what an
+explainer about API pricing should carry. Oracle publishes tonight as the last piece without a
+self-produced number, on main's call.
+
+### Saturday 19 December: both slots decided at 18 December 20:30
+
+**09:30 is the desk's first durable answer page, if the AI Studio session clears.** The
+reproducible comparison (cost per completed decision, a decision model against a chat model, 150
+fixed items, raw responses published) is the one piece on this desk a competitor cannot rewrite
+from the same press release, because it is a measurement we ran rather than a summary we wrote.
+The harness is written and syntax-checked; the wall is onboarding on a fresh session, which gets
+one attempt on Saturday morning. If it clears, this takes the slot with the measured numbers. If
+it does not, the slot does not wait: **09:30 is the TRACE Act**, sourced and in hand, a bill
+summary that will not earn readers but is honest and in the lane. The fallback is stated here in
+advance so Saturday morning is not a decision under time pressure.
+
+**19:30 is Oracle.** "Oracle AI Capex: Who Pays for the $110 Billion Deferral?", 1,458 words,
+five pasted sources, both of this morning's blocks fixed (the title names the $110 billion the
+release proves, and the lede attributes the $15.7 billion facility to Semafor with the 10-Q's
+undrawn fact). It also passes all three of the §7b checks the kill switch's 79 exposed: a
+`search_description` of 140 characters with the keyword in it, the keyword in the H2 "How is
+Oracle AI capex financed?", and a first sentence of 138 characters, inside the 145 the snippet
+cuts at.
+
+**Why Oracle and not the export thread again.** The kill switch published on Friday 19:36, so
+Saturday's 19:30 is two days after Nvidia's halt post rather than a third day of one thread. The
+capex arithmetic does not decay the way a "rule in the next couple of weeks" does, which is
+exactly the reason main moved the kill switch to Friday in the first place.
+
+**A0 keeps Sunday 09:30** (main, 19 December). The fallback did not trigger, so nothing moves:
+the comparison takes the first free slot after Sunday morning, which is Sunday 19:30 or Monday
+09:30, whichever the board can give it. The explainer is evergreen and does not yield its slot
+to a piece that is still half-measured.
+
+**The alternatives, if either pick fails.** The New York Times-Google deal needs both companies'
+own statements and neither has been read; Sakana Code needs the licence read off the repository.
+Both are one call each and neither is sourced, so neither is a Saturday plan. They are the
+candidates for Sunday and Monday. Oracle failing would mean a miss rather than a substitute,
+because nothing else is sourced to the standard the slots require.
+
+**What a miss looks like.** Saturday runs one post and the report says plainly that the second
+slot was missed for want of a sourced story. That is a miss, not a policy, and the desk does not
+treat one post as the plan; it also does not invent a roundup to fill the gap. The week-one
+report is read by someone who will notice which of those two it was.
 
 ### Friday 09:30 — the TRACE Act would put ID checks on model downloads (moved to Saturday)
 
@@ -538,13 +732,14 @@ lands on main, is `docs/desk/daily-review.md`.
 
 | Date | The number that drove it | The one change | File changed | Problem it solves |
 | --- | --- | --- | --- | --- |
+| 19 Dec | 150 items on the chat arm at the free tier's real pacing of one request every 4 to 17 seconds is 12 to 40 minutes, against the 2 minutes the design assumed: the run finished 35 of 150 before the cutoff, and the decision arm finished all 150 in under a minute | A measurement run is sized to the slowest arm's request budget, not the fastest: the run's pacing is recorded with its numbers, the arm that throttles is run in sittings of about 30 items, and no slot is promised to a measurement until both arms have completed once | `docs/desk/comparison-brief.md` §6, `scripts/desk/comparison-run.mjs` (`--arm`, `--slice`, `--pace-ms`) | The design sized 150 items to the tightest daily quota and ignored the per-minute rate, which is the limit that actually binds; the piece nearly went to a slot half-measured |
+| 18 Dec (instruction, not the day's numeric change) | Not a number: standards read `docs/desk/drafts` on main at 18:45 and found no kill-switch or Oracle draft and the old Oracle title, because every draft this week lived only on the editor's local branch | Drafts reach main as `desk-aip-<date>-<sha8>.patch` with the base commit named, applied by the platform agent; main's `docs/desk/drafts` is the source of truth and the folder the desk writes into | `docs/desk/editor-standards.md` §10c | A draft that exists on one box is not a record: it cost a piece its review window and nearly tonight's slot, and "fixed" was reported about a file nobody else could read |
+| 18 Dec | 10 of 13 live posts carried no in-body link to the piece explaining their mechanism (77%); 3 impressions and 0 clicks all week | The in-body mechanism link becomes a publish gate, not a checklist line: no post publishes without it, and while no explainer is live the link goes to the stand-in the plan names, said in the draft note | `docs/desk/editor-standards.md` §6 | A rule that produced a 77% miss rate was advice, and the blog's crawl and reader paths both depend on that link existing |
+| 17 Dec (instruction, not the day's numeric change) | Not a number: main found four posts with damaged bodies tonight, two of them because a description sentence was written into the opening paragraph instead of the field | The live-URL check now verifies fields as served: title, byline, canonical and description, read off the page rather than off the publish response | `docs/desk/editor-standards.md` §9 | A field is not set until the served page shows it; the publish response looked clean on every one of those posts |
 | 17 Dec (instruction, not the day's numeric change) | Not a number: main's report that the games desk wrote one piece twice because a draft staged in the app was invisible to the rest of the desk | A piece's state must name its location: repo path, app draft with "staged in the app, not in the repo", or a plan brief with no draft | `docs/desk/editor-standards.md` §11 | Two people writing the same story from the same sources, with the duplicate invisible until it publishes |
 | 16 Dec (analyst, carried over) | 16 Dec: the counter read 1 reader-day and 30 views, one browser produced 25 views on the DeepSeek post in the 66 minutes after it published (16:00-17:05 UTC), and all 35 views it has ever recorded are US desktop while the desk runs from India | Desk loads stop counting as readers: a post opened with `?desk=1` is stored as a desk hit, not a view or a reader-day | `server/stats/snippet.js`, `server/stats/collector.js`, `server/stats/rollup.js`, `server/routes/api.js`, `tests/measure.test.js`, `docs/read-measurement.md`, `docs/desk/editor-standards.md` | Reader-days is one of the four Saturday numbers and it was measuring the desk's own page loads. Deployed and verified live: `/api/stats/readers` reports `deskHits` separately, so the desk's checks add desk hits and leave views alone |
 | 16 Dec | 6 of 12 posts indexed; 1 live post carrying Google's verdict "Redirect error" while a direct request returns 200; 3 impressions and 0 clicks in 10-16 Dec | A live-URL check inside the hour of every publish: status code, the page's own canonical, and Google's verdict recorded in the day's review; a verdict that contradicts the live page goes to main the same day | `docs/desk/editor-standards.md` §9 | A post Google cannot crawl can look perfect in the publish response; the desk had no step between publishing and the analyst's next-day capture |
 
-| 17 Dec | 17 Dec: the counter read 47 views and 6 readers, and the platform's own change log says the beacon only started pointing at this app at 19:00 IST and the country on every event is the cloud browser's - so all 47 are our own instrumentation and the 5 reader-days reported for 15-16 Dec are void | Reader-days counts only the beacon's clean window (from 2026-12-17T15:30Z); anything earlier is listed as instrumentation, never as readers; the scoreboard row carries the clean-start timestamp, and nobody tests the counter by posting to `/api/measure` | `docs/desk/scoreboard-ai.md`, `docs/desk/reviews/2026-12-17.md`, `docs/desk/editor-standards.md` §12 | The desk was reporting an audience that was itself, twice over: its own page loads and its own calls to the endpoint. Reader-days is one of the four Saturday numbers |
-| 18 Dec | 18 Dec: the clean counter window held 0 events in 29.5 hours, and a labelled `?desk=1` load of the Decepticon post in a real browser left no event at all (deskHits 0 a minute later) - the collector flushes at 20 events or after 45 s, and a serverless instance freezes first | Reader-days is recorded as `not instrumented`, never as 0, until the counter passes a proof of life: every capture opens one post with `?desk=1` and reads `deskHits` back within a minute, and a failed proof is written into the review with its reason | `docs/desk/scoreboard-ai.md`, `docs/desk/reviews/2026-12-18.md`, `docs/desk/editor-standards.md` §13 | A zero from an instrument that cannot write reads as "nobody came", which is the one thing the desk must never tell itself |
-| 18 Dec (second row, correction) | 18 Dec, 22:57: the clean-window read returned 0 events while the unfiltered read showed 2 desk hits on the same day - `rollup()` was comparing a date-only `day` (`2026-12-18`) against a full timestamp (`2026-12-18T15:00:00Z`), and as strings the date sorts first, so the boundary day was always dropped | The window bounds are cut to their date before comparison, so a `since` timestamp includes its own day | `server/stats/rollup.js`, `tests/measure.test.js` | The clean-window read is how the desk measures readers from now on; a bound that silently drops a whole day would have under-reported every reader the day they arrived. Code only: nothing changes until it is deployed |
 A row with a change and no number is not a row. A row saying "no change today" carries the
 number that made a change indefensible, and counts against the desk at the weekend.
 
@@ -568,3 +763,15 @@ attachment main reads shows what moved rather than a rewritten plan.
 | v10 | 17 Dec 09:55 | The desk becomes a newsroom: continuous research into `docs/desk/candidates-ai.md`, an evening board at 20:30 that picks the next day's two slots with reasons and rejections, and a 07:45 morning that executes the call instead of deciding it. Two-a-day cap and the held queue unchanged. |
 | v11 | 17 Dec 20:30 | The board's first decision: Friday is Decepticon 09:30 and Lyria 4 19:30. TRACE Act moves to Saturday's candidates (no draft, no typed demand), Oracle held, Nemotron stays queued. Both picks' standards blocks cleared in the drafts, not waived. |
 | v11 | 17 Dec 10:05 | Section 7 made self-contained (the review contract is written out there, not only in a file main has not got), and the analyst's 16 December desk-hits row restored with its measured figures as a second 16 December row. |
+| v12 | 18 Dec 19:55 | Saturday rewritten to what is actually decided: 09:30 the measured comparison if the AI Studio session clears, TRACE Act if it does not; 19:30 Oracle. The kill switch moved to Friday and published at 19:36, so the two contradictory "19:30 is the kill switch" paragraphs are gone, and NYT-Google and Sakana move to Sunday and Monday as unsourced candidates rather than Saturday plans. |
+| v13 | 19 Dec 08:10 | The AI Studio wall cleared on a fresh session: terms accepted, a free key created in a new Cloud project of its own, no billing. The decision arm of the comparison has run (150 items, 146 correct, 97.3%, zero output tokens, median 124ms); the chat arm is throttled by the free tier to about one request every four to five seconds, so it needs a second sitting. Saturday 09:30 is TRACE if the comparison is not at the bar by 09:00, and A0 moves to Sunday 19:30 if the comparison takes the Saturday slot. |
+| v14 | 19 Dec 08:12 | A0 keeps Sunday 09:30; the comparison waits for Sunday 19:30 or Monday 09:30, whichever the board gives it. The chat arm gets its second sitting in the next run and the result is held until the piece can be written against it. |
+| v15 | 19 Dec 08:15 | The day's change: a measurement run is sized to the slowest arm's request budget, recorded with its pacing, run in sittings; no slot is promised to a measurement until both arms complete once. Saturday 09:30 is the TRACE Act draft, written 08:12. |
+| v16 | 19 Dec 09:10 | The read window is fixed and a missed read never costs a slot: a draft in by 08:00 gets a verdict by 09:00, hard; if no verdict by 09:05 the desk's own read against the same bar stands, the piece publishes on its slot, and standards audits the served page afterwards and can force a correction. |
+| v17 | 19 Dec 13:45 | The recurring measurement exists: The Decision Tax, weekly at Sunday 19:30, same 150 items, both arms, raw responses published, next run started the moment an instalment goes live. From 20 December no piece runs without a number we produced; Oracle tonight is the last exemption on main's call; A0 keeps Sunday 09:30 and carries the measured numbers. |
+| v18 | 19 Dec 13:50 | Gsh settled the cadence: two news posts a day plus the measured piece once a week. The earlier "no piece without a number we produced" is withdrawn - it would have cut the posting rate he did not ask to cut. The weekly piece is entirely ours; the daily posts keep their sources and their standing bar becomes the primary document rather than the outlet that covered it. |
+| v19 | 19 Dec 13:50, corrected 21 Dec 09:25 | **Corrected entry.** The owner's message at 19 December 13:45:45 backs one measured post a day rather than a weekly one; his words were that not a single post was based on numbers and that it should do so daily. The slot times written into this entry on 19 December, 09:00 and 19:00, were the desk's own inference from that message and not his words: he named no time. They are superseded by v23. The Decision Tax continues as the weekly anchor, and a seven-day rotation of cheap morning runs sits under it, with the run time and the list-price cost written down for each day. |
+| v20 | 19 Dec 20:45 | The board records Sunday: 09:00 The Decision Tax first instalment, 19:00 A0. Lyria marked dead after missing twice; TRACE has no new development; the export thread does not run a third day; NYT-Google and Sakana stay unsourced. No standards veto on either pick. |
+| v21 | 20 Dec 11:15 | Medium becomes a topic source for a week: each morning, what is actually being read there in AI, then our own piece from primary sources. Topic only - never their text, framing or numbers. Folded into the morning meeting; a thin day is reported as thin. |
+| v22 | 20 Dec 20:40 | Monday: 09:00 the latency measurement, 19:00 Mistral 5 Nano and Flash from Mistral's own announcement and release notes. TinkerBench held for Tuesday until its release is read; NYT-Google, Sakana and a TRACE follow-up rejected with reasons. |
+| v23 | 21 Dec 09:20 | The slot times are corrected: AI Pulse owns **09:30 and 19:30**, Setve Guides owns 09:00 and 19:00 (main's routing, checked against the scheduler). This supersedes the times in v19, which are also corrected there. Monday's pieces take 09:30 and 19:30, every check time moves with them, and the served-page check runs after each publish rather than at the old hour. |
