@@ -1912,7 +1912,12 @@ async function publishOnce(mode, when, claimReview) {
         },
       }, PUBLISH_TIMEOUT_MS);
     }
-    if (res.idempotent && res.result && res.result.url) {
+    if (res.heldAsDraft) {
+      // Blogger kept it as a draft. Saying "published" here is how a desk came to believe a
+      // piece was live when the blog had nothing: the record read published, the url was the
+      // blog home, and nobody looked again until the slot had gone.
+      toast(res.heldAsDraftMessage || 'Blogger kept this as a draft: nothing is public yet.', 'alert');
+    } else if (res.idempotent && res.result && res.result.url) {
       toast(`Already published a moment ago: ${res.result.url}`);
     } else if (res.dryRun) {
       toast('Dry run complete - payload built, nothing sent. Use View payload to inspect it.');
@@ -1947,10 +1952,15 @@ async function showPayload() {
     await api(`/posts/${state.post.id}/publish`, { method: 'POST', body: { mode: 'draft' } }).catch(() => {});
     data = await api(`/posts/${state.post.id}/payload`);
   }
+  const gate = (data && data.gate) || null;
+  const gateBlock = gate ? `<h3 style="margin-top:1rem">What the publish gate is given</h3>
+    <p class="hint">The Blogger payload below can never carry an image credit - it is the post Blogger receives. This is the other half: the hero the body carries, the credit the record holds, the description and the sources. A refusal names one of these.</p>
+    <pre>${esc(JSON.stringify(gate, null, 2))}</pre>` : '';
   const modal = openModal(`<div class="modal-backdrop"><div class="modal">
     <h3>Exact Blogger API payload</h3>
     <p class="hint">This JSON is what goes to <code>POST /blogger/v3/blogs/{blogId}/posts/</code> - including the injected JSON-LD Article schema and canonical tag.</p>
-    <pre>${esc(JSON.stringify(data.payload || data, null, 2))}</pre>
+    <pre>${esc(JSON.stringify((data && data.payload) || data, null, 2))}</pre>
+    ${gateBlock}
     <div class="row"><button class="btn-ghost" id="close-modal">Close</button></div>
   </div></div>`);
 }

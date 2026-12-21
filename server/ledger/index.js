@@ -329,14 +329,27 @@ async function recordPublish(entry) {
 // is written first - blog, slot, start time - and the same row is finished when the request
 // completes. A row that still reads 'attempted' is a request that started and never finished,
 // which is a fact somebody can reconcile in the morning; silence is not.
-function slotFor(at = new Date()) {
-  // The slots the desk publishes to, in IST. A click within twenty minutes of one is that slot;
-  // anything else is a manual publish and says so.
+// Each blog publishes at its own slots, so a label without the blog is wrong: a Setve publish at
+// 19:25 is inside twenty minutes of AI Pulse's 19:30 and was labelled with it. The blog decides
+// which slots exist for that row.
+const SLOTS_BY_BLOG = {
+  4543694613019531946: [[540, '09:00'], [1140, '19:00']], // Setve Guides
+  5027043118126177881: [[570, '09:30'], [1170, '19:30']], // AI Pulse
+};
+const SLOTS_UNKNOWN_BLOG = [[540, '09:00'], [570, '09:30'], [1140, '19:00'], [1170, '19:30']];
+
+function slotFor(at = new Date(), blogId = null) {
+  // A click within twenty minutes of one of that blog's slots is that slot; anything else is a
+  // manual publish and says so.
   const ist = new Date(at.getTime() + 5.5 * 3600 * 1000);
   const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  const slots = [[540, '09:00'], [570, '09:30'], [1140, '19:00'], [1170, '19:30']];
-  for (const [m, label] of slots) if (Math.abs(minutes - m) <= 20) return label;
-  return 'manual';
+  const slots = SLOTS_BY_BLOG[String(blogId)] || SLOTS_UNKNOWN_BLOG;
+  let best = null;
+  for (const [m, label] of slots) {
+    const gap = Math.abs(minutes - m);
+    if (gap <= 20 && (!best || gap < best.gap)) best = { gap, label };
+  }
+  return best ? best.label : 'manual';
 }
 
 async function startAttempt({ userId, blogId, postId = null, post = {}, mode = 'publish', provider = null, startedAt = null } = {}) {
@@ -349,7 +362,9 @@ async function startAttempt({ userId, blogId, postId = null, post = {}, mode = '
     mode,
     provider,
     status: 'attempted',
-    slot: slotFor(at),
+    // Only a publish or a scheduled publish belongs to a slot; a draft save is not one, and
+    // labelling it would put editorial saves in the slot record.
+    slot: mode === 'publish' || mode === 'schedule' ? slotFor(at, blogId) : null,
     startedAt: at.toISOString(),
     source: 'publish',
   });

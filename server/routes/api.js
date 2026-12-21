@@ -1097,7 +1097,15 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     }
   }
 
-  const newStatus = dryRun ? 'live_dry_run' : mode === 'draft' ? 'draft' : mode === 'schedule' ? 'scheduled' : 'published';
+  // A publish is not a publish because the button said so. Blogger can hold a write as a
+  // draft, and it answers with the blog's home page as the url; the record then read
+  // 'published' with the blog root as its URL, which is worse than a failure because it stops
+  // anyone looking. So the outcome is decided from what came back, not from what was asked.
+  const bloggerHeldAsDraft = mode === 'publish' && !dryRun && heldAsDraft(result);
+  const newStatus = dryRun ? 'live_dry_run'
+    : mode === 'draft' ? 'draft'
+      : mode === 'schedule' ? 'scheduled'
+        : bloggerHeldAsDraft ? 'draft' : 'published';
   // /publish-now publishes a post that has no stored draft (post.id is null);
   // every stored draft gets its publish result written back to the store.
   // A store hiccup here must not read as a failed publish - the post is already
@@ -1123,7 +1131,8 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     // with the blog's home page as its url, and the record then claimed a publish at a page that
     // was never the post.
     if (liveCheck && liveCheck.url) patch.publishedUrl = liveCheck.url;
-    else if (result.url) patch.publishedUrl = result.url;
+    else if (result.url && !bloggerHeldAsDraft) patch.publishedUrl = result.url;
+    else if (bloggerHeldAsDraft) patch.publishedUrl = null;
     try {
       await drafts.update(user.id, post.id, patch);
     } catch (err) {
@@ -1264,6 +1273,12 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
 
   return {
     ok: true, mode, dryRun, status: newStatus, result, canonicalUrl, seo: analysis, indexing, sitemap, hub,
+    // Say it out loud when Blogger held the write as a draft. A caller that reads only
+    // `ok: true` would otherwise tell the editor the piece is live when it is not.
+    heldAsDraft: bloggerHeldAsDraft || undefined,
+    heldAsDraftMessage: bloggerHeldAsDraft
+      ? 'Blogger kept this as a draft, so nothing is public yet. It is in the post list as a draft; publish it from there, and the record here now reads draft rather than published.'
+      : undefined,
     updatedInPlace: Boolean(result && result.updatedInPlace),
     bodyHash: sha256(payload.content),
     verification,
@@ -1561,6 +1576,15 @@ function creditFromCaption(html) {
   if (stop > 0) credit = credit.slice(0, stop + 1);
   credit = credit.trim().slice(0, 200);
   return credit.length >= 8 ? credit : null;
+}
+
+// Blogger's answer when it holds a write as a draft: a post id with the blog's home page as
+// its url, or no url at all. Neither is a page the reader can open.
+function heldAsDraft(result) {
+  if (!result) return true;
+  const url = String(result.url || '').trim();
+  if (!url) return true;
+  return /^https?:\/\/[^/]+\/?$/.test(url);
 }
 
 function resolveImageSource({ requested = null, stored = null, html = '' } = {}) {
@@ -2531,10 +2555,33 @@ router.get('/posts/:id/share-kit', requireAuth, async (req, res) => {
 });
 
 // Inspect the exact payload that would be / was sent to Blogger (review + audit).
+// What the publish gate will be given for this post, in one object. The Blogger payload never
+// carries an image credit - it is the post Blogger receives - so a desk that read only that
+// concluded its credit never left the form. This is the other half, and a refusal names one of
+// these fields.
+function gateInputsFor(post = {}) {
+  const resolved = resolveImageSource({ stored: post.imageSource || null, html: post.html });
+  const sources = Array.isArray(post.sources) ? post.sources : [];
+  return {
+    hero: (String(post.html || '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i) || [])[1] || null,
+    imageSource: resolved,
+    description: post.metaDescription || '',
+    descriptionChars: String(post.metaDescription || '').length,
+    sources: sources.length,
+    sourcesWithText: sources.filter((x) => x && String(x.text || '').trim()).length,
+    focusKeyword: post.focusKeyword || '',
+    labels: post.labels || '[]',
+  };
+}
+
 router.get('/posts/:id/payload', requireAuth, async (req, res) => {
   const post = await drafts.get(req.user.id, req.params.id);
   if (!post) return res.status(404).json({ error: 'post_not_found' });
-  res.json(post.lastPayloadJson ? JSON.parse(post.lastPayloadJson) : null);
+  const last = post.lastPayloadJson ? JSON.parse(post.lastPayloadJson) : null;
+  // What the gate is given, next to what Blogger is given. The Blogger payload never carries
+  // imageSource or a credit - it is the post Blogger receives - and a desk reading only that
+  // concluded its credit never left the form. Two panels, one place.
+  res.json({ ...(last || {}), gate: gateInputsFor(post) });
 });
 
 // --- Monetization readiness kit (AdSense checklist + legal page generator) ----
@@ -2701,6 +2748,8 @@ router.post('/blogs/:blogId/hubs/sync', requireAuth, async (req, res) => {
 module.exports = router;
 module.exports.assertPublishGate = assertPublishGate;
 module.exports.setLivePostSource = setLivePostSource;
+module.exports.heldAsDraft = heldAsDraft;
+module.exports.gateInputsFor = gateInputsFor;
 module.exports.staleDraftDifference = staleDraftDifference;
 module.exports.bodyStats = bodyStats;
 module.exports.runPublish = runPublish;

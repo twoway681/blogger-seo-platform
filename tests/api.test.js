@@ -291,3 +291,5 @@ test('the snapshot route runs the capture in the app and stores it', async () =>
   assert.ok(Array.isArray(inline.rows) && inline.rows.length >= 3);
   assert.deepEqual(inline.rows.filter((r) => r.kind === 'searchAnalytics').map((r) => r.dataState), ['all', 'final']);
 });
+
+
