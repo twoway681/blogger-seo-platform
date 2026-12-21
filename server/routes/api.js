@@ -45,6 +45,7 @@ const { optimizeHtmlImages } = require('../images/remote');
 const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keywords/provider');
 const sc = require('../searchconsole/provider');
 const scSnapshot = require('../searchconsole/snapshot');
+const objects = require('../storage/objects');
 const bing = require('../bing/provider');
 const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock, RELATED_MARKER } = require('../links/suggest');
 const hubs = require('../links/hubs');
@@ -2329,7 +2330,32 @@ router.get('/searchconsole/:blogId/snapshot', requireAuth, async (req, res) => {
   if (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) return res.status(400).json({ error: 'bad_end', message: 'end is YYYY-MM-DD' });
   try {
     const out = await scSnapshot.runSnapshot(req.user, siteUrl, { days, end, saveTokens: saveTokens(req.user.id) });
-    res.json({ siteUrl, ...out });
+    // The capture is kept in the object store, one key per run, and the caller gets a
+    // summary: a 250-row analytics payload has no business travelling through a page.
+    const key = `sc-snapshots/${out.capturedAt.replace(/[:.]/g, '-')}.jsonl`;
+    const body = out.rows.map((r) => JSON.stringify(r)).join('\n') + '\n';
+    let stored = null;
+    try {
+      await objects.put(key, body, { contentType: 'application/x-ndjson' });
+      stored = key;
+    } catch (err) {
+      console.warn('[snapshot] the capture could not be stored:', err.message);
+    }
+    const analytics = out.rows.filter((r) => r.kind === 'searchAnalytics');
+    res.json({
+      siteUrl,
+      capturedAt: out.capturedAt,
+      window: out.window,
+      stored,
+      rows: req.query.inline === '1' ? out.rows : undefined,
+      summary: {
+        rows: out.rows.length,
+        searchRows: analytics.map((r) => [r.dataState, (r.rows || []).length, r.status]),
+        sitemaps: (out.rows.find((r) => r.kind === 'sitemaps') || {}).sitemaps ? (out.rows.find((r) => r.kind === 'sitemaps').sitemaps || []).length : 0,
+        inspected: out.rows.filter((r) => r.kind === 'urlInspection').length,
+        errors: out.rows.filter((r) => r.error).map((r) => r.error),
+      },
+    });
   } catch (err) {
     res.status(502).json({ error: 'snapshot_failed', message: err.message });
   }
