@@ -1872,6 +1872,9 @@ function updateResultHtml(res) {
     ${res.dryRun ? '' : `<p class="hint">Revision recorded ${esc(new Date(r.at).toLocaleString())} by ${esc(r.by || '')}</p>`}
     ${r.beforeHash ? `<p class="hint">Kept the body it replaced: <code>${esc(String(r.beforeHash).slice(0, 16))}</code></p>` : ''}
     ${res.restoredFrom ? `<p class="hint">Restored from <code>${esc(String(res.restoredFrom).slice(0, 16))}</code></p>` : ''}
+    ${res.claims ? `<p class="hint">Claim check: ${res.claims.blocking
+      ? `${res.claims.blockingCount} blocking finding${res.claims.blockingCount === 1 ? '' : 's'} - the page would not be sent until they are fixed`
+      : 'no blocking findings'}.</p>` : ''}
     ${checkRows ? `<p class="hint">What the public page shows now:</p><ul class="hint">${checkRows}</ul>` : ''}
     ${warns ? `<p class="hint">Gate notes:</p><ul class="hint">${warns}</ul>` : ''}
   </div>`;
