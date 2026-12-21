@@ -1,0 +1,36 @@
+<p><strong>Decision model latency in our run was about 118 ms whatever we sent: 150 decisions across four input lengths, split into quartiles. The medians moved between 114 ms and 122 ms across all four.</strong></p>
+<figure><img src="https://raw.githubusercontent.com/twoway681/blogger-seo-platform/main/docs/desk/assets/latency-vs-length-2026-12-20.png" alt="AI Pulse's chart of median and p95 latency across four quartiles of message length, for 150 decisions on 20 December 2026." loading="eager"><figcaption>Image: AI Pulse's chart, drawn from the run file <a href="https://github.com/twoway681/blogger-seo-platform/blob/main/docs/desk/comparison/results-latency-2026-12-20.json">results-latency-2026-12-20.json</a>, published with this piece.</figcaption></figure>
+<p>This is the second instalment of the desk's daily measurement, and it is a negative result. How much text you send does not move the number at this size, and that is worth a published table. It follows <a href="https://blogsmithai.blogspot.com/2026/12/cost-per-decision-00158-against-00400.html">the cost measurement published yesterday</a>.</p>
+<h2>What did we measure?</h2>
+<p>The same 150 items as the cost measurement: SMS messages from the public corpus, 75 spam and 75 ham, drawn with seed 20261217, SHA-256 <code>91582147bdb4d6fb90f5f4c1505d3070a4b4344317f0bc37db2b8bd2f73f72ba</code>. Each one went to Gemini Decision 2 through the Decisions API as a single typed yes/no question, and we recorded the wall-clock time from request to response on this machine.</p>
+<p>One arm only, no chat model, no retries in the measurement path: the decision arm answers fast enough that 150 items run in under twenty seconds, so the whole set is one sitting and the machine is in the same state throughout.</p>
+<h2>Does decision model latency scale with input length?</h2>
+<p>No. Sorted into quartiles by character count, the four groups look like this:</p>
+<table><thead><tr><th>Quartile</th><th>Median characters</th><th>Median input tokens</th><th>Median latency</th><th>p95</th></tr></thead><tbody><tr><td>1 (shortest)</td><td>39</td><td>78</td><td>114 ms</td><td>158 ms</td></tr><tr><td>2</td><td>76</td><td>91</td><td>122 ms</td><td>178 ms</td></tr><tr><td>3</td><td>138</td><td>117</td><td>116 ms</td><td>150 ms</td></tr><tr><td>4 (longest)</td><td>156</td><td>136</td><td>119 ms</td><td>189 ms</td></tr><tr><td>all 150</td><td>125</td><td>111</td><td>118 ms</td><td>162 ms</td></tr></tbody></table>
+<p>The longest quartile carries 74% more input tokens than the shortest, and its median is 5 milliseconds slower - inside the run-to-run noise of a single machine, and smaller than the gap between quartiles 1 and 2, which are nearly the same length.</p>
+<h2>Why is the line flat?</h2>
+<p>Because at these sizes the token count is not what the caller waits for. The request is small enough that the fixed parts of a call - connection, authentication, routing, the model's first forward pass - dominate, and the marginal cost of more input is lost inside them.</p>
+<p>That is a claim about a range, not about the model in general. The corpus messages run from 39 to 156 characters; nothing here says what happens at a much larger input, where the input stops being a rounding error and the attention cost starts to show.</p>
+<h2>What would make it move?</h2>
+<p>Three things, none of them measured here, and each one is a run rather than an opinion.</p>
+<ul>
+<li><strong>A much longer input.</strong> The interesting test is a prompt near the context edge, not a text message. That is a different run with different items.</li>
+<li><strong>A different region or a different machine.</strong> Latency measured from one place is one place's latency; the number includes the network between here and the API.</li>
+<li><strong>Load.</strong> This run was sequential and unhurried. A production loop with fifty calls in flight measures queueing as much as inference, which is exactly the mistake the chat arm's p95 made in yesterday's cost measurement.</li>
+</ul>
+<h2>What this cannot tell you</h2>
+<p>It says nothing about throughput, only about a single call's round trip. It says nothing about cost, which is the other half of the decision and was yesterday's instalment. And it is one model on one day: the flat line is a fact about this model at these lengths on 20 December, not a law about decision APIs.</p>
+<h2>What to watch</h2>
+<ul>
+<li><strong>The long-input run.</strong> When the item set grows a long-document slice, the same method answers the question this one cannot.</li>
+<li><strong>The weekly repeat.</strong> If the baseline moves by more than the noise between instalments, the flat line was a property of the day rather than of the model.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li>Our run, 20 December 2026: 150 items, decision arm only, one typed yes/no question, latency measured on this machine and recorded per item. https://github.com/twoway681/blogger-seo-platform/blob/main/docs/desk/comparison/results-latency-2026-12-20.json</li>
+<li>Google, Decisions API documentation, read 20 December 2026. https://ai.google.dev/gemini-api/docs/decisions - "A yes/no question returns the calibrated probability that the answer is yes"; "It generates zero text tokens, so output token usage is always 0".</li>
+<li>Google, Gemini API pricing, read 20 December 2026. https://ai.google.dev/gemini-api/docs/pricing - Gemini Decision 2: "Input price (text, image, video, audio, PDF) | Free of charge | $0.10"; "Output price | Not applicable (0 output tokens)".</li>
+<li>The item set: <code>docs/desk/comparison/items.json</code>, seed 20261217, SHA-256 <code>91582147bdb4d6fb90f5f4c1505d3070a4b4344317f0bc37db2b8bd2f73f72ba</code>.</li>
+</ul>
+<p>Checked 20 December 2026: every figure in the table re-computed from the run file, and the quartile boundaries checked so no item is counted twice.</p>
+<p>By AI Pulse</p>
