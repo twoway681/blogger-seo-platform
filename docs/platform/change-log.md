@@ -1157,3 +1157,47 @@ record for them. The fix belongs in `recordSynced` in `server/ledger/index.js`: 
 with no matching draft record, create one from what Blogger serves. And the record that still carried a
 draft URL until today shows that a draft save and a publish were never distinguished in the record at
 all; only the write is fixed here, not the history.
+
+## 2026-12-21 - correcting a live page kept the editor's copy, not the page
+
+**Why.** The queue's item 2 was "update a published post in place", and the route existed but
+nothing kept the body it replaced. Blogger keeps no history: an update overwrites the page and the
+version readers were seeing is gone. The games desk revises evergreen pages in place, so a
+correction that destroys the previous text is a correction nobody can audit or undo.
+
+**Changed.** `server/posts/revisions.js` stores both bodies of a revision in the object store under
+their SHA-256 (`post-revisions/<userId>/<postKey>/<hash>.html`); an update that cannot keep them is
+refused with 502 `revision_not_kept` and nothing is sent. A revision now carries `beforeHash`,
+`afterHash`, the stored keys and `restoredFrom`, and `restoreHash` puts a stored body back through
+the same gate as its own revision. `GET /api/posts/:id/revisions` and
+`GET /api/posts/:id/revision-body?hash=` read the log and the kept bodies. `POST /api/desk/update`
+gives a desk the same route under a token scoped to one blog (scope is now stage, publish, update).
+The editor gets "Update live post" (required note, "Check only" dry run that reports the claim
+gate's verdict, and a result panel showing the live page's own checks) and "Revision history".
+
+**Problem the first real update found.** The "before" body was taken from the local draft record,
+which already held the edit. So the body stored was the editor's version, and the version live on
+the blog - the only copy of what a reader had been served - was not kept at all. The route now
+reads the post back from Blogger before the write, keeps that as `before`, and records
+`beforeSource` as `live` or `draft` so the log cannot imply a live read that did not happen.
+
+**Evidence it was real.** The first update on
+`setveguides.blogspot.com/2026/12/the-steam-chart-in-day-five-moves-one.html` (22:17 IST, one word,
+"place" to "position") recorded a `beforeHash` equal to the edited draft, not the page. The second
+update on the same page (22:21 IST, the wording reverted) recorded `beforeSource: live` and
+`beforeHash f31d5af2055b378c`.
+
+**Verified.** Both updates went through the app's own UI on the live page. URL unchanged each time;
+revision recorded with the principal and time; claim check clean; the live-page checks after each
+write were status 200, title, one H1, beacon present, BreadcrumbList present, hero image resolving.
+The page after the second update: `datePublished` still `2026-12-21T09:10:00+05:30` (not re-stamped),
+`dateModified 2026-12-21T22:21:53+05:30`, one beacon, one BreadcrumbList, two JSON-LD blocks
+(Blogger's own BlogPosting plus ours), the original wording back. Suite 460/461, and the one failure
+(the ledger Blob mirror counting two objects) fails identically on a clean checkout.
+
+**What this does not fix.** The claim gate still runs on the whole body, so a page whose figures are
+not in stored source text cannot be corrected at all until its sources carry the passages - that is
+the desk-stage row's job, not this one. Nothing here reconciles a revision written on one instance
+with a page edited by hand in Blogger afterwards; the ledger records what this app sent, and a hand
+edit after that is invisible to it. And the revision history reads one page at a time: there is no
+view across the blog of what changed this week.
