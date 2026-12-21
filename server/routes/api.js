@@ -1220,14 +1220,25 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     // the time of the write, and a live page that re-dates on every touch tells Google it is
     // new every time. Read what the post carries and send it back.
     let before = null;
+    let gone = false;
     try {
       before = await provider.getPost(user, post.blogId, post.bloggerPostId, saveTokens(user.id));
     } catch (err) {
-      console.warn(`[publish] could not read the post before re-publishing it: ${err.message}`);
+      // "Not found" is not a failed read, it is an answer: the record points at a post the blog
+      // no longer has. A piece can never be published through a dead id, so this is the one case
+      // where the publish becomes an insert.
+      gone = /not found|notFound|404/i.test(err.message || '');
+      if (!gone) console.warn(`[publish] could not read the post before re-publishing it: ${err.message}`);
+      else console.warn(`[publish] post ${post.bloggerPostId} is not on the blog any more, so this publish inserts a new post: ${err.message}`);
     }
-    if (!payload.published && before && before.published) payload.published = new Date(before.published).toISOString();
-    const stateBefore = bloggerPostState(before);
-    try {
+    if (gone) {
+      if (post.id) { try { await drafts.update(user.id, post.id, { bloggerPostId: null, publishedUrl: null }); } catch (e) { /* the write below still stands */ } }
+      result = await provider.insertPost(user, post.blogId, payload, saveTokens(user.id));
+      result = { ...(result || {}), replacedMissingPostId: String(post.bloggerPostId) };
+    }
+    if (!gone && !payload.published && before && before.published) payload.published = new Date(before.published).toISOString();
+    const stateBefore = gone ? 'unknown' : bloggerPostState(before);
+    if (!gone) try {
       result = await provider.updatePost(user, post.blogId, post.bloggerPostId, payload, saveTokens(user.id));
       result = { ...(result || {}), id: post.bloggerPostId, updatedInPlace: true };
     } catch (err) {
