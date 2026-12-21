@@ -96,3 +96,29 @@ test('the slot label follows the clock, and an off-slot publish says manual', ()
   assert.equal(ledger.slotFor(at('2026-12-21T13:31:00Z')), '19:00'); // 19:01 IST
   assert.equal(ledger.slotFor(at('2026-12-21T07:00:00Z')), 'manual'); // 12:30 IST
 });
+
+test('finishing an attempt keeps the slot the attempt row was written with', async () => {
+  // Found on the first live publish after the change: the finish step rewrote the row from an
+  // entry that carries no slot, so a completed publish lost the label its attempt had set.
+  const attempt = await ledger.startAttempt({
+    userId: USER,
+    blogId: '5027043118126177881',
+    postId: null,
+    post: { title: 'Slot kept' },
+    mode: 'publish',
+    startedAt: '2026-12-21T04:00:00Z', // 09:30 IST
+  });
+  assert.equal(attempt.slot, '09:30');
+  const recorded = await ledger.recordPublish({
+    id: attempt.id,
+    userId: USER,
+    blogId: '5027043118126177881',
+    postId: null,
+    post: { title: 'Slot kept' },
+    mode: 'publish',
+    status: 'published',
+    provider: 'fake',
+    result: { id: '99', url: 'https://blogsmithai.blogspot.com/2026/12/slot-kept.html' },
+  });
+  assert.equal(recorded.slot, '09:30', 'the finished row still names its slot');
+});

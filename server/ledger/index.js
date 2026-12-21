@@ -313,8 +313,13 @@ async function recordPublish(entry) {
   decorate(row);
   // A row written ahead of the publish (status 'attempted') is finished here rather than
   // duplicated, so the ledger holds one row per attempt.
-  const ahead = db.prepare('SELECT id FROM publishes WHERE id = ?').get(row.id);
-  if (ahead) updateRow(row); else insert(row);
+  const ahead = db.prepare('SELECT id, slot FROM publishes WHERE id = ?').get(row.id);
+  if (ahead) {
+    // The finishing entry carries no slot; the attempt row written before the publish does.
+    // Keeping it is what makes a completed row still say which slot it belonged to.
+    if (!row.slot && ahead.slot) row.slot = ahead.slot;
+    updateRow(row);
+  } else insert(row);
   await mirror(row);
   return row;
 }
