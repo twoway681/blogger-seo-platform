@@ -495,6 +495,26 @@ async function mirror(row) {
 // already knows, by Blogger id or URL, is skipped.
 const SYNCED_NOTE = 'not recorded: this post was published outside this instance, so the ledger copied it from Blogger and never observed its sitemap submission or index status';
 
+// A post published through Blogger's own editor gets a ledger row from the sync and nothing
+// else: no draft record, so the desks' index and the editor cannot see it. On 21 December the
+// AI Pulse Mistral piece was live with a row and absent from the drafts store for exactly this
+// reason. The record is kept here, from the post Blogger serves.
+async function keepDraftRecord({ userId, blogId, item, bloggerPostId, url }) {
+  if (!userId || !bloggerPostId) return null;
+  let rows = [];
+  try { rows = await draftsRepo.listForBlog(userId, String(blogId)); } catch (err) { return null; }
+  if ((rows || []).some((r) => String(r.bloggerPostId || '') === String(bloggerPostId))) return null;
+  const created = await draftsRepo.create(userId, { blogId: String(blogId), title: item.title || '' });
+  return draftsRepo.update(userId, created.id, {
+    html: item.content || '',
+    status: 'published',
+    bloggerPostId: String(bloggerPostId),
+    publishedUrl: url || null,
+    publishedAt: item.published ? new Date(item.published).toISOString() : null,
+    labels: JSON.stringify(Array.isArray(item.labels) ? item.labels : []),
+  });
+}
+
 async function recordSynced({ userId, blogId, items = [], existing = [] } = {}) {
   const knownIds = new Set();
   const knownUrls = new Set();
@@ -566,6 +586,10 @@ async function recordSynced({ userId, blogId, items = [], existing = [] } = {}) 
     if (url) knownUrls.add(url);
     added.push(row);
     await mirror(row);
+    // The row is not the whole record: without a draft record the piece is invisible to the
+    // desks' index and to the editor, which is how a live post came to have no record at all.
+    try { await keepDraftRecord({ userId, blogId, item, bloggerPostId, url }); }
+    catch (err) { console.warn('[ledger] could not keep a draft record for a synced post:', err.message); }
   }
   return added;
 }
@@ -905,7 +929,7 @@ function toReport(rows = [], { since = null, until = null, generatedAt = null } 
 backfill().catch((err) => console.warn('[ledger] backfill failed:', err.message));
 
 module.exports = {
-  recordPublish, startAttempt, finishAttempt, slotFor, recordRevision, recordSynced, listPublishes, getPublish, findPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
+  recordPublish, startAttempt, finishAttempt, slotFor, recordRevision, recordSynced, keepDraftRecord, listPublishes, getPublish, findPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
   setPresence, reconcileBlog, isTestPayload,
   REPORT_SCHEMA,
   mirrorEnabled: () => blobStore.enabled(),

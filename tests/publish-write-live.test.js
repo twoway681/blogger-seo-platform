@@ -167,3 +167,30 @@ test('a held-as-draft result is still recognised by the old URL rule', () => {
   assert.equal(heldAsDraft({ id: '1', url: 'https://setveguides.blogspot.com/' }), true);
   assert.equal(heldAsDraft({ id: '1', url: 'https://setveguides.blogspot.com/2026/12/x.html' }), false);
 });
+
+test('a post imported from Blogger keeps a draft record, so the desks can see it', async () => {
+  // The AI Pulse Mistral piece was live with a ledger row and no draft record: it was published
+  // through Blogger's own editor, and the ledger sync only wrote a row. The record is kept now.
+  const ledger = require('../server/ledger');
+  const drafts = require('../server/posts/repo');
+  const item = {
+    id: '1054212147329473092',
+    title: 'Mistral 5 Nano and Flash: 95B and 422B, Priced per Token',
+    url: 'https://blogsmithai.blogspot.com/2026/12/mistral-5-nano-and-flash-95b-and-422b.html',
+    published: '2026-12-21T14:20:40.000Z',
+    content: '<p>A live piece published outside the app.</p>',
+    labels: ['AI'],
+  };
+  const userId = 'user_sync_check';
+  const kept = await ledger.keepDraftRecord({ userId, blogId: '5027043118126177881', item, bloggerPostId: item.id, url: item.url });
+  assert.ok(kept && kept.id, 'a record was created');
+  assert.equal(kept.status, 'published');
+  assert.equal(kept.bloggerPostId, item.id);
+  assert.equal(kept.publishedUrl, item.url);
+  assert.match(kept.html, /published outside the app/);
+
+  const again = await ledger.keepDraftRecord({ userId, blogId: '5027043118126177881', item, bloggerPostId: item.id, url: item.url });
+  assert.equal(again, null, 'a second sync does not make a second record');
+  const rows = await drafts.listForBlog(userId, '5027043118126177881');
+  assert.equal(rows.length, 1);
+});
