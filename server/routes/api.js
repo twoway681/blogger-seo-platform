@@ -314,15 +314,20 @@ router.post('/desk/publish', requireDesk, async (req, res) => {
   if (b.blogId && String(b.blogId) !== String(post.blogId)) {
     return res.status(409).json({ error: 'wrong_blog', message: `That draft belongs to blog ${post.blogId}, not ${b.blogId}.` });
   }
-  const mode = b.mode === 'dry_run' ? 'dry_run' : 'publish';
+  const wantsDryRun = b.mode === 'dry_run';
+  const mode = 'publish';
   try {
     const out = await performPublish(req.user, post, mode, undefined, {
       sources: b.sources !== undefined ? parseSources(b.sources) : undefined,
       claimReview: b.claimReview || null,
       imageSource: (b.imageSource && typeof b.imageSource === 'object') ? b.imageSource : undefined,
+      // A dry run sends nothing: performPublish builds the payload and runs every rule.
+      dryRun: wantsDryRun,
     });
     res.json({
-      ok: true, mode, status: out.status, url: (out.result && out.result.url) || null,
+      ok: true, mode: wantsDryRun ? 'dry_run' : mode, dryRun: Boolean(out.dryRun),
+      status: out.status, url: (out.result && out.result.url) || null,
+      gate: out.result && out.result.gate ? out.result.gate : undefined,
       heldAsDraft: out.heldAsDraft || undefined, heldAsDraftMessage: out.heldAsDraftMessage,
       seo: out.seo ? { score: out.seo.score } : null,
       claims: out.claims ? { blocking: out.claims.blocking, blockingCount: out.claims.blockingCount } : null,
@@ -1154,11 +1159,21 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   const gateWarnings = assertPublishGate(gate, { blocks: provider.isGoogle() && config.livePublishingEnabled });
 
   // Safety gate: with the real provider, only actually call Blogger when PUBLISH_MODE=live.
-  const dryRun = provider.isGoogle() && !config.livePublishingEnabled;
+  // A caller can also ask for a dry run of its own (`opts.dryRun`), which is what a desk uses to
+  // find out whether the gate would pass. It builds the payload and runs every rule, and sends
+  // nothing - a "dry run" that writes is worse than no dry run, because it is trusted.
+  const dryRun = (provider.isGoogle() && !config.livePublishingEnabled) || opts.dryRun === true;
 
   let result;
   if (dryRun) {
-    result = { dryRun: true, reason: 'PUBLISH_MODE is not "live" - payload built and validated, nothing sent to Blogger.', payload };
+    result = {
+      dryRun: true,
+      reason: opts.dryRun === true
+        ? 'A dry run was requested: payload built and every gate rule run, nothing sent to Blogger.'
+        : 'PUBLISH_MODE is not "live" - payload built and validated, nothing sent to Blogger.',
+      payload,
+      gate: { ok: gate.ok, failures: gate.failures },
+    };
   } else if (mode === 'schedule') {
     // Blogger's documented scheduling path: insert as draft, then publish that
     // draft with publishDate in the future (posts.publish?publishDate=...).
@@ -1223,7 +1238,9 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   // draft, and it answers with the blog's home page as the url; the record then read
   // 'published' with the blog root as its URL, which is worse than a failure because it stops
   // anyone looking. So the outcome is decided from what came back, not from what was asked.
-  const bloggerHeldAsDraft = mode === 'publish' && !dryRun && heldAsDraft(result);
+  // Decided from what came back, not from the mode the caller used: a caller asking for a
+  // publish and getting a draft back must not have that recorded as a publish.
+  const bloggerHeldAsDraft = !dryRun && mode !== 'draft' && heldAsDraft(result);
   const newStatus = dryRun ? 'live_dry_run'
     : mode === 'draft' ? 'draft'
       : mode === 'schedule' ? 'scheduled'
