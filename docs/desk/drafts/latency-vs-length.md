@@ -1,8 +1,8 @@
 ---
-slot: 2026-12-21T09:00+05:30 - Monday's measured piece, second in the rotation
+slot: 2026-12-21T09:30+05:30 - Monday's measured piece, second in the rotation
 title: Decision Model Latency: 118 ms, Whatever You Send
 focus_keyword: decision model latency
-search_description: We timed 150 decisions across four message lengths. The median stayed between 114 and 122 ms, so trimming a prompt buys no speed at this size.
+search_description: Decision model latency barely moved with input length: 150 decisions, four quartiles, medians between 114 ms and 122 ms.
 labels: AI, Measurement
 sources: 3 pasted in latency-vs-length.sources.json - the run file, the pricing page and the Decisions API doc
 claim_gate: passes locally; every figure is in our own published run file

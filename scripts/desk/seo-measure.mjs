@@ -83,6 +83,28 @@ function descriptionLine(lede, query) {
   console.log(`         "${fitted.text}"`);
 }
 
+// The front matter search_description is what the platform puts in Post settings, and the
+// served page shows that field winning over the description built from the body. Added 21
+// December 2026 after the latency post published a 142-character description with no focus
+// keyword in it: inside the ceiling, clean at the end, and a snippet we paid for and did not use.
+function searchDescriptionLine(fm, query) {
+  const raw = fm.search_description;
+  if (!raw) {
+    console.log('  sdesc  none in the front matter - the body decides');
+    return null;
+  }
+  const chars = raw.length;
+  const px = serp.textPx(raw, serp.DESC_FONT_PX);
+  const inQ = serp.containsQuery(raw, query);
+  const clean = /[.!?]$/.test(raw.trim());
+  const ok = chars <= 150 && inQ === true && clean;
+  console.log(
+    `  sdesc  ${String(chars).padStart(3)} ch  ${String(px).padStart(6)} px  ` +
+    `${ok ? 'ok  ' : 'FAIL'} ${inQ === null ? '-' : (inQ ? 'query in it' : 'NO QUERY IN IT')}${clean ? '' : ' CUT MID-SENTENCE'}`
+  );
+  return ok;
+}
+
 function live() {
   const raw = execFileSync('curl', [
     '-sL', '-A', 'Mozilla/5.0 (desk seo check)',
@@ -122,16 +144,12 @@ if (args[0] === '--live') {
     const lede = plain(paras[0] || '');
     const ledeWords = lede.split(' ').filter(Boolean).length;
     descriptionLine(lede, query);
+    const sdescOk = searchDescriptionLine(fm, query);
     const inLede = serp.containsQuery(lede, query);
     const hs = headings(body);
     const inH2 = hs.some((h) => serp.containsQuery(h, query) === true);
     console.log(`  lede   ${ledeWords} words; query ${inLede ? 'in lede' : 'NOT in lede'}; query ${inH2 ? 'in an H2' : 'NOT in any H2'}`);
-    if (fm.search_description !== undefined) {
-      const sd = fm.search_description;
-      const sdKw = serp.containsQuery(sd, query);
-      console.log(`  meta   ${String(sd.length).padStart(3)} ch  ${sd.length >= 70 && sd.length <= 160 ? 'ok  ' : 'FAIL'} ${sdKw === null ? '-' : (sdKw ? 'query in description' : 'query not in description')}`);
-    }
-    if (!plan.fits || fm.title.length < 30 || fm.title.length > 60 || plan.keywordInShown === false || inLede === false || !inH2) {
+    if (!plan.fits || fm.title.length < 30 || fm.title.length > 60 || plan.keywordInShown === false || inLede === false || !inH2 || sdescOk === false) {
       flagged += 1;
     }
   }
