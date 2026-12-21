@@ -1120,3 +1120,40 @@ been seen on a live publish either: the fix shipped after the 09:35 publish. The
 is not recoverable; the property had no impressions on 18-20 December, so the gap is empty rather
 than lost. And the snapshot is still only as good as the token: when Google revokes it, the route
 fails the way every other Google call fails, which is at least visible in one place now.
+
+## 2026-12-21 - a publish ends live, and the write that got there was missing
+
+**What went wrong.** The 19:00 Setve piece was created on the blog by a **Save draft** - ledger row
+`pub_mxxc2k82c1c4ad5c2e`, mode `draft`, status `draft`, url `https://setveguides.blogspot.com/`. That
+draft save wrote the blog's home page into the record as the post's URL. Every publish after it then
+took the "already on the blog, update it" branch, and a PATCH updates a post without publishing one:
+four attempts, four drafts, a record saying published over an empty blog. A second hole: `mode` was
+never validated on `/api/posts/:id/publish`, so the desk's `{"mode":"dry_run"}` fell past every branch
+and did a real write (row `pub_mxxdu5xt044692423c`).
+
+**Changed.** `insertPost` always sends `isDraft` explicitly and never in the body, so a publish cannot
+depend on the API's default. A publish reads the post back and, when Blogger holds it as a draft or
+scheduled, publishes it with `posts.publish` and reads again; the status field is read first and the
+URL second, because Blogger answers with both. A save draft on a piece that is already on the blog
+writes nothing to the blog (it used to PATCH a live page) and records a draft with no URL. `mode` is
+validated: `dry_run` runs dry, anything else is a 400. A record whose Blogger id the blog no longer
+has - Blogger answers a read of a deleted post with "Requested entity was not found" - drops the id
+and inserts, instead of failing every publish forever. Seven tests in
+`tests/publish-write-live.test.js`; the fake provider now models draft state, `getPost`, `updatePost`
+and `publish`, so the whole path runs offline.
+
+**Evidence it was real.** The ledger rows above, the Blogger response that carried
+`"status":"DRAFT"` and the blog home as the URL, and the post the blog did not have.
+
+**Verified live.** The staged Setve piece - the piece that failed twice today - was published through
+the app after the deploy: `status: published`, `liveCheck: LIVE`, and
+https://setveguides.blogspot.com/2026/12/steam-awards-vote-closes-2-january-at.html answers 200 with
+its own title, is in the blog's feed at 22:20 IST, and carries the reader beacon. It replaced the dead
+Blogger id `3167692414486340411` with a real post. Suite 471/471.
+
+**Found, not fixed.** The AI Pulse Mistral piece has a ledger row (`source: blogger_sync`) and no draft
+record, because the ledger sync imports posts published through Blogger's own editor and never keeps a
+record for them. The fix belongs in `recordSynced` in `server/ledger/index.js`: when it imports a post
+with no matching draft record, create one from what Blogger serves. And the record that still carried a
+draft URL until today shows that a draft save and a publish were never distinguished in the record at
+all; only the write is fixed here, not the history.
