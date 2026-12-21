@@ -225,29 +225,52 @@ function deskUser(req) {
   const header = String(req.get('authorization') || '');
   const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : String(req.get('x-desk-token') || '').trim();
   if (!token) return null;
-  const s = session.readSession(token);
-  if (!s) return null;
-  const user = currentUser({ cookies: { sid: token } });
-  if (user) ensureUserRow(user);
-  return user;
+  const d = session.readDeskToken(token);
+  if (!d) return null;
+  // A desk token names its blog and nothing else. The user is rebuilt from the token alone, so
+  // an instance that never saw a login can still publish, and no other route reads these tokens.
+  const user = {
+    id: d.uid,
+    email: d.email || '',
+    google_refresh_token: d.refreshToken || null,
+    provider: config.effectiveProvider,
+  };
+  ensureUserRow(user);
+  return { user, blogId: String(d.blogId), exp: d.exp };
 }
 
 function requireDesk(req, res, next) {
-  const user = deskUser(req);
-  if (!user) return res.status(401).json({ error: 'not_authenticated', message: 'Send the token from GET /api/desk/token as `Authorization: Bearer <token>`.' });
-  req.user = user;
+  const desk = deskUser(req);
+  if (!desk) {
+    return res.status(401).json({
+      error: 'not_authenticated',
+      message: 'Send a desk token as `Authorization: Bearer <token>`. Mint one with POST /api/desk/token from an authenticated session.',
+    });
+  }
+  req.user = desk.user;
+  req.desk = desk;
   next();
 }
 
-// The token a desk holds. Read from the live session, so it expires when the session does.
-router.get('/desk/token', requireAuth, (req, res) => {
-  const token = (req.cookies && req.cookies.sid) || '';
-  if (!token) return res.status(400).json({ error: 'no_session' });
-  const s = session.readSession(token);
+// Mint a desk token: scoped to one blog, for stage and publish only, revocable by rotating
+// SESSION_SECRET. The expiry is printed because a desk that finds out by failing at 09:00 has
+// found out too late.
+router.post('/desk/token', requireAuth, (req, res) => {
+  const blogId = String((req.body && req.body.blogId) || '').trim();
+  if (!blogId) return res.status(400).json({ error: 'blogId_required', message: 'A desk token is scoped to one blog; say which.' });
+  const known = db.prepare('SELECT id, url FROM blogs WHERE id = ? AND user_id = ?').get(blogId, req.user.id);
+  if (!known) return res.status(404).json({ error: 'blog_not_found' });
+  if (!req.user.google_refresh_token) {
+    return res.status(409).json({ error: 'no_google_token', message: 'This session carries no Google token, so a desk token minted from it could not publish. Reconnect Google, then mint again.' });
+  }
+  const token = session.createDeskToken(req.user, req.user.google_refresh_token, blogId);
+  const exp = new Date(Date.now() + session.DESK_TTL_MS).toISOString();
   res.json({
     token,
-    user: { id: s.uid, email: s.email || '' },
-    note: 'Send as `Authorization: Bearer <token>`. It expires when the browser session does; re-mint it from an authenticated session when it does.',
+    blogId,
+    scope: ['stage', 'publish'],
+    expiresAt: exp,
+    note: `Bearer token for blog ${blogId}, stage and publish only. Treat it like a password: it can publish to that blog until ${exp}. Rotating SESSION_SECRET revokes every desk token at once.`,
   });
 });
 
@@ -255,6 +278,9 @@ router.get('/desk/token', requireAuth, (req, res) => {
 router.post('/desk/stage', requireDesk, async (req, res) => {
   const b = req.body || {};
   if (!b.blogId) return res.status(400).json({ error: 'blogId_required' });
+  if (String(b.blogId) !== req.desk.blogId) {
+    return res.status(403).json({ error: 'out_of_scope', message: `This token is for blog ${req.desk.blogId} only.` });
+  }
   if (!String(b.html || '').trim()) return res.status(400).json({ error: 'html_required' });
   const post = await drafts.create(req.user.id, { blogId: String(b.blogId), title: String(b.title || '') });
   const patch = {
@@ -282,6 +308,9 @@ router.post('/desk/publish', requireDesk, async (req, res) => {
   const b = req.body || {};
   const post = await drafts.get(req.user.id, String(b.id || ''));
   if (!post) return res.status(404).json({ error: 'post_not_found', message: 'Stage the piece first (POST /api/desk/stage), then publish its id.' });
+  if (String(post.blogId) !== req.desk.blogId) {
+    return res.status(403).json({ error: 'out_of_scope', message: `This token is for blog ${req.desk.blogId} only; that draft belongs to ${post.blogId}.` });
+  }
   if (b.blogId && String(b.blogId) !== String(post.blogId)) {
     return res.status(409).json({ error: 'wrong_blog', message: `That draft belongs to blog ${post.blogId}, not ${b.blogId}.` });
   }

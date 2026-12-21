@@ -64,6 +64,43 @@ function readSession(token) {
   if (!body || !mac || !safeEqual(sign(body), mac)) return null;
   const payload = open(body);
   if (!payload || !payload.uid || !payload.exp || payload.exp < Date.now()) return null;
+  // A desk token carries purpose 'desk'. It must never be accepted where a session is expected.
+  if (payload.purpose && payload.purpose !== 'session') return null;
+  const rt = rtPart ? (open(rtPart) || {}).rt : null;
+  return { ...payload, refreshToken: rt };
+}
+
+// A desk token: the same sealed body and the same signing, with two differences that are the
+// whole point - a `purpose` claim, so it can never be presented as a session cookie, and a blog
+// id, so the desk routes can refuse anything that is not that desk's own blog. It carries the
+// refresh token because a desk publishes at 09:00 with nobody at a browser; that makes it a
+// secret of the same weight as a password, and rotating SESSION_SECRET revokes every one.
+const DESK_TTL_MS = 30 * 24 * 3600 * 1000;
+
+function createDeskToken(user, refreshToken, blogId, ttlMs = DESK_TTL_MS) {
+  if (!blogId) throw new Error('a desk token needs a blog id: a token that can reach any blog is not scoped');
+  const body = seal({
+    uid: user.id,
+    email: user.email || '',
+    purpose: 'desk',
+    blogId: String(blogId),
+    exp: Date.now() + ttlMs,
+  });
+  const rt = refreshToken ? seal({ rt: refreshToken }) : '';
+  return `${body}.${sign(body)}${rt ? `~${rt}` : ''}`;
+}
+
+function readDeskToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const [signed, rtPart] = token.split('~');
+  const cut = String(signed).lastIndexOf('.');
+  if (cut < 0) return null;
+  const body = String(signed).slice(0, cut);
+  const mac = String(signed).slice(cut + 1);
+  if (!body || !mac || !safeEqual(sign(body), mac)) return null;
+  const payload = open(body);
+  if (!payload || !payload.uid || !payload.exp || payload.exp < Date.now()) return null;
+  if (payload.purpose !== 'desk' || !payload.blogId) return null;
   const rt = rtPart ? (open(rtPart) || {}).rt : null;
   return { ...payload, refreshToken: rt };
 }
@@ -84,4 +121,4 @@ function verifyState(state) {
   return Number.isFinite(age) && age >= 0 && age < STATE_TTL_MS;
 }
 
-module.exports = { createSession, readSession, signState, verifyState, TTL_MS };
+module.exports = { createSession, readSession, createDeskToken, readDeskToken, signState, verifyState, TTL_MS, DESK_TTL_MS };
