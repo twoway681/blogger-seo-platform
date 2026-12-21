@@ -138,4 +138,4 @@ router.post('/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-module.exports = { router, requireAuth, currentUser, saveTokens, newId };
+module.exports = { router, requireAuth, currentUser, saveTokens, newId, ensureUserRow };

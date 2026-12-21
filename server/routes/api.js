@@ -5,7 +5,8 @@ const db = require('../db');
 const drafts = require('../posts/repo');
 const config = require('../config');
 const provider = require('../blogger/provider');
-const { requireAuth, saveTokens } = require('./auth');
+const { requireAuth, saveTokens, currentUser, ensureUserRow } = require('./auth');
+const session = require('../lib/session');
 const { analyzePost } = require('../seo/analyzer');
 const { lintHtml } = require('../seo/lint');
 const stock = require('../images/stock');
@@ -209,6 +210,98 @@ router.get('/blogs/:blogId/posts', requireAuth, async (req, res) => {
     res.json(data);
   } catch (err) {
     res.status(502).json({ error: 'blogger_api_error', message: err.message });
+  }
+});
+
+
+// --- The desks' way in ---------------------------------------------------
+// Until this existed the only route into the pipeline was a browser: a desk could stage a piece
+// and then had no publish action at all, so its posts either went through Blogger's own editor -
+// skipping the gate, the ledger, the reader beacon and the structured data - or did not happen.
+// The credential is the session the app already issues: `GET /api/desk/token` hands it over from
+// an authenticated browser session, and the desk sends it as a bearer token. Nothing new is
+// invented, and rotating SESSION_SECRET revokes every desk at once.
+function deskUser(req) {
+  const header = String(req.get('authorization') || '');
+  const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : String(req.get('x-desk-token') || '').trim();
+  if (!token) return null;
+  const s = session.readSession(token);
+  if (!s) return null;
+  const user = currentUser({ cookies: { sid: token } });
+  if (user) ensureUserRow(user);
+  return user;
+}
+
+function requireDesk(req, res, next) {
+  const user = deskUser(req);
+  if (!user) return res.status(401).json({ error: 'not_authenticated', message: 'Send the token from GET /api/desk/token as `Authorization: Bearer <token>`.' });
+  req.user = user;
+  next();
+}
+
+// The token a desk holds. Read from the live session, so it expires when the session does.
+router.get('/desk/token', requireAuth, (req, res) => {
+  const token = (req.cookies && req.cookies.sid) || '';
+  if (!token) return res.status(400).json({ error: 'no_session' });
+  const s = session.readSession(token);
+  res.json({
+    token,
+    user: { id: s.uid, email: s.email || '' },
+    note: 'Send as `Authorization: Bearer <token>`. It expires when the browser session does; re-mint it from an authenticated session when it does.',
+  });
+});
+
+// Stage a piece: the desk's own body, sources, image and credit, held as a draft in the app.
+router.post('/desk/stage', requireDesk, async (req, res) => {
+  const b = req.body || {};
+  if (!b.blogId) return res.status(400).json({ error: 'blogId_required' });
+  if (!String(b.html || '').trim()) return res.status(400).json({ error: 'html_required' });
+  const post = await drafts.create(req.user.id, { blogId: String(b.blogId), title: String(b.title || '') });
+  const patch = {
+    html: String(b.html),
+    metaDescription: String(b.metaDescription || ''),
+    focusKeyword: String(b.focusKeyword || ''),
+    labels: JSON.stringify(parseLabels(b.labels)),
+    sources: parseSources(b.sources),
+  };
+  if (b.imageSource && typeof b.imageSource === 'object') {
+    patch.imageSource = {
+      url: String(b.imageSource.url || '').trim(),
+      credit: String(b.imageSource.credit || '').trim(),
+      licence: String(b.imageSource.licence || '').trim(),
+      logoReason: String(b.imageSource.logoReason || '').trim(),
+    };
+  }
+  const saved = await drafts.update(req.user.id, post.id, patch);
+  res.status(201).json({ id: saved.id, status: saved.status, blogId: saved.blogId, title: saved.title });
+});
+
+// Publish a staged piece through the same path the app uses: gate, ledger, beacon, schema,
+// sitemap, index observation. `mode: "dry_run"` runs the gate and sends nothing.
+router.post('/desk/publish', requireDesk, async (req, res) => {
+  const b = req.body || {};
+  const post = await drafts.get(req.user.id, String(b.id || ''));
+  if (!post) return res.status(404).json({ error: 'post_not_found', message: 'Stage the piece first (POST /api/desk/stage), then publish its id.' });
+  if (b.blogId && String(b.blogId) !== String(post.blogId)) {
+    return res.status(409).json({ error: 'wrong_blog', message: `That draft belongs to blog ${post.blogId}, not ${b.blogId}.` });
+  }
+  const mode = b.mode === 'dry_run' ? 'dry_run' : 'publish';
+  try {
+    const out = await performPublish(req.user, post, mode, undefined, {
+      sources: b.sources !== undefined ? parseSources(b.sources) : undefined,
+      claimReview: b.claimReview || null,
+      imageSource: (b.imageSource && typeof b.imageSource === 'object') ? b.imageSource : undefined,
+    });
+    res.json({
+      ok: true, mode, status: out.status, url: (out.result && out.result.url) || null,
+      heldAsDraft: out.heldAsDraft || undefined, heldAsDraftMessage: out.heldAsDraftMessage,
+      seo: out.seo ? { score: out.seo.score } : null,
+      claims: out.claims ? { blocking: out.claims.blocking, blockingCount: out.claims.blockingCount } : null,
+      verification: out.verification || null, publishLogId: out.publishLogId || null,
+    });
+  } catch (err) {
+    const status = err.status || 500;
+    res.status(status).json({ error: err.code || 'publish_failed', message: err.message, check: err.check || null });
   }
 });
 
