@@ -19,7 +19,7 @@ Dragon Ball Xenoverse 3 is listed for late 2027 on Bandai Namco's own website, a
 
 **The short answer** Bandai Namco's English site gives Xenoverse 3's release date as "Late 2027", its Japanese site says the second half of 2027 and marks it as planned, and Steam still lists 2027. The platforms are PlayStation 5, Xbox Series X|S and PC via Steam. The price, the player count and the Japanese age rating are all undecided on the publisher's own pages.
 
-![A screenshot from the Dragon Ball Xenoverse 3 Steam store page: a cluttered futuristic room with a capsule bed, desks, stacked boxes and papers spread across the floor, lit in pink and blue.](docs/desk/assets/xenoverse-3-steam-screenshot.png)
+![A screenshot from the Dragon Ball Xenoverse 3 Steam store page: a cluttered futuristic room with a capsule bed, desks, stacked boxes and papers spread across the floor, lit in pink and blue.](docs/desk/assets/uploads/xenoverse-3-steam-screenshot-f8e0dbb9e2d39d43-1200w.webp)
 
 Image: Bandai Namco, a screenshot from the [Dragon Ball Xenoverse 3 Steam store page](https://store.steampowered.com/app/1857810/DRAGON_BALL_XENOVERSE_3/), showing a room in the game's AGE 1000 setting.
 
