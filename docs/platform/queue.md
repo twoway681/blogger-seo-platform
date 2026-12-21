@@ -443,3 +443,24 @@ day; Search Console keeps its own history, so the numbers themselves are still t
 **Standing clock.** The OAuth client is still in Testing, which is why tokens die on a seven-day
 schedule. The 25 December warning stands, and this recurs on that clock until the client is
 verified or the app stops depending on a refresh token Google expires.
+
+## The sync must read the live description into the record
+
+**From Main, 21 December.** A record the sync created for GPU Kill Switch carried no search
+description, so the update gate refused the edit until one was supplied, and the one supplied was
+not the page's. The live page already had the desk's own 138-character description with the
+keyword in it. **The live page wins**: the record must not be the place a description is invented,
+and a later edit must not overwrite the desk's wording with a newer one that solves nothing.
+
+**The job.** When the sync reconciles a post, read the description the page actually serves
+(`<meta name='description'>` in the head) into the record's `metaDescription`, and treat a record
+with no description as unknown rather than empty. Until then, an update on a synced record either
+keeps the live wording or says in its note that the description field disagrees with the page.
+
+## The week-one report counts only what this app published
+
+**From Main, 21 December.** The Blogger sync added 25 back-catalogue rows to the ledger on 21
+December, which is what a ledger is for - a ledger that only knows what the app published cannot
+say what is on the site. But the week-one report exists to measure what this app did, so it
+filters on `source = publish`. A report that silently includes the back catalogue overstates the
+thing it is meant to measure, and the number has to be one the reader can trust.
