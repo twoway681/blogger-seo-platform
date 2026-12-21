@@ -38,6 +38,7 @@ const FIELDS = [
   ['dry_run', 'dryRun'],
   ['provider', 'provider'],
   ['scheduled_at', 'scheduledAt'],
+  ['slot', 'slot'],
   ['published_at', 'publishedAt'],
   ['published_at_estimated', 'publishedAtEstimated'],
   ['blogger_published_at', 'bloggerPublishedAt'],
@@ -140,15 +141,26 @@ function decorate(row) {
 // backfill row would have stopped the whole backfill without saying so.
 const NOT_NULL_FLAGS = new Set(['dry_run', 'indexing_requested', 'published_at_estimated', 'test_payload', 'verified', 'revision_count']);
 
-function insert(row) {
-  const cols = FIELDS.map(([col]) => col);
-  const values = FIELDS.map(([col, key]) => {
+function rowValues(row, cols = FIELDS) {
+  return cols.map(([col, key]) => {
     const v = row[key];
     if (typeof v === 'boolean') return v ? 1 : 0;
     if (v === undefined || v === null) return NOT_NULL_FLAGS.has(col) ? 0 : null;
     return v;
   });
-  db.prepare(`INSERT INTO publishes (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(...values);
+}
+
+function insert(row) {
+  const cols = FIELDS.map(([col]) => col);
+  db.prepare(`INSERT INTO publishes (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(...rowValues(row));
+}
+
+// The same row, rewritten. Used when the attempt row written before a publish is the row the
+// outcome belongs on: one attempt is one row, whatever happened to the request.
+function updateRow(row) {
+  const cols = FIELDS.filter(([col]) => col !== 'id');
+  db.prepare(`UPDATE publishes SET ${cols.map(([col]) => `${col} = ?`).join(', ')} WHERE id = ?`)
+    .run(...rowValues(row, cols), row.id);
 }
 
 function setDurable(id, durable) {
@@ -260,6 +272,7 @@ async function recordPublish(entry) {
     dryRun: Boolean(entry.dryRun),
     provider: entry.provider || config.effectiveProvider,
     scheduledAt: entry.scheduledAt || null,
+    slot: entry.slot || null,
     publishedAt: entry.publishedAt || null,
     publishedAtEstimated: Boolean(entry.publishedAtEstimated),
     bloggerPublishedAt: (result && result.published) || null,
@@ -298,9 +311,58 @@ async function recordPublish(entry) {
     createdAt: entry.startedAt || new Date().toISOString(),
   });
   decorate(row);
-  insert(row);
+  // A row written ahead of the publish (status 'attempted') is finished here rather than
+  // duplicated, so the ledger holds one row per attempt.
+  const ahead = db.prepare('SELECT id FROM publishes WHERE id = ?').get(row.id);
+  if (ahead) updateRow(row); else insert(row);
   await mirror(row);
   return row;
+}
+
+// A publish that dies mid-request leaves nothing behind: the instance is gone before it can
+// write a row, and the dashboard then shows an absence where an attempt happened. So the attempt
+// is written first - blog, slot, start time - and the same row is finished when the request
+// completes. A row that still reads 'attempted' is a request that started and never finished,
+// which is a fact somebody can reconcile in the morning; silence is not.
+function slotFor(at = new Date()) {
+  // The slots the desk publishes to, in IST. A click within twenty minutes of one is that slot;
+  // anything else is a manual publish and says so.
+  const ist = new Date(at.getTime() + 5.5 * 3600 * 1000);
+  const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  const slots = [[540, '09:00'], [570, '09:30'], [1140, '19:00'], [1170, '19:30']];
+  for (const [m, label] of slots) if (Math.abs(minutes - m) <= 20) return label;
+  return 'manual';
+}
+
+async function startAttempt({ userId, blogId, postId = null, post = {}, mode = 'publish', provider = null, startedAt = null } = {}) {
+  const at = startedAt ? new Date(startedAt) : new Date();
+  return recordPublish({
+    userId,
+    blogId,
+    postId,
+    post,
+    mode,
+    provider,
+    status: 'attempted',
+    slot: slotFor(at),
+    startedAt: at.toISOString(),
+    source: 'publish',
+  });
+}
+
+// Finishing an attempt: the same row, now with its outcome. If this never runs, the row keeps
+// reading 'attempted' and the report can count it as a request that did not finish.
+async function finishAttempt(userId, id, entry = {}) {
+  const existing = db.prepare('SELECT * FROM publishes WHERE id = ? AND user_id = ?').get(String(id), userId);
+  if (!existing) return null;
+  const row = toRow({ ...fromDb(existing), ...entry, id: existing.id, userId, createdAt: existing.created_at });
+  decorate(row);
+  updateRow(row);
+  const updated = getPublish(userId, id);
+  if (blobStore.enabled()) {
+    withTimeout(blobStore.put(updated), 5000).catch((err) => console.warn('[ledger] durable mirror failed:', err.message));
+  }
+  return updated;
 }
 
 // An in-place update. The page keeps its ledger row - one page, one row - and the row
@@ -823,7 +885,7 @@ function toReport(rows = [], { since = null, until = null, generatedAt = null } 
 backfill().catch((err) => console.warn('[ledger] backfill failed:', err.message));
 
 module.exports = {
-  recordPublish, recordRevision, recordSynced, listPublishes, getPublish, findPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
+  recordPublish, startAttempt, finishAttempt, slotFor, recordRevision, recordSynced, listPublishes, getPublish, findPublish, markIndexingRequested, toCsv, toReport, summarise, backfill, newId,
   setPresence, reconcileBlog, isTestPayload,
   REPORT_SCHEMA,
   mirrorEnabled: () => blobStore.enabled(),

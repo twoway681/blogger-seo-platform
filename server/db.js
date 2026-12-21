@@ -135,6 +135,9 @@ CREATE TABLE IF NOT EXISTS publishes (
   dry_run INTEGER NOT NULL DEFAULT 0,     -- 1 when nothing was sent to Blogger
   provider TEXT NOT NULL,                 -- fake | google
   scheduled_at TEXT,
+  -- Which publishing slot this attempt belongs to ('09:00 setve', '19:30 ai-pulse', 'manual').
+  -- Written before the publish starts, so a request that dies still says where it belonged.
+  slot TEXT,
   published_at TEXT,                      -- ISO instant the publish completed (null for drafts/dry runs)
   published_at_estimated INTEGER NOT NULL DEFAULT 0,
   blogger_published_at TEXT,              -- provider-reported publish time, when it gives one
@@ -200,6 +203,9 @@ for (const [col, decl] of [
   ['live_seo_score', 'INTEGER'],
   ['live_seo_json', 'TEXT'],
   ['image_source_json', 'TEXT'],
+  // Which slot an attempt belonged to. The row is written before the publish starts, so a
+  // request that dies still says where it belonged.
+  ['slot', 'TEXT'],
   // The sources an editor supplied for a page, kept with the page so a later edit is checked
   // against the same evidence instead of against nothing.
   ['sources_json', 'TEXT'],

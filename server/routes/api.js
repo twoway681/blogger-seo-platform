@@ -772,6 +772,25 @@ async function performPublish(user, post, mode, scheduledAt, opts = {}) {
     ...duplicate.near,
     ...duplicate.dryRun.map((r) => ({ ...r, score: 1, note: 'the earlier publish of this title was a dry run, so nothing is live under it' })),
   ];
+  // The attempt is written before anything is sent, so a request that dies mid-publish leaves a
+  // row saying it started - which blog, which slot, when - instead of leaving nothing. The row
+  // is finished by the outcome below; one that still reads 'attempted' is a publish that did not
+  // finish. It is written after the duplicate check so a refused publish still leaves no trace,
+  // and a ledger failure here never stops the publish.
+  try {
+    const attempt = await ledger.startAttempt({
+      userId: user.id,
+      blogId: String(post.blogId),
+      postId: post.id || null,
+      post,
+      mode,
+      provider: config.effectiveProvider,
+      startedAt,
+    });
+    if (attempt && attempt.id) base.id = attempt.id;
+  } catch (err) {
+    console.warn(`[publish] the attempt row could not be written: ${err.message}`);
+  }
   try {
     const out = await runPublish(user, post, mode, scheduledAt, opts);
     // A re-publish of a page that was already on the blog is a revision of that page, not a
