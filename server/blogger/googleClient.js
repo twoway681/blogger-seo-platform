@@ -100,8 +100,15 @@ const api = {
   withFreshToken,
   listBlogs: (token) => blogger(token, 'GET', '/users/self/blogs'),
   getBlog: (token, blogId) => blogger(token, 'GET', `/blogs/${encodeURIComponent(blogId)}`),
-  insertPost: (token, blogId, payload, { isDraft } = {}) =>
-    blogger(token, 'POST', `/blogs/${encodeURIComponent(blogId)}/posts/${isDraft ? '?isDraft=true' : ''}`, payload),
+  // isDraft is always sent, never left to the API's own default. A publish that omits it
+  // depends on Blogger treating "no parameter" as "publish", and a post that comes back a
+  // draft is a publish that did not happen. The body never carries isDraft: it is a query
+  // parameter, and a stray field in the body is at best ignored and at worst honoured.
+  insertPost: (token, blogId, payload, { isDraft } = {}) => {
+    const body = { ...payload };
+    delete body.isDraft;
+    return blogger(token, 'POST', `/blogs/${encodeURIComponent(blogId)}/posts/?isDraft=${isDraft === true ? 'true' : 'false'}`, body);
+  },
   // Scheduling is native to Blogger: publish a DRAFT with publishDate in the future
   // (https://developers.google.com/blogger/docs/3.0/reference/posts/publish).
   publishPost: (token, blogId, postId, publishDate) =>

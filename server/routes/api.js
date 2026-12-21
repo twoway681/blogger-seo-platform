@@ -1206,23 +1206,37 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     const scheduledIso = new Date(scheduledAt).toISOString();
     const draft = await provider.insertPost(user, post.blogId, { ...payload, isDraft: true }, saveTokens(user.id));
     result = await provider.publishPost(user, post.blogId, draft.id, scheduledIso, saveTokens(user.id));
-  } else if (post.bloggerPostId && post.publishedUrl) {
-    // This draft is already on the blog. Publishing it again has to mean updating that
+  } else if (mode === 'draft' && post.bloggerPostId) {
+    // "Save draft" is not a publish, and it is not an edit of the blog either. A piece that
+    // is already on the blog - live, or held there as a draft - is saved here and the blog
+    // is left exactly as it is. Before this, saving a draft of a live page PATCHed the live
+    // page, so a button that says "save" was rewriting what readers see.
+    result = { id: String(post.bloggerPostId), url: post.publishedUrl || null, savedLocally: true };
+  } else if (post.bloggerPostId) {
+    // This piece is already on the blog. Publishing it again has to mean updating that
     // post: inserting would put a second copy of the piece live, which is exactly how one
-    // morning produced two. The URL stays, and the result says which path ran.
+    // morning produced two.
     // The publish date stays too: a write that omits it makes Blogger stamp the post with
     // the time of the write, and a live page that re-dates on every touch tells Google it is
     // new every time. Read what the post carries and send it back.
-    if (provider.isGoogle() && !payload.published) {
-      try {
-        const live = await provider.getPost(user, post.blogId, post.bloggerPostId, saveTokens(user.id));
-        if (live && live.published) payload.published = new Date(live.published).toISOString();
-      } catch (err) {
-        console.warn(`[publish] could not read the live publish date before re-publishing: ${err.message}`);
-      }
+    let before = null;
+    try {
+      before = await provider.getPost(user, post.blogId, post.bloggerPostId, saveTokens(user.id));
+    } catch (err) {
+      console.warn(`[publish] could not read the post before re-publishing it: ${err.message}`);
     }
+    if (!payload.published && before && before.published) payload.published = new Date(before.published).toISOString();
+    const stateBefore = bloggerPostState(before);
     result = await provider.updatePost(user, post.blogId, post.bloggerPostId, payload, saveTokens(user.id));
-    result = { ...(result || {}), id: post.bloggerPostId, url: post.publishedUrl, updatedInPlace: true };
+    result = { ...(result || {}), id: post.bloggerPostId, updatedInPlace: true };
+    // A PATCH updates a post; it does not publish one. When Blogger holds the piece as a
+    // draft, the write above leaves it a draft, and the only write that turns it into a page
+    // is posts.publish. On 21 December a piece that had been saved as a draft was published
+    // four times and stayed a draft every time, because every one of those attempts was a
+    // PATCH. The record said published; the blog had nothing.
+    if (stateBefore === 'draft' || stateBefore === 'scheduled') {
+      result = await publishHeldDraft(user, post.blogId, result, saveTokens);
+    }
   } else {
     result = await provider.insertPost(user, post.blogId, payload, saveTokens(user.id));
   }
@@ -1232,25 +1246,41 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   // record said done and the feed showed nothing. So the post is read back and its status checked
   // before anything is marked: a draft means the publish has not happened.
   let liveCheck = null;
-  if (!dryRun && mode === 'publish' && provider.isGoogle() && result && result.id) {
+  let publishedFromDraft = Boolean(result && result.publishedFromDraft);
+  if (!dryRun && mode === 'publish' && result && result.id) {
     try {
-      const live = await provider.getPost(user, post.blogId, result.id, saveTokens(user.id));
-      // Blogger's post resource does not carry a status field, so liveness is read from the URL:
-      // a draft comes back with the blog's home page, a live post with its own permalink. That is
-      // exactly how the 18 December publish went wrong - the row recorded the home page as the
-      // post's URL and called it published.
-      const url = String((live && live.url) || result.url || '');
-      const permalink = /\/\d{4}\/\d{2}\/[^/]+\.html/.test(url);
-      const state = permalink ? 'LIVE' : (url ? 'DRAFT' : 'unknown');
-      liveCheck = { id: String(result.id), status: state, url: url || null };
-      if (state !== 'LIVE') {
-        const err = new Error(state === 'SCHEDULED'
-          ? 'Blogger holds this post as scheduled, not live. The publish has not happened.'
-          : `Blogger holds this post as ${state || 'not live'}, not published. The publish has not happened - the post is on the blog as a draft and needs publishing there.`);
-        err.code = 'not_live_after_publish';
-        err.status = 502;
-        err.live = liveCheck;
-        throw err;
+      let live = await provider.getPost(user, post.blogId, result.id, saveTokens(user.id));
+      // A write that came back a draft is not a publish, and the fix is the write, not a
+      // message about it: a post Blogger holds as a draft is published here, then read again.
+      // The status field is read first and the URL second - Blogger's resource does carry
+      // status on a write response (the 21 December one said DRAFT), and a draft's URL is the
+      // blog's home page, which is the tell the 18 December publish was recorded on.
+      if (bloggerPostState(live) === 'draft' || bloggerPostState(live) === 'scheduled') {
+        result = await publishHeldDraft(user, post.blogId, result, saveTokens);
+        publishedFromDraft = true;
+        live = await provider.getPost(user, post.blogId, result.id, saveTokens(user.id));
+      }
+      if (live) {
+        const url = String(live.url || '');
+        const permalink = /\/\d{4}\/\d{2}\/[^/]+\.html/.test(url);
+        const state = permalink ? 'LIVE' : (String(live.status || '').toUpperCase() === 'SCHEDULED' ? 'SCHEDULED' : (url ? 'DRAFT' : 'unknown'));
+        liveCheck = { id: String(result.id), status: state, url: url || null, publishedFromDraft };
+        if (state !== 'LIVE') {
+          const err = new Error(state === 'SCHEDULED'
+            ? 'Blogger holds this post as scheduled, not live. The publish has not happened.'
+            : `Blogger holds this post as ${state || 'not live'}, not published. The publish has not happened - the post is on the blog as a draft and needs publishing there.`);
+          err.code = 'not_live_after_publish';
+          err.status = 502;
+          err.live = liveCheck;
+          throw err;
+        }
+        // The permalink Blogger actually serves, not the one the record expected: the record
+        // held the blog's home page for a month-old publish.
+        result = { ...(result || {}), url };
+      } else {
+        // Nothing to read back (the demo provider, or an instance that cannot see the post).
+        // A check that cannot happen is not proof either way, and it must not read as one.
+        liveCheck = { id: String(result.id), status: 'unverified', url: (result && result.url) || null };
       }
     } catch (err) {
       if (err.code === 'not_live_after_publish') throw err;
@@ -1267,8 +1297,11 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   // Decided from what came back, not from the mode the caller used: a caller asking for a
   // publish and getting a draft back must not have that recorded as a publish.
   const bloggerHeldAsDraft = !dryRun && mode !== 'draft' && heldAsDraft(result);
+  // A draft save that never touched the blog leaves a live record live: "saved" is not a
+  // reason to demote a page that is still published.
+  const savedLocally = Boolean(result && result.savedLocally);
   const newStatus = dryRun ? 'live_dry_run'
-    : mode === 'draft' ? 'draft'
+    : mode === 'draft' ? (savedLocally && post.status === 'published' ? 'published' : 'draft')
       : mode === 'schedule' ? 'scheduled'
         : bloggerHeldAsDraft ? 'draft' : 'published';
   // /publish-now publishes a post that has no stored draft (post.id is null);
@@ -1295,9 +1328,14 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     // The URL the post is actually served at. A write that Blogger held as a draft came back
     // with the blog's home page as its url, and the record then claimed a publish at a page that
     // was never the post.
-    if (liveCheck && liveCheck.url) patch.publishedUrl = liveCheck.url;
-    else if (result.url && !bloggerHeldAsDraft) patch.publishedUrl = result.url;
+    // A draft is never given a URL. Blogger answers a draft insert with the blog's home page,
+    // and that value on the record is what made the next publish take the "already on the
+    // blog, update it" path and never publish anything.
+    if (savedLocally) patch.publishedUrl = post.publishedUrl || null;
+    else if (mode === 'draft') patch.publishedUrl = null;
+    else if (liveCheck && liveCheck.url && liveCheck.status === 'LIVE') patch.publishedUrl = liveCheck.url;
     else if (bloggerHeldAsDraft) patch.publishedUrl = null;
+    else if (result.url && !bloggerHeldAsDraft) patch.publishedUrl = result.url;
     try {
       await drafts.update(user.id, post.id, patch);
     } catch (err) {
@@ -1441,6 +1479,14 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
     // Say it out loud when Blogger held the write as a draft. A caller that reads only
     // `ok: true` would otherwise tell the editor the piece is live when it is not.
     heldAsDraft: bloggerHeldAsDraft || undefined,
+    // A draft save on a piece that is already on the blog writes nothing to the blog.
+    savedLocally: savedLocally || undefined,
+    savedLocallyMessage: savedLocally
+      ? 'Saved here. The blog was not changed: saving a draft never edits a page that is on the blog.'
+      : undefined,
+    // A publish that had to publish a Blogger draft to get there. Said out loud because it
+    // is the case that used to end as a record saying published over an empty blog.
+    publishedFromDraft: publishedFromDraft || undefined,
     heldAsDraftMessage: bloggerHeldAsDraft
       ? 'Blogger kept this as a draft, so nothing is public yet. It is in the post list as a draft; publish it from there, and the record here now reads draft rather than published.'
       : undefined,
@@ -1494,7 +1540,7 @@ router.post('/publish-now', requireAuth, async (req, res) => {
   } = req.body || {};
   if (!blogId) return res.status(400).json({ error: 'blogId required' });
   if (!String(title).trim() || !String(html).trim()) return res.status(400).json({ error: 'title_and_body_required' });
-  if (!['publish', 'draft'].includes(mode)) return res.status(400).json({ error: 'invalid_mode' });
+  if (!['publish', 'draft', 'dry_run'].includes(mode)) return res.status(400).json({ error: 'invalid_mode' });
   const post = {
     id: null,
     blogId: String(blogId),
@@ -1509,7 +1555,7 @@ router.post('/publish-now', requireAuth, async (req, res) => {
     status: 'draft',
   };
   try {
-    res.json(await performPublish(req.user, post, mode, undefined, { sources: parseSources(sources), claimReview, test: test === true, allowStockImage: allowStockImage === true, allowDuplicateTitle: allowDuplicateTitle === true, imageSource: req.body && req.body.imageSource, stockReason: req.body && req.body.stockReason }));
+    res.json(await performPublish(req.user, post, mode === 'dry_run' ? 'publish' : mode, undefined, { sources: parseSources(sources), claimReview, test: test === true, allowStockImage: allowStockImage === true, allowDuplicateTitle: allowDuplicateTitle === true, imageSource: req.body && req.body.imageSource, stockReason: req.body && req.body.stockReason, dryRun: mode === 'dry_run' }));
   } catch (err) {
     publishError(res, err);
   }
@@ -1538,7 +1584,16 @@ function recentlyPublished(post) {
 router.post('/posts/:id/publish', requireAuth, async (req, res) => {
   const post = await getPost(req, res);
   if (!post) return;
-  const { mode = 'publish', scheduledAt, sources, claimReview = null, test = false, allowStockImage = false, blogId: targetBlogId } = req.body || {};
+  const { mode: requestedMode = 'publish', scheduledAt, sources, claimReview = null, test = false, allowStockImage = false, blogId: targetBlogId } = req.body || {};
+  // Only these four mean anything. Before this, any other value - a caller's "dry_run", a
+  // typo, an old client - fell past every branch and did the most dangerous thing available:
+  // it published. On 21 December a dry run sent a real write to Blogger for exactly this.
+  const MODES = ['publish', 'draft', 'schedule', 'dry_run'];
+  if (!MODES.includes(requestedMode)) {
+    return res.status(400).json({ error: 'invalid_mode', message: `mode must be one of ${MODES.join(', ')}.` });
+  }
+  const dryRunRequested = requestedMode === 'dry_run';
+  const mode = dryRunRequested ? 'publish' : requestedMode;
   // Which blog this is meant for. A draft filed under the wrong blog is a wrong-audience
   // error that cannot be undone once it is live and indexed, so the caller states the blog
   // it thinks it is publishing to and a mismatch refuses.
@@ -1600,6 +1655,9 @@ router.post('/posts/:id/publish', requireAuth, async (req, res) => {
     sources: sourceOverride, claimReview, test: test === true, allowStockImage: allowStockImage === true,
     allowDuplicateTitle: Boolean(req.body && req.body.allowDuplicateTitle === true),
     imageSource: (req.body && req.body.imageSource) || null, stockReason: (req.body && req.body.stockReason) || '',
+    // A dry run sends nothing. It is the caller asking what would happen, and the answer
+    // must never be a write.
+    dryRun: dryRunRequested,
   });
   inFlightPublishes.set(key, work);
   try {
@@ -1745,6 +1803,28 @@ function creditFromCaption(html) {
 
 // Blogger's answer when it holds a write as a draft: a post id with the blog's home page as
 // its url, or no url at all. Neither is a page the reader can open.
+// What Blogger is holding this post as. The status field is the direct answer and the URL is
+// the fallback: a draft comes back with the blog's home page (or nothing), a live post with
+// its own permalink. Both are read because the API has answered with each of them.
+function bloggerPostState(post) {
+  if (!post) return 'unknown';
+  const status = String(post.status || '').toUpperCase();
+  if (status === 'DRAFT') return 'draft';
+  if (status === 'SCHEDULED') return 'scheduled';
+  if (status === 'LIVE') return 'live';
+  const url = String(post.url || '').trim();
+  if (!url) return 'unknown';
+  return /\/\d{4}\/\d{2}\/[^/]+\.html/.test(url) ? 'live' : 'draft';
+}
+
+// The write that turns a draft into a page. A publish request that ends with a draft on the
+// blog is a publish that did not happen, so this is called wherever a write leaves one.
+async function publishHeldDraft(user, blogId, result, saveTokens) {
+  if (!result || !result.id) return result;
+  const published = await provider.publishPost(user, blogId, result.id, null, saveTokens(user.id));
+  return { ...(result || {}), ...(published || {}), id: String(result.id), publishedFromDraft: true };
+}
+
 function heldAsDraft(result) {
   if (!result) return true;
   const url = String(result.url || '').trim();
@@ -3067,3 +3147,5 @@ module.exports.bodyStats = bodyStats;
 module.exports.runPublish = runPublish;
 module.exports.creditFromCaption = creditFromCaption;
 module.exports.resolveImageSource = resolveImageSource;
+module.exports.bloggerPostState = bloggerPostState;
+module.exports.publishHeldDraft = publishHeldDraft;

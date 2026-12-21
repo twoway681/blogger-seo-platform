@@ -2075,7 +2075,11 @@ async function publishOnce(mode, when, claimReview) {
         },
       }, PUBLISH_TIMEOUT_MS);
     }
-    if (res.heldAsDraft) {
+    if (res.savedLocally) {
+      // A draft save on a piece that is already on the blog writes nothing to it. Saying
+      // "saved" without saying where is how someone comes to believe a page changed.
+      toast(res.savedLocallyMessage || 'Saved here. The blog was not changed.');
+    } else if (res.heldAsDraft) {
       // Blogger kept it as a draft. Saying "published" here is how a desk came to believe a
       // piece was live when the blog had nothing: the record read published, the url was the
       // blog home, and nobody looked again until the slot had gone.

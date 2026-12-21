@@ -28058,7 +28058,9 @@ Replace the live page anyway?`, "Replace the page")) return;
           }
         }, PUBLISH_TIMEOUT_MS);
       }
-      if (res.heldAsDraft) {
+      if (res.savedLocally) {
+        toast(res.savedLocallyMessage || "Saved here. The blog was not changed.");
+      } else if (res.heldAsDraft) {
         toast(res.heldAsDraftMessage || "Blogger kept this as a draft: nothing is public yet.", "alert");
       } else if (res.idempotent && res.result && res.result.url) {
         toast(`Already published a moment ago: ${res.result.url}`);

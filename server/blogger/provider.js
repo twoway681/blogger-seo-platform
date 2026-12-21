@@ -34,7 +34,10 @@ async function listPosts(user, blogId, saveTokens) {
 
 async function insertPost(user, blogId, payload, saveTokens) {
   if (!isGoogle()) return fake.insertPost(blogId, payload);
-  return google.withFreshToken(user, saveTokens, (t) => google.insertPost(t, blogId, payload, { isDraft: payload.isDraft }));
+  // Only an explicit true makes a draft. Anything else - undefined, a string, a stale field
+  // left on a payload - publishes, because a caller that asked to publish must not get a
+  // draft out of a truthiness accident.
+  return google.withFreshToken(user, saveTokens, (t) => google.insertPost(t, blogId, payload, { isDraft: payload.isDraft === true }));
 }
 
 async function publishPost(user, blogId, postId, publishDate, saveTokens) {
@@ -59,14 +62,14 @@ async function updatePage(user, blogId, pageId, payload, saveTokens) {
 }
 
 async function updatePost(user, blogId, postId, payload, saveTokens) {
-  if (!isGoogle()) return { id: postId };
+  if (!isGoogle()) return fake.updatePost(blogId, postId, payload) || { id: postId };
   return google.withFreshToken(user, saveTokens, (t) => google.updatePost(t, blogId, postId, payload));
 }
 
 // The live resource, read back from Blogger. Used to hold a published date still: the write
 // has to send the date that is actually on the post, not the one we think is there.
 async function getPost(user, blogId, postId, saveTokens) {
-  if (!isGoogle()) return null;
+  if (!isGoogle()) return fake.getPost(blogId, postId);
   return google.withFreshToken(user, saveTokens, (t) => google.getPost(t, blogId, postId));
 }
 
