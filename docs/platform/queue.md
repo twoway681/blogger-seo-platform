@@ -476,3 +476,27 @@ Nothing else about publishing changes. The cadence stays, the sitemap stays curr
 snapshot keeps recording what Google says about each URL, and what gets indexed is still reported.
 The blogs are being indexed on their own - 7 of 10 posts within four days - so the sitemap and the
 publishing are what carry them this week.
+
+## A desk should be able to do the whole job without a browser
+
+**From Main, 21 December, after the first evening the desks had a route at all.** Three pieces, in
+order of what blocks what:
+
+1. **Staged, not just published.** `POST /api/desk/stage` stores the sources it is given, text and
+   all, but nothing requires the text to be there. A piece staged with URLs only passes its first
+   publish and then fails its first update with "this page has no stored sources", which is what
+   the claim gate said on the Mistral piece tonight. The stage route should refuse a source with no
+   text, or say plainly at stage time how many carry text and that an update will be refused
+   without them.
+2. **A record, or no update at all.** A piece published in Blogger's own editor has no record, so
+   its first update cannot be checked and is refused. The sync creates a ledger row but cannot
+   invent sources. So a desk piece has to be staged through the route before it is published, and
+   that has to be the desk's documented path rather than something it discovers.
+3. **Update, not only publish.** The desk routes cover stage and publish. Correcting a live page -
+   a beacon, a fixed figure, a rehosted image - still needs a browser session. The same scoped
+   token should cover an in-place update, through the same gate, with the note and the revision
+   the app writes.
+
+The rule underneath all three: a platform that can satisfy its own gate has no gate. The desk
+supplies its own sources with their text; the platform's job is to make that the easy path, not to
+fill it in for them.
