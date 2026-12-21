@@ -55,13 +55,33 @@ describes the picture, not the keyword, and a missing alt is a hard fail.
 "Checked 17 December 2026" plus what was checked, near the top or the bottom. It passes the
 freshness check and gives the refresh queue a date to work from.
 
-## 6. One in-body internal link to the piece that explains the mechanism
+## 6. One in-body internal link to the piece that explains the mechanism, and it is a gate
+
+**Changed 18 December 2026, from the numbers: 10 of 13 live posts carried no in-body link to
+the piece explaining their mechanism (77%), and the blog had 3 impressions in a week.** Advice
+that produces a 77% miss rate is not a standard, so this is now a publish gate rather than a
+checklist line: a new post does not publish without one in-body link to the piece that
+explains its mechanism, and while no explainer is live, the link goes to the stand-in the plan
+names and the draft note says it is a stand-in.
 
 The standing rule in the explainer plan: a price story links A0, a caching or routing
 result links A0/A2/B0, an agent harness links B1/B2, a benchmark or system card links
 C0/C1, a regulation links D0. While those pages are not live, link the closest published
 news post and say in the draft note that it is a stand-in, so the warning the publish path
 records is a known gap and not a surprise.
+
+## 6a. A lane link points at a URL that exists
+
+Added 20 December 2026, after A0's lane link pointed at
+`.../decision-tax-instalment-1.html` - the slug the draft assumed - while the piece had published
+at `.../cost-per-decision-00158-against-00400.html`. Blogger picks the slug from the title, so a
+slug written by hand in a draft is a guess.
+
+Before a piece goes out, every internal link in it is fetched and must return 200. If the target
+published under a different slug, the link is corrected in the draft, in the front matter and in
+the HTML, and the corrected file replaces the one already handed over. A dead lane link is worse
+than a missing one: it fails the rule it was added to satisfy, and the reader sees a 404 where the
+explanation should be.
 
 ## 6b. Check the served HTML, not the rendered page
 
@@ -101,6 +121,76 @@ The test is mechanical: underline the status words in the body, then check the h
 not contradict one of them. A headline that fails is rewritten, not softened with a question
 mark.
 
+## 7b. The search description, the snippet, and the keyword in an H2
+
+Added 18 December 2026, from the publish-time score on the GPU kill switch: 79, losing on a
+missing search description, keyword density 0.17%, the focus keyword in no H2, a snippet cut
+mid-sentence at 145 characters, and readability 48. The claim gate and the publish gate were
+both clean, so none of this blocked the piece; it is the difference between a post that can rank
+and one that cannot.
+
+Three rules follow, and they are checked at the draft, not after the publish:
+
+1. **A search description on every draft, and it carries the keyword or it is left out.** A
+   `search_description:` line in the front matter, 150 characters or fewer, one or two sentences,
+   the focus keyword in it, describing the piece rather than repeating the headline. Amended 21
+   December 2026, from the latency post: the platform puts this field into Post settings, and the
+   served page then shows the field winning over the description built from the body. That draft
+   carried a 142-character description with no keyword in it, inside the ceiling and clean at the
+   end, and the live snippet lost the query the lede rewrite had been done to place. So the field
+   either carries the keyword or it stays empty and the body decides, and `seo-measure` now
+   measures the field itself rather than only the body. The 150 ceiling is the one the served-page
+   check enforces, which is why it is tighter than the 155 this rule used to say. The app's API
+   cannot serve the field - Blogger's search description is UI-only - so this is a record for
+   whoever has the post settings open. The record carries it anyway. A draft without one is not
+   ready.
+2. **The focus keyword in at least one H2.** Not the title alone and not the lede alone: one H2
+   a reader would search for.
+3. **The first sentence is between 120 and 145 characters.** Both bounds are real, and the desk
+   learned the lower one the hard way on 20 December: under 120 characters the description builder
+   does not stop at the full stop, it runs into the second sentence and cuts mid-word at 151 -
+   which is the fault the upper bound was written to prevent, arriving from the other side. The
+   check is `buildDescription` in `server/seo/serp.js`, not a count by eye:
+
+   ```
+   node -e "const {buildDescription}=require('./server/seo/serp.js');const fs=require('fs');\
+   console.log(buildDescription({html:fs.readFileSync('<draft>.html','utf8'),title:'<title>',focusKeyword:'<kw>'}))"
+   ```
+
+   It reports `boundary`, `endsCleanly`, `containsQuery` and `short`; a description that is not
+   `endsCleanly` with `boundary: sentence` is not ready, whatever its length.
+
+## 7c. The primary document is the source, not the outlet
+
+Added 19 December 2026, when the cadence was settled: two news posts a day plus one measured
+piece a week. The daily posts keep their sources, and the standing bar for them is the document
+itself - the filing, the pricing page, the bill text, the announcement, the model card - with the
+outlet cited only for what the outlet alone has (a quote from a call, a company's comment, a
+report from people familiar).
+
+A post built on the outlet's account of a document is a rewrite with extra steps, and the audit
+of 19 December scored those as adding a framing rather than information. A post that opens the
+document can say what the outlet did not, which is the whole difference between the blog's 35%
+and the 12%.
+
+The weekly measured piece is a separate rule: it is built entirely on numbers we produced, and
+`docs/desk/plan-ai.md` carries its cadence and its method.
+
+## 7d. The byline, and the table
+
+Two things every piece carries, added 20 December 2026 after the Decision Tax instalment published
+without either.
+
+**The byline.** Every piece ends with `By AI Pulse` on its own line. It is the same byline the
+other posts carry; a piece without one reads as an orphan, and the measured pieces - the ones a
+reader might quote - are the last place to leave it off.
+
+**The table.** A markdown pipe table becomes a real `<table>` in the converter as of today
+(`scripts/desk/md-to-html.mjs`), and `--check` reports `tables` alongside `figures`. Until 20
+December the converter had no table rule, so the cost table published as a paragraph of pipe
+characters; the platform's editor has been fixed too, but the desk's end should not depend on
+that.
+
 ## 8. Attribution hygiene
 
 - Vendor-run numbers are labelled vendor-run, once, in the sentence that carries them.
@@ -134,6 +224,24 @@ Within the hour of each publish, and before the next slot:
 This does not replace the analyst's daily capture. It catches the class of problem that a
 daily capture finds a day late: a URL Google cannot crawl while the page itself looks fine.
 
+## 9b. The served-page check is a script, not a reading
+
+Added 19 December 2026, after the editor reported "the caption links to the bill page" from the
+draft rather than from the page. The label was tested; the anchor was not; the sentence was true
+by luck. Two claims in the same week's checks were wrong for the same reason: a regex that
+expected a particular attribute order reported the meta description and the BlogPosting JSON-LD
+as absent when both were on the page.
+
+```
+node scripts/desk/served-check.mjs --url <post URL> \
+  --expect-title "<the draft's title>" --expect-image-link <host or path> \
+  --expect-internal-link <slug> --expect-source <source URL fragment> \
+  --expect-text '<a figure the piece states>'
+```
+
+It exits non-zero on any failure and prints one PASS or FAIL line per field, so the report quotes
+tests rather than impressions. A field is reported as served only if this script passed it.
+
 ## 10. Where a piece actually is
 
 Added 17 December 2026 on main's instruction, after the games desk lost a morning to a
@@ -153,6 +261,65 @@ answer:
 `staged` alone is not a state. If the piece is only in the app, the log says "staged in the
 app, not in the repo" so the rest of the desk knows not to write it again, and the version
 in the app is the real one.
+
+## 10b. Drafts ship as markdown and HTML
+
+Added 18 December 2026, after the Decepticon draft was converted to HTML by hand while its
+slot was open. Every draft on this desk is markdown; the payload takes HTML; the conversion
+belongs in the repo, not in whoever is holding the slot.
+
+```
+node scripts/desk/md-to-html.mjs docs/desk/drafts/<file>.md > docs/desk/drafts/<file>.html
+node scripts/desk/md-to-html.mjs docs/desk/drafts/<file>.md --check   # H1 and H2 count
+```
+
+A draft is ready when the markdown and its HTML both exist and the check passes.
+
+## 10c. A draft reaches main as a patch, and main's folder is the source of truth
+
+Added 18 December 2026, on main's instruction, after standards read `docs/desk/drafts` on main
+at 18:45 and found none of this week's new drafts and the old Oracle title: the drafts existed
+only on the editor's local branch, because the editor had read "pushing is not your job" as
+covering them. It covered the platform's own changes. A draft that exists on one box is not a
+record, and tonight it cost a piece its review window and nearly its slot.
+
+From now on, every draft goes to main the way the other desks' work does:
+
+```
+git format-patch <base>..HEAD -- docs/desk/drafts   # or a single git diff for the same range
+# saved as desk-aip-<YYYY-MM-DD>-<sha8>.patch, the sha8 of the commit whose state it carries
+```
+
+The message to main names the base commit the patch applies on. The platform agent applies it.
+A draft is not delivered until its sources file is delivered with it. On 19 December the Oracle
+piece went live eleven minutes late because the markdown and HTML were sent and
+`<draft>.sources.json` was not; the platform's gate refused 24 figures as unverified, correctly,
+and the slot waited on one attachment. Every handoff carries the markdown, the HTML, the sources
+file and the patch.
+
+Cut from **current** main, not from the base the branch started on, and keep the patch to this
+desk's own files: a patch that carries other desks' drafts conflicts on apply and takes theirs
+down with it. After any fix to a draft, re-cut the patch - a patch whose HTML does not match its
+markdown is a trap for whoever applies it, and the gate is the only thing that caught it on
+19 December.
+`docs/desk/drafts` on main is then the source of truth, and it has to be the same folder this
+desk writes into: a fix that is only local does not exist, and saying "fixed" about a local file
+is a false report to standards and to the board.
+
+## 10d. The read window, and what happens when the read is late
+
+Added 19 December 2026 on main's instruction, after a draft written at 08:12 went to its slot
+without a standards verdict and the slot was called a miss at 09:08.
+
+- A draft in by **08:00** gets a standards verdict by **09:00**, hard.
+- If no verdict has arrived by **09:05**, the desk's own read against the same bar stands: the
+  automated checker (`node scripts/desk/standards-check.cjs <draft>`) must pass, the editor's
+  read covers what the checker cannot see, and the piece publishes on its slot.
+- Standards then audits the served page and can force a correction through the update route,
+  with the publish date left alone.
+
+A missed read is a process failure, not a reason to lose a slot. The record says which of the
+two happened: read before the slot, or published on the desk's own read and audited after.
 
 ## 11. The draft note at the top
 
