@@ -464,3 +464,15 @@ December, which is what a ledger is for - a ledger that only knows what the app 
 say what is on the site. But the week-one report exists to measure what this app did, so it
 filters on `source = publish`. A report that silently includes the back catalogue overstates the
 thing it is meant to measure, and the number has to be one the reader can trust.
+
+## No manual indexing requests for three days, from 21 December
+
+**From Main, 21 December.** The manual "request indexing" allowance is per Google account and is
+shared with the hearing directory, which has 0 of 2,920 submitted pages indexed and needs every
+request more than the blogs do. So: **no manual request-indexing submissions, on either blog, on
+21, 22 and 23 December.** The allowance goes back to shared on 24 December.
+
+Nothing else about publishing changes. The cadence stays, the sitemap stays current, the daily
+snapshot keeps recording what Google says about each URL, and what gets indexed is still reported.
+The blogs are being indexed on their own - 7 of 10 posts within four days - so the sitemap and the
+publishing are what carry them this week.
