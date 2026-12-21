@@ -1,119 +1,81 @@
 'use strict';
-// Daily Search Console snapshot. Search Console revises data for a few days after a
-// query, so a fresh pull and a finalised pull are different facts. This appends both,
-// with the capture time and the data state, so the week-one report can say which is which.
-// Append-only JSON Lines. Usage: node scripts/sc-snapshot.js [days]
+// Daily Search Console snapshot - writer only.
+//
+// This script no longer holds a Google token. It used to refresh one from `.rt`, a file
+// beside the repo, and that copy went stale on 12 December: every run after it reported
+// `invalid_grant` while the app itself was publishing normally. A token copied out of the
+// app drifts from the app, so the app now makes the calls (GET
+// /api/searchconsole/<blogId>/snapshot) and this script appends what comes back.
+//
+// Two ways in, both with the app's own session:
+//   node scripts/sc-snapshot.js [days] [endDate]
+//     -> asks the app directly; needs a session cookie in SID or /tmp/cookie-real.txt
+//   node scripts/sc-snapshot.js --from /tmp/sc-snapshot.json [days]
+//     -> appends a response captured from the browser (same JSON body)
+//
+// Append-only JSON Lines, one row per fact, each stamped with its capture time.
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.env.SC_SNAPSHOT_FILE || path.join(ROOT, 'data', 'sc-snapshots.jsonl');
-const SITE = process.env.SC_SITE || 'https://blogsmithai.blogspot.com/';
-const SITEMAP = SITE + 'sitemap.xml';
-const DAYS = Number(process.argv[2] || 3);
-// Optional explicit end date (YYYY-MM-DD). The daily run leaves it unset and stops at
-// yesterday, which is the newest day Search Console has data for. The 19 December
-// report run passes the 19th so the capture reaches the day of the report.
-const END = process.argv[3] || null;
+const APP = process.env.APP_URL || 'https://blogsmith-app.vercel.app';
+const BLOG_ID = process.env.SC_BLOG_ID || '5027043118126177881';
 
-function envValue(key) {
-  const p = '/downloads/blogsmith-env.txt';
-  if (!fs.existsSync(p)) return '';
-  const m = fs.readFileSync(p, 'utf8').match(new RegExp('^' + key + '=(.*)$', 'm'));
-  return m ? m[1].trim() : '';
-}
+const args = process.argv.slice(2);
+const fromIdx = args.indexOf('--from');
+const from = fromIdx >= 0 ? args[fromIdx + 1] : null;
+const positional = args.filter((a, i) => !a.startsWith('--') && !(fromIdx >= 0 && i === fromIdx + 1));
+const DAYS = Number(positional[0] || 3);
+const END = positional[1] || null;
 
-function refreshToken() {
-  if (process.env.RT) return process.env.RT;
-  const p = path.join(ROOT, '.rt');
+function sessionCookie() {
+  if (process.env.SID) return process.env.SID;
+  const p = '/tmp/cookie-real.txt';
   if (fs.existsSync(p)) return fs.readFileSync(p, 'utf8').trim();
-  throw new Error('no refresh token: set RT or write it to .rt');
+  return '';
 }
 
-async function accessToken() {
-  const r = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: envValue('GOOGLE_CLIENT_ID'),
-      client_secret: envValue('GOOGLE_CLIENT_SECRET'),
-      refresh_token: refreshToken(),
-      grant_type: 'refresh_token',
-    }),
-  });
-  const j = await r.json();
-  if (!j.access_token) throw new Error('token refresh failed: ' + JSON.stringify(j).slice(0, 200));
-  return j.access_token;
-}
-
-function isoDay(offset) {
-  const d = new Date(Date.now() - offset * 86400000);
-  return d.toISOString().slice(0, 10);
-}
-
-function windowBounds() {
-  if (END) {
-    const end = new Date(END + 'T00:00:00Z');
-    const start = new Date(end.getTime() - (DAYS - 1) * 86400000);
-    return [start.toISOString().slice(0, 10), END];
+async function fetchFromApp() {
+  const cookie = sessionCookie();
+  if (!cookie) {
+    throw new Error('no session: set SID, or write the app session cookie to /tmp/cookie-real.txt, or capture the route in the browser and pass --from <file>');
   }
-  return [isoDay(DAYS), isoDay(1)];
-}
-
-async function post(token, url, body) {
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const text = await r.text();
-  try { return { status: r.status, json: JSON.parse(text) }; } catch (e) { return { status: r.status, text: text.slice(0, 300) }; }
-}
-
-async function get(token, url) {
-  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
-  const text = await r.text();
-  try { return { status: r.status, json: JSON.parse(text) }; } catch (e) { return { status: r.status, text: text.slice(0, 300) }; }
+  const url = `${APP}/api/searchconsole/${BLOG_ID}/snapshot?days=${DAYS}${END ? `&end=${END}` : ''}`;
+  const res = await fetch(url, { headers: { Cookie: cookie.startsWith('sid=') ? cookie : `sid=${cookie}` } });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`GET ${url} returned ${res.status}: ${text.slice(0, 300)}`);
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    throw new Error(`GET ${url} did not return JSON: ${text.slice(0, 200)}`);
+  }
 }
 
 (async () => {
-  const capturedAt = new Date().toISOString();
-  const token = await accessToken();
-  const grantOk = Boolean(token);
-  const rows = [];
-  rows.push({ kind: 'grantHealth', capturedAt, refreshGrantOk: grantOk });
-  const enc = encodeURIComponent(SITE);
-
-  // 1. Search analytics, both data states for the same window.
-  for (const state of ['all', 'final']) {
-    const [startDate, endDate] = windowBounds();
-    const res = await post(token, `https://www.googleapis.com/webmasters/v3/sites/${enc}/searchAnalytics/query`, {
-      startDate, endDate, dimensions: ['date', 'query', 'page'], dataState: state, rowLimit: 250,
-    });
-    rows.push({ kind: 'searchAnalytics', dataState: state, capturedAt, window: [startDate, endDate], status: res.status, rows: (res.json && res.json.rows) || [], error: res.json && res.json.error ? res.json.error.message : undefined });
+  const body = from ? JSON.parse(fs.readFileSync(from, 'utf8')) : await fetchFromApp();
+  const rows = Array.isArray(body.rows) ? body.rows : null;
+  if (!rows) throw new Error('the response has no rows array; nothing was appended');
+  // A capture with no search rows is a failed capture, not a quiet day: say so instead of
+  // writing a file that looks like a snapshot.
+  const analytics = rows.filter((r) => r.kind === 'searchAnalytics');
+  const usable = analytics.some((r) => r.status === 200 && Array.isArray(r.rows));
+  if (!usable) {
+    const err = analytics.map((r) => r.error).filter(Boolean).join('; ') || 'no search analytics rows';
+    throw new Error(`the snapshot has no usable search rows: ${err}`);
   }
-
-  // 2. Sitemaps.
-  const sm = await get(token, `https://www.googleapis.com/webmasters/v3/sites/${enc}/sitemaps`);
-  rows.push({ kind: 'sitemaps', capturedAt, status: sm.status, sitemaps: (sm.json && sm.json.sitemap) || [], error: sm.json && sm.json.error ? sm.json.error.message : undefined });
-
-  // 3. URL inspection for every URL in the sitemap. The sitemap list gives sitemap
-  // URLs, not post URLs, so read the sitemap itself and take the <loc> entries.
-  const urls = [];
-  try {
-    const xml = await (await fetch(SITEMAP)).text();
-    for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
-      const u = m[1].trim();
-      if (/\/\d{4}\/\d{2}\//.test(u)) urls.push(u);
-    }
-  } catch (e) { /* sitemap unreadable: record none */ }
-  for (const url of urls) {
-    const res = await post(token, 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', { inspectionUrl: url, siteUrl: SITE });
-    const st = (res.json && res.json.inspectionResult && res.json.inspectionResult.indexStatusResult) || {};
-    rows.push({ kind: 'urlInspection', url, capturedAt, status: res.status, verdict: st.verdict, coverageState: st.coverageState, lastCrawlTime: st.lastCrawlTime, error: res.json && res.json.error ? res.json.error.message : undefined });
-  }
-
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.appendFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
-  console.log(JSON.stringify({ file: OUT, appended: rows.length, searchRows: rows.filter((r) => r.kind === 'searchAnalytics').map((r) => [r.dataState, r.rows.length]), sitemaps: rows.find((r) => r.kind === 'sitemaps').sitemaps.length, inspected: urls.length }));
-})().catch((err) => { console.error('snapshot failed:', err.message); process.exit(1); });
+  const sitemaps = rows.find((r) => r.kind === 'sitemaps');
+  console.log(JSON.stringify({
+    file: OUT,
+    appended: rows.length,
+    capturedAt: body.capturedAt || rows[0].capturedAt,
+    searchRows: analytics.map((r) => [r.dataState, (r.rows || []).length]),
+    sitemaps: sitemaps ? (sitemaps.sitemaps || []).length : 0,
+    inspected: rows.filter((r) => r.kind === 'urlInspection').length,
+  }));
+})().catch((err) => {
+  console.error('snapshot failed:', err.message);
+  process.exit(1);
+});

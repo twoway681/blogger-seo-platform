@@ -44,6 +44,7 @@ const { processImage } = require('../images/pipeline');
 const { optimizeHtmlImages } = require('../images/remote');
 const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keywords/provider');
 const sc = require('../searchconsole/provider');
+const scSnapshot = require('../searchconsole/snapshot');
 const bing = require('../bing/provider');
 const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock, RELATED_MARKER } = require('../links/suggest');
 const hubs = require('../links/hubs');
@@ -2310,6 +2311,27 @@ router.post('/searchconsole/:blogId/inspect', requireAuth, async (req, res) => {
     res.json({ url, coverageState: status.coverageState || 'unknown', result });
   } catch (err) {
     res.status(502).json({ error: 'inspection_failed', message: err.message });
+  }
+});
+
+// The daily Search Console snapshot, run here because the app holds the token. The
+// script that used to run it read a refresh token from a file beside the repo; that file
+// went stale on 12 December and every night after it reported `invalid_grant` while the
+// app was publishing normally. Nothing is written by this route: it returns the rows and
+// the caller appends them, so a failed capture cannot leave a half-written record.
+router.get('/searchconsole/:blogId/snapshot', requireAuth, async (req, res) => {
+  const scRow = db.prepare('SELECT site_url FROM search_console WHERE blog_id = ? AND user_id = ?').get(req.params.blogId, req.user.id);
+  const blog = db.prepare('SELECT url FROM blogs WHERE id = ? AND user_id = ?').get(req.params.blogId, req.user.id);
+  const siteUrl = scRow ? scRow.site_url : blog ? blog.url.replace(/\/$/, '') + '/' : null;
+  if (!siteUrl) return res.status(404).json({ error: 'blog_not_found' });
+  const days = Math.min(Math.max(Number(req.query.days || 3), 1), 90);
+  const end = req.query.end ? String(req.query.end) : null;
+  if (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) return res.status(400).json({ error: 'bad_end', message: 'end is YYYY-MM-DD' });
+  try {
+    const out = await scSnapshot.runSnapshot(req.user, siteUrl, { days, end, saveTokens: saveTokens(req.user.id) });
+    res.json({ siteUrl, ...out });
+  } catch (err) {
+    res.status(502).json({ error: 'snapshot_failed', message: err.message });
   }
 });
 
