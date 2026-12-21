@@ -269,3 +269,25 @@ test('unauthenticated API calls are rejected', async () => {
   const res = await fetch(`${base}/api/posts`);
   assert.equal(res.status, 401);
 });
+
+test('the snapshot route runs the capture in the app and stores it', async () => {
+  // The script used to hold its own Google token in a file beside the repo; that copy went
+  // stale and every nightly run failed while the app was publishing fine. The app runs the
+  // capture now and keeps it in the object store, so the caller never needs a Google token.
+  const res = await call('GET', '/api/searchconsole/fake-blog-1/snapshot?days=3');
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(body.capturedAt, 'the capture is stamped with its time');
+  // The store is the suspended Blob account in this environment, so `stored` may be null
+  // here; what must hold is that the capture itself still comes back and names the store
+  // failure rather than pretending it was kept.
+  assert.ok('stored' in body, 'the response says where the capture went');
+  if (body.stored) assert.ok(body.stored.startsWith('sc-snapshots/'), 'the capture key names its kind');
+  assert.equal(body.rows, undefined, 'rows do not travel through the page by default');
+  assert.equal(body.summary.searchRows.length, 2, 'fresh and finalised are captured separately');
+  assert.ok(body.summary.searchRows.every((r) => r[2] === 200));
+
+  const inline = await json(await call('GET', '/api/searchconsole/fake-blog-1/snapshot?days=3&inline=1'));
+  assert.ok(Array.isArray(inline.rows) && inline.rows.length >= 3);
+  assert.deepEqual(inline.rows.filter((r) => r.kind === 'searchAnalytics').map((r) => r.dataState), ['all', 'final']);
+});

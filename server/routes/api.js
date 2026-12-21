@@ -2336,7 +2336,7 @@ router.get('/searchconsole/:blogId/snapshot', requireAuth, async (req, res) => {
     const body = out.rows.map((r) => JSON.stringify(r)).join('\n') + '\n';
     let stored = null;
     try {
-      await objects.put(key, body, { contentType: 'application/x-ndjson' });
+      await objects.driver().put(key, body, { contentType: 'application/x-ndjson' });
       stored = key;
     } catch (err) {
       console.warn('[snapshot] the capture could not be stored:', err.message);
