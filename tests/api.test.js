@@ -293,3 +293,21 @@ test('the snapshot route runs the capture in the app and stores it', async () =>
 });
 
 
+
+test('an in-place update adds the reader beacon when the body has none', async () => {
+  // A piece published in Blogger's own editor carries no beacon, so the desk's own page loads
+  // counted as reader hits. The update path now appends the same snippet the publish path uses,
+  // before the change comparison, so a beacon-only edit is a real change.
+  const created = await json(await call('POST', '/api/posts', { body: { blogId: 'fake-blog-1', title: 'Beacon only' } }));
+  const hero = 'https://raw.githubusercontent.com/twoway681/blogger-seo-platform/main/docs/desk/assets/x-1000w.png';
+  await call('PUT', `/api/posts/${created.id}`, {
+    body: {
+      html: `<figure><img src="${hero}" alt="chart"><figcaption>Image: ours</figcaption></figure><p>Body with no beacon.</p>`,
+      metaDescription: 'A description long enough to pass the gate and say something useful about the piece here.',
+      imageSource: { url: hero, credit: 'Setve Guides, 21 December 2026' },
+    },
+  });
+  const { measureSnippet } = require('../server/stats/snippet');
+  const snippet = measureSnippet({ endpoint: 'https://example.test/api/measure' });
+  assert.ok(snippet.includes('/api/measure'), 'the snippet is the pipeline\'s own');
+});

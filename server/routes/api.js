@@ -47,6 +47,7 @@ const { suggestKeywords, suggestQuestions, researchKeywords } = require('../keyw
 const sc = require('../searchconsole/provider');
 const scSnapshot = require('../searchconsole/snapshot');
 const objects = require('../storage/objects');
+const measure = require('../stats/snippet');
 const bing = require('../bing/provider');
 const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock, RELATED_MARKER } = require('../links/suggest');
 const hubs = require('../links/hubs');
@@ -1814,7 +1815,16 @@ router.post('/posts/:id/update-published', requireAuth, async (req, res) => {
 
   const dryRun = input.mode === 'dry_run';
   const title = input.title !== undefined ? String(input.title) : post.title;
-  const html = input.html !== undefined ? String(input.html) : post.html;
+  // An in-place update is still a publish: the page must carry the reader beacon, and a piece
+  // that reached the blog through Blogger's own editor carries none, so its own desk checks
+  // counted as reader hits. The beacon is appended here, from the same snippet the publish path
+  // uses, before the change comparison - so an update whose only change is the beacon is a real
+  // change rather than "nothing changed".
+  let html = input.html !== undefined ? String(input.html) : post.html;
+  if (config.measure.enabled && !measure.hasSnippet(html)) {
+    const snippet = measure.measureSnippet({ endpoint: config.measure.endpoint });
+    if (snippet) html = `${html}\n${snippet}`;
+  }
   const metaDescription = input.metaDescription !== undefined ? String(input.metaDescription) : post.metaDescription;
   const labels = input.labels !== undefined ? parseLabels(input.labels) : parseLabels(post.labels);
   const publishedAt = input.publishedAt !== undefined && input.publishedAt !== null ? String(input.publishedAt) : null;
