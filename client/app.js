@@ -4,6 +4,7 @@ import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table';
+import { prepareBodyHtml } from '../server/lib/editor-text.js';
 
 // Link extended with a rel attribute so affiliate links can carry
 // rel="sponsored noopener" (a Google requirement for paid links).
@@ -1065,6 +1066,13 @@ async function openEditor(id) {
     document.getElementById(fid).addEventListener('input', () => { markDirty(); scheduleAnalyze(); });
   });
 
+  // The credit is one line and it is nearly always replaced, not edited. A fill by
+  // keystrokes inserts at the caret, so on 21 December three credits stacked on top of
+  // each other in this field. Selecting the line when it takes focus makes the next
+  // keystroke replace it, for a writer on a phone and for a fill that types.
+  const creditField = document.getElementById('f-img-credit');
+  if (creditField) creditField.addEventListener('focus', () => creditField.select());
+
   document.getElementById('pub-now').onclick = () => publish('publish');
   document.getElementById('pub-draft').onclick = () => publish('draft');
   const updateBtn = document.getElementById('pub-update');
@@ -1130,6 +1138,7 @@ function buildToolbar() {
     ['Sponsored', toggleSponsored, (e) => /\bsponsored\b/.test(String(e.getAttributes('link').rel || ''))],
     ['Image', pickImage, () => false],
     ['Stock photo', stockPicker, () => false],
+    ['HTML', toggleHtmlView, () => Boolean(document.getElementById('html-view'))],
   ];
   bar.innerHTML = '';
   for (const [label, run, active] of items) {
@@ -1139,6 +1148,45 @@ function buildToolbar() {
     bar.appendChild(b);
   }
 }
+
+// A body that a writer pastes or a desk fills arrives as HTML, and a contenteditable
+// given a bulk fill holds the tags as text. This view takes the piece as text and hands
+// it to the editor's own parser, which is the only path that keeps every character and
+// every heading: a 13,000-character body came through a bulk fill showing "<p><strong>
+// Oracle..." as characters. setContent also replaces the document, so a second paste
+// cannot leave a copy of the opening paragraph behind.
+function toggleHtmlView() {
+  const open = document.getElementById('html-view');
+  if (open) { open.remove(); return; }
+  const host = document.getElementById('editor');
+  if (!host || !state.editor) return;
+  const wrap = el(`<div id="html-view" class="html-view">
+    <label for="html-body">Body HTML - paste the whole piece, then Apply. This replaces the body; headings, links, images and captions are kept.</label>
+    <textarea id="html-body" spellcheck="false" rows="12" placeholder="<p>The piece...</p>"></textarea>
+    <div class="row">
+      <button class="btn-primary" id="html-apply">Apply to the editor</button>
+      <button class="btn-ghost" id="html-cancel">Cancel</button>
+      <span class="hint" id="html-count"></span>
+    </div></div>`);
+  host.parentNode.insertBefore(wrap, host);
+  const ta = wrap.querySelector('#html-body');
+  const count = () => { wrap.querySelector('#html-count').textContent = `${ta.value.length.toLocaleString()} characters`; };
+  ta.value = state.editor.getHTML();
+  count();
+  ta.addEventListener('input', count);
+  wrap.querySelector('#html-cancel').onclick = () => wrap.remove();
+  wrap.querySelector('#html-apply').onclick = () => {
+    const html = prepareBodyHtml(ta.value);
+    if (!html) return toast('Paste the body first', 'alert');
+    state.editor.commands.setContent(html, false);
+    markDirty();
+    scheduleAnalyze();
+    wrap.remove();
+    toast(`Body replaced - ${html.length.toLocaleString()} characters`);
+  };
+  ta.focus();
+}
+
 function refreshToolbar() {
   const bar = document.getElementById('toolbar');
   if (!bar || !state.editor) return;

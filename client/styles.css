@@ -395,3 +395,11 @@ body.modal-open { overflow: hidden; }
 .up-result ul { margin: 0.25rem 0 0.35rem 1.1rem; padding: 0; }
 .up-result li { font-size: 0.78rem; line-height: 1.5; }
 .up-result code { font-size: 0.76rem; }
+/* The HTML view: the body as text, so a long piece arrives whole and parsed instead of
+   as typed tags. Monospace because it is markup; full width because it is the piece. */
+.html-view { margin: 0 0 0.8rem; padding: 0.8rem; border: 1px solid #d8dde3; border-radius: 10px; background: #fbfcfd; }
+.html-view label { display: block; margin-bottom: 0.45rem; color: var(--muted); font: 600 0.78rem/1.4 var(--font-sans); }
+.html-view textarea { width: 100%; box-sizing: border-box; padding: 0.6rem 0.7rem; border: 1px solid #cfd6dd; border-radius: 8px;
+  font: 500 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1f2429; background: #fff; resize: vertical; }
+.html-view .row { margin-top: 0.55rem; align-items: center; }
+.html-view .hint { margin: 0 0 0 0.2rem; }

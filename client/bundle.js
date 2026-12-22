@@ -1,13 +1,68 @@
 (() => {
-  // node_modules/@tiptap/core/dist/rolldown-runtime-D7D4PA-g.js
+  var __create = Object.create;
   var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getProtoOf = Object.getPrototypeOf;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __commonJS = (cb, mod) => function __require() {
+    try {
+      return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    } catch (e) {
+      throw mod = 0, e;
+    }
+  };
+  var __copyProps = (to, from2, except, desc) => {
+    if (from2 && typeof from2 === "object" || typeof from2 === "function") {
+      for (let key of __getOwnPropNames(from2))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from2[key], enumerable: !(desc = __getOwnPropDesc(from2, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+    // If the importer is in node compatibility mode or this is not an ESM
+    // file that has been converted to a CommonJS file using a Babel-
+    // compatible transform (i.e. "__esModule" has not been set), then set
+    // "default" to the CommonJS "module.exports" for node compatibility.
+    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+    mod
+  ));
+
+  // server/lib/editor-text.js
+  var require_editor_text = __commonJS({
+    "server/lib/editor-text.js"(exports, module) {
+      "use strict";
+      var SMART_DASH = /[\u2013\u2014]/g;
+      function repairToken(value) {
+        return String(value).replace(SMART_DASH, "-");
+      }
+      function repairSmartDashes(html) {
+        let out = String(html == null ? "" : html);
+        out = out.replace(/\b(href|src)\s*=\s*("[^"]*"|'[^']*')/gi, (match, name, quoted) => {
+          const quote = quoted[0];
+          return `${name}=${quote}${repairToken(quoted.slice(1, -1))}${quote}`;
+        });
+        out = out.replace(/(<code\b[^>]*>)([\s\S]*?)(<\/code>)/gi, (m, open, body, close2) => open + repairToken(body) + close2);
+        out = out.replace(/(<pre\b[^>]*>)([\s\S]*?)(<\/pre>)/gi, (m, open, body, close2) => open + repairToken(body) + close2);
+        return out;
+      }
+      function prepareBodyHtml2(html) {
+        return repairSmartDashes(String(html == null ? "" : html)).trim();
+      }
+      module.exports = { repairSmartDashes, prepareBodyHtml: prepareBodyHtml2 };
+    }
+  });
+
+  // node_modules/@tiptap/core/dist/rolldown-runtime-D7D4PA-g.js
+  var __defProp2 = Object.defineProperty;
   var __exportAll = (all, no_symbols) => {
     let target = {};
-    for (var name in all) __defProp(target, name, {
+    for (var name in all) __defProp2(target, name, {
       get: all[name],
       enumerable: true
     });
-    if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
+    if (!no_symbols) __defProp2(target, Symbol.toStringTag, { value: "Module" });
     return target;
   };
 
@@ -26016,6 +26071,7 @@ ${prefix}
   });
 
   // client/app.js
+  var import_editor_text = __toESM(require_editor_text());
   var LinkWithRel = src_default.extend({
     addAttributes() {
       return {
@@ -27064,6 +27120,8 @@ ${prefix}
         scheduleAnalyze();
       });
     });
+    const creditField = document.getElementById("f-img-credit");
+    if (creditField) creditField.addEventListener("focus", () => creditField.select());
     document.getElementById("pub-now").onclick = () => publish("publish");
     document.getElementById("pub-draft").onclick = () => publish("draft");
     const updateBtn = document.getElementById("pub-update");
@@ -27123,7 +27181,8 @@ ${prefix}
       ["Link", setLink, (e) => e.isActive("link")],
       ["Sponsored", toggleSponsored, (e) => /\bsponsored\b/.test(String(e.getAttributes("link").rel || ""))],
       ["Image", pickImage, () => false],
-      ["Stock photo", stockPicker, () => false]
+      ["Stock photo", stockPicker, () => false],
+      ["HTML", toggleHtmlView, () => Boolean(document.getElementById("html-view"))]
     ];
     bar.innerHTML = "";
     for (const [label, run3, active] of items) {
@@ -27136,6 +27195,42 @@ ${prefix}
       };
       bar.appendChild(b);
     }
+  }
+  function toggleHtmlView() {
+    const open = document.getElementById("html-view");
+    if (open) {
+      open.remove();
+      return;
+    }
+    const host = document.getElementById("editor");
+    if (!host || !state.editor) return;
+    const wrap2 = el(`<div id="html-view" class="html-view">
+    <label for="html-body">Body HTML - paste the whole piece, then Apply. This replaces the body; headings, links, images and captions are kept.</label>
+    <textarea id="html-body" spellcheck="false" rows="12" placeholder="<p>The piece...</p>"></textarea>
+    <div class="row">
+      <button class="btn-primary" id="html-apply">Apply to the editor</button>
+      <button class="btn-ghost" id="html-cancel">Cancel</button>
+      <span class="hint" id="html-count"></span>
+    </div></div>`);
+    host.parentNode.insertBefore(wrap2, host);
+    const ta2 = wrap2.querySelector("#html-body");
+    const count = () => {
+      wrap2.querySelector("#html-count").textContent = `${ta2.value.length.toLocaleString()} characters`;
+    };
+    ta2.value = state.editor.getHTML();
+    count();
+    ta2.addEventListener("input", count);
+    wrap2.querySelector("#html-cancel").onclick = () => wrap2.remove();
+    wrap2.querySelector("#html-apply").onclick = () => {
+      const html = (0, import_editor_text.prepareBodyHtml)(ta2.value);
+      if (!html) return toast("Paste the body first", "alert");
+      state.editor.commands.setContent(html, false);
+      markDirty();
+      scheduleAnalyze();
+      wrap2.remove();
+      toast(`Body replaced - ${html.length.toLocaleString()} characters`);
+    };
+    ta2.focus();
   }
   function refreshToolbar() {
     const bar = document.getElementById("toolbar");
