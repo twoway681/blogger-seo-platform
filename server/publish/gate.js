@@ -17,6 +17,9 @@
 // belongs to the post-publish verification (server/publish/verify.js).
 
 const { sameImage } = require('./image-identity');
+// The byline rule reads the same pattern the byline writer writes, so a change to the line
+// cannot leave the gate accepting a shape that is no longer produced (or refusing a new one).
+const { BYLINE_RE } = require('../seo/byline');
 
 const STOCK_HOSTS = [
   /(^|\.)(upload\.)?wikimedia\.org$/i,
@@ -157,7 +160,7 @@ function checkStructure({ title, content, measurementOn = true } = {}) {
   if (measurementOn && !/\/api\/measure/.test(body)) {
     failures.push({ rule: 'structure-beacon', message: 'The reader beacon is not in the body, so this post cannot be measured.' });
   }
-  if (!/<p>\s*<em>\s*By\s+[^<]{1,60}<\/em>\s*<\/p>/i.test(body)) {
+  if (!BYLINE_RE.test(body)) {
     failures.push({ rule: 'structure-byline', message: 'No publication byline in the body.' });
   }
   const h1 = (body.match(/<h1\b/gi) || []).length;

@@ -59,6 +59,13 @@ test('a question title asserts nothing', () => {
   assert.equal(checkHeadline({ title: 'Who Pays for a $90 Billion Build?', html: '<p>No borrowings were outstanding.</p>' }).length, 0);
 });
 
+test('a byline that links the author page passes the structure rule, an old plain one too', () => {
+  const linked = '<h2>a</h2><h2>b</h2><p class="bs-byline"><em>By <a href="https://b.blogspot.com/p/author.html" rel="author">AI Pulse</a>, an AI-written publication.</em></p><script>/api/measure</script>';
+  assert.equal(checkStructure({ title: 'T', content: linked }).length, 0);
+  const legacy = '<h2>a</h2><h2>b</h2><p><em>By AI Pulse.</em></p><script>/api/measure</script>';
+  assert.equal(checkStructure({ title: 'T', content: legacy }).length, 0, 'posts published before the author page still pass');
+});
+
 test('structure: beacon, byline, no H1, two H2s', () => {
   const noByline = checkStructure({ title: 'T', content: '<h2>a</h2><h2>b</h2><script>/api/measure</script>' });
   assert.ok(noByline.some((f) => f.rule === 'structure-byline'));

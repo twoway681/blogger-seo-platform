@@ -82,8 +82,8 @@ test('a publish writes a ledger row with every field the day-7 report needs', as
   assert.equal(pub.status, 'published');
   assert.ok(pub.publishLogId, 'publish response carries the ledger id');
   // The byline is the publication's name, and the publish path adds it to every body.
-  assert.match(String(pub.result.content), /<p><em>By My Demo Blog\.<\/em><\/p>/,
-    'the published body carries the publication byline');
+  assert.match(String(pub.result.content), /<p class="bs-byline"><em>By (?:<a [^>]*rel="author"[^>]*>)?My Demo Blog/,
+    'the published body carries the publication byline, linking the author page');
 
   const row = await json(await call('GET', `/api/publish-log/${pub.publishLogId}`));
   assert.equal(row.url, pub.result.url);

@@ -12,10 +12,25 @@ function firstImageUrl(html) {
   return m ? m[1] : null;
 }
 
+// The author node. A publication byline is an Organization, a named person is a Person; the
+// page that explains the byline is `url`, and `description` is one sentence of background so
+// the reader can judge the claim without leaving the page.
+function authorNode({ name, url, description, type } = {}) {
+  const node = { '@type': type || 'Person', name: String(name || '').trim() || 'Blog author' };
+  if (/^https?:\/\//i.test(String(url || '').trim())) node.url = String(url).trim();
+  const about = String(description || '').trim();
+  if (about) node.description = about;
+  return node;
+}
+
 /**
- * buildArticleSchema({ title, html, metaDescription, canonicalUrl, authorName, blogName, datePublished, dateModified })
+ * buildArticleSchema({ title, html, metaDescription, canonicalUrl, authorName, authorUrl, authorDescription, blogName, datePublished, dateModified })
+ *
+ * `authorUrl` is the author page: Google's article documentation lists `author.url` beside
+ * `author.name`, and the attribution guidance asks that a reader be able to find out who is
+ * making the claim. Without the url the name is a label with nowhere to go.
  */
-function buildArticleSchema({ title, html, metaDescription, canonicalUrl, authorName, blogName, datePublished, dateModified }) {
+function buildArticleSchema({ title, html, metaDescription, canonicalUrl, authorName, authorUrl, authorDescription, blogName, datePublished, dateModified }) {
   // A description cut at 160 characters mid-word reads as broken to anything that
   // quotes it, and a missing one is worse: it leaves the schema with no summary at
   // all. Fall back to the same generated description the editor shows.
@@ -27,7 +42,7 @@ function buildArticleSchema({ title, html, metaDescription, canonicalUrl, author
     mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
     headline: String(title || '').slice(0, 110),
     description,
-    author: { '@type': 'Person', name: authorName || 'Blog author' },
+    author: authorNode({ name: authorName, url: authorUrl, description: authorDescription }),
     publisher: { '@type': 'Organization', name: blogName || authorName || 'Blog' },
     datePublished,
     dateModified: dateModified || datePublished,
@@ -92,4 +107,4 @@ function buildBreadcrumbSchema({ blogName, blogUrl, title, canonicalUrl }) {
   };
 }
 
-module.exports = { buildArticleSchema, buildBreadcrumbSchema, schemaScriptTag, absoluteUrl };
+module.exports = { buildArticleSchema, buildBreadcrumbSchema, schemaScriptTag, absoluteUrl, authorNode };

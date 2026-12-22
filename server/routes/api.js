@@ -13,7 +13,7 @@ const stock = require('../images/stock');
 const { generateLlmsTxt } = require('../aeo/llmstxt');
 const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
-const { withByline } = require('../seo/byline');
+const { withByline, authorPageUrl } = require('../seo/byline');
 const { runPublishGate } = require('../publish/gate');
 const { sameImage, syncImageSource } = require('../publish/image-identity');
 const { checkImagesReachable } = require('../publish/images-reachable');
@@ -1216,13 +1216,18 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
       console.warn('[byline] could not read the blog name:', err.message);
     }
   }
-  const bylined = withByline(post.html, blogName);
-  if (bylined.added) post = { ...post, html: bylined.html };
+  // The byline names the publication and links to its author page, which is the page that
+  // says what that author is. The blog URL comes from the same row the canonical is built
+  // from, so a byline link and a canonical can never point at different blogs.
+  const blogUrl = blogUrlFor(user.id, post.blogId);
+  const bylined = withByline(post.html, blogName, { authorUrl: authorPageUrl(blogUrl) });
+  if (bylined.changed) post = { ...post, html: bylined.html };
   else if (bylined.reason === 'no publication name') console.warn('[byline] no publication name for blog ' + post.blogId + ', so the post ships without a byline');
+  else if (bylined.upgraded) console.log('[byline] linked the existing byline on blog ' + post.blogId);
 
   const { payload, canonicalUrl, measured: readerInstrumented } = composePostPayload({
     blogId: post.blogId,
-    blogUrl: blogUrlFor(user.id, post.blogId),
+    blogUrl,
     title: post.title,
     html: post.html,
     metaDescription: post.metaDescription,
@@ -2110,6 +2115,27 @@ async function applyInPlaceUpdate(req, post, input, res) {
     const snippet = measure.measureSnippet({ endpoint: config.measure.endpoint });
     if (snippet) html = `${html}\n${snippet}`;
   }
+  // The publication's name and URL, for the byline the body carries: the name is the
+  // publication's and the link goes to the author page that says what that author is.
+  let blogName = (db.prepare('SELECT name FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, req.user.id) || {}).name || '';
+  if (!blogName) {
+    try {
+      const list = await provider.listBlogs(req.user, saveTokens(req.user.id));
+      const match = ((list && list.items) || []).find((b) => String(b.id) === String(post.blogId));
+      blogName = (match && match.name) || '';
+    } catch (err) {
+      console.warn('[byline] could not read the blog name:', err.message);
+    }
+  }
+  // An in-place update links a byline the post already carries and adds one only where the
+  // post has none; no other sentence in the body is touched. It runs before the change
+  // comparison below, so an update whose only change is the byline link counts as a real
+  // change instead of being refused as "nothing changed".
+  const updateBlogUrl = blogUrlFor(req.user.id, post.blogId);
+  const bylined = withByline(html, blogName, { authorUrl: authorPageUrl(updateBlogUrl) });
+  if (bylined.changed) html = bylined.html;
+  const bodyForBlogger = html;
+
   const metaDescription = input.metaDescription !== undefined ? String(input.metaDescription) : post.metaDescription;
   const labels = input.labels !== undefined ? parseLabels(input.labels) : parseLabels(post.labels);
   const publishedAt = input.publishedAt !== undefined && input.publishedAt !== null ? String(input.publishedAt) : null;
@@ -2146,21 +2172,9 @@ async function applyInPlaceUpdate(req, post, input, res) {
     return publishError(res, err);
   }
 
-  let blogName = (db.prepare('SELECT name FROM blogs WHERE id = ? AND user_id = ?').get(post.blogId, req.user.id) || {}).name || '';
-  if (!blogName) {
-    try {
-      const list = await provider.listBlogs(req.user, saveTokens(req.user.id));
-      const match = ((list && list.items) || []).find((b) => String(b.id) === String(post.blogId));
-      blogName = (match && match.name) || '';
-    } catch (err) {
-      console.warn('[byline] could not read the blog name:', err.message);
-    }
-  }
-  const bylined = withByline(html, blogName);
-  const bodyForBlogger = bylined.added ? bylined.html : html;
   const analysis = analyzePost({
     title, html: bodyForBlogger, metaDescription,
-    focusKeyword: post.focusKeyword, siteUrl: blogUrlFor(req.user.id, post.blogId),
+    focusKeyword: post.focusKeyword, siteUrl: updateBlogUrl,
   });
   // The publish date the post actually carries on the blog. Blogger resets `published` to
   // the moment of the write when the field is absent, so every update reads the live value
@@ -2189,7 +2203,7 @@ async function applyInPlaceUpdate(req, post, input, res) {
 
   const { payload, measured: readerInstrumented } = composePostPayload({
     blogId: post.blogId,
-    blogUrl: blogUrlFor(req.user.id, post.blogId),
+    blogUrl: updateBlogUrl,
     title,
     html: bodyForBlogger,
     metaDescription,
