@@ -21,6 +21,7 @@ const config = require('../config');
 const blobStore = require('./blobStore');
 const draftsRepo = require('../posts/repo');
 const measure = require('../stats/snippet');
+const provider = require('../blogger/provider');
 
 // One place mapping database columns to the field names the API and Blob objects use.
 const FIELDS = [
@@ -500,6 +501,61 @@ const SYNCED_NOTE = 'not recorded: this post was published outside this instance
 // else: no draft record, so the desks' index and the editor cannot see it. On 21 December the
 // AI Pulse Mistral piece was live with a row and absent from the drafts store for exactly this
 // reason. The record is kept here, from the post Blogger serves.
+// A beacon in this record measures nothing: the hit comes from the page. So the import writes
+// it to the blog as well, and reads the page back before the record claims it landed.
+//
+// The write is a PATCH of the title and the body only, which is what scripts/instrument-posts.mjs
+// does: Blogger leaves the labels and the publish date as it has them. The body sent is the one
+// Blogger served with the snippet after it, so the post's own words are not rewritten.
+//
+// Nothing here may stop the ledger row or the draft record being written: a page that cannot be
+// written is a fact about the page, not a reason to lose the record of the post.
+async function instrumentImportedPost({ userId, blogId, bloggerPostId, title, url, html }) {
+  const beacon = { addedBy: 'blogger_sync', at: new Date().toISOString(), endpoint: config.measure.endpoint, live: false };
+  const name = title || bloggerPostId;
+  if (!provider.isGoogle()) {
+    beacon.note = 'the demo provider writes to a simulated blog, so nothing was sent to a live page';
+    return beacon;
+  }
+  let user = null;
+  try { user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId); } catch (err) { user = null; }
+  if (!user || !user.google_refresh_token) {
+    beacon.error = 'this account has no Google refresh token, so the post was not written';
+    console.warn(`[ledger] could not put the reader beacon on "${name}" ${url || ''}: ${beacon.error}`.trim());
+    return beacon;
+  }
+  const saveTokens = (accessToken, expiresAt) => {
+    try { db.prepare('UPDATE users SET google_access_token = ?, google_access_token_expires_at = ? WHERE id = ?').run(accessToken, expiresAt, userId); } catch (err) { /* the write below still stands */ }
+  };
+  try {
+    await provider.updatePost(user, blogId, bloggerPostId, { id: bloggerPostId, title: title || '', content: html }, saveTokens);
+  } catch (err) {
+    beacon.error = `Blogger refused the write: ${err.message}`.slice(0, 300);
+    console.warn(`[ledger] could not put the reader beacon on "${name}" ${url || ''}: ${err.message}`.trim());
+    return beacon;
+  }
+  // The page, not the response, decides whether this worked.
+  try {
+    const live = await provider.getPost(user, blogId, bloggerPostId, saveTokens);
+    const content = (live && live.content) || '';
+    const count = (content.match(/\/api\/measure/g) || []).length;
+    if (count === 1 && measure.pointsAt(content, config.measure.endpoint)) {
+      beacon.live = true;
+      beacon.verifiedAt = new Date().toISOString();
+      console.log(`[ledger] sync put the reader beacon on "${name}" ${url || ''}`.trim());
+    } else {
+      beacon.error = count === 0
+        ? 'the page came back without a beacon'
+        : `${count} beacons on the page, expected exactly one`;
+      console.warn(`[ledger] the beacon write to "${name}" did not show on the page: ${beacon.error}`);
+    }
+  } catch (err) {
+    beacon.error = `the page could not be read back: ${err.message}`.slice(0, 300);
+    console.warn(`[ledger] the beacon write to "${name}" could not be verified: ${err.message}`);
+  }
+  return beacon;
+}
+
 async function keepDraftRecord({ userId, blogId, item, bloggerPostId, url }) {
   if (!userId || !bloggerPostId) return null;
   let rows = [];
@@ -518,12 +574,7 @@ async function keepDraftRecord({ userId, blogId, item, bloggerPostId, url }) {
     const snippet = measure.measureSnippet({ endpoint: config.measure.endpoint });
     if (snippet) {
       html = `${body}\n${snippet}`;
-      beacon = {
-        addedBy: 'blogger_sync',
-        at: new Date().toISOString(),
-        endpoint: config.measure.endpoint,
-      };
-      console.log(`[ledger] sync added the reader beacon to "${item.title || bloggerPostId}" ${url || ''}`.trim());
+      beacon = await instrumentImportedPost({ userId, blogId, bloggerPostId, title: item.title || '', url, html });
     }
   }
   const created = await draftsRepo.create(userId, { blogId: String(blogId), title: item.title || '' });
