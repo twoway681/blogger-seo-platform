@@ -242,7 +242,13 @@ function buildPicture(parsed, widths, { alt = '', hero = false, style = '', dims
  * Returns null when the tag is left exactly as it is (already responsive, hosted by
  * Blogger, or a host we have no resize story for).
  */
-async function optimizeImgTag(tag, { hero = false } = {}) {
+function heroLoadAttrs(html) {
+  return String(html)
+    .replace(/\sloading="lazy"/i, ' loading="eager" fetchpriority="high"')
+    .replace(/\sfetchpriority="auto"/i, '');
+}
+
+async function optimizeImgTag(tag, { hero = false, rehost = null } = {}) {
   const a = parseAttrs(tag);
   const src = a.src || '';
   if (!src || !/^https?:\/\//i.test(src)) return null;
@@ -254,7 +260,16 @@ async function optimizeImgTag(tag, { hero = false } = {}) {
   try { host = new URL(src).hostname; } catch { return null; }
   if (BLOGGER_HOSTS.test(host)) return null;
   const parsed = parseWikimedia(src);
-  if (!parsed) return null;
+  if (!parsed) {
+    // Every other host serves one fixed size, so a hero from a publisher's CDN is a
+    // megabyte on a phone. The rehost callback (wired in the publish path) fetches the
+    // URL, runs it through the same compression pipeline as an upload and returns a
+    // stored responsive <img>; nothing is fetched when the caller does not supply one.
+    if (typeof rehost !== 'function') return null;
+    const stored = await rehost(src, { alt: a.alt || '', hero });
+    if (!stored || !stored.html) return null;
+    return { html: hero ? heroLoadAttrs(stored.html) : stored.html, info: { src, rehosted: true, hero } };
+  }
 
   // The hero is the image Blogger turns into og:image, so it has to reach 1200px.
   const planned = await plan(parsed, { minWidth: hero ? SOCIAL_MIN_SOURCE : 0 });
@@ -269,7 +284,7 @@ async function optimizeImgTag(tag, { hero = false } = {}) {
  * Idempotent: <picture> blocks are left alone, so re-running on an optimized post
  * changes nothing.
  */
-async function optimizeHtmlImages(html) {
+async function optimizeHtmlImages(html, { rehost = null } = {}) {
   const source = String(html || '');
   const blocks = source.split(/(<picture\b[\s\S]*?<\/picture>)/i);
   const images = [];
@@ -279,7 +294,7 @@ async function optimizeHtmlImages(html) {
     for (let j = 0; j < chunks.length; j += 1) {
       if (!/^<img\b/i.test(chunks[j])) continue;
       // eslint-disable-next-line no-await-in-loop
-      const out = await optimizeImgTag(chunks[j], { hero: images.length === 0 });
+      const out = await optimizeImgTag(chunks[j], { hero: images.length === 0, rehost });
       if (!out) continue;
       chunks[j] = out.html;
       images.push(out.info);
@@ -316,6 +331,7 @@ async function raiseHeroWidth(html, { minWidth = SOCIAL_MIN_SOURCE } = {}) {
 module.exports = {
   optimizeHtmlImages,
   optimizeImgTag,
+  heroLoadAttrs,
   raiseHeroWidth,
   SOCIAL_MIN_SOURCE,
   parseWikimedia,

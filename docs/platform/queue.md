@@ -500,3 +500,27 @@ order of what blocks what:
 The rule underneath all three: a platform that can satisfy its own gate has no gate. The desk
 supplies its own sources with their text; the platform's job is to make that the easy path, not to
 fill it in for them.
+
+## Closed: not ours to chase
+
+Measured 21 December 2026 on the live post pages, in a mobile Chrome at 412x823, DPR 2.625,
+4x CPU throttle and Slow 4G. Recorded here so the next performance pass does not spend a
+day on either.
+
+- **About 103 KB of JavaScript is Blogger's own.** `widgets.js` (53 KB gzip) is the widget
+  runtime behind the share button, search, Popular Posts and the contact form;
+  `indie_compiled.js` (50 KB) is generated from the theme by Blogger; the comment iframe
+  script (6.5 KB) is injected with the comment form and is not in the template. TBT on a
+  post page (184 ms AI Pulse, 407 ms Setve Guides) is almost all of this. No CSS or
+  template edit removes it. Only replacing the theme with one of the repo's zero-JS themes
+  (`templates/slate`, `paper`, `pulse`, `mono`) does, and that is a redesign decision, not
+  a performance patch.
+- **The Setve Guides home page's 278 KB of thumbnails is Blogger's widget.** Seven
+  `lh3.googleusercontent.com` images, 278 KB of the page's 316 KB, and the LCP element is
+  one of them (3.28 s). The widget markup carries no `loading="lazy"` and the URLs are
+  Blogger's own resizing proxy, so neither the theme nor the publish path can resize them.
+  The only levers are the widget's own settings (Layout > Popular Posts > thumbnail off) or
+  not using it.
+- **The inline CSS (85 KB decoded) is Blogger's.** It is the theme's `@font-face` and
+  layout declarations, inlined into the HTML by Blogger. It gzips to about 13 KB and is not
+  a separate request, so it is not worth chasing either.

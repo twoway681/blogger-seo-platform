@@ -30,6 +30,11 @@ function inline(s) {
 
 function convert(md) {
   const lines = md.replace(/\r/g, '').split('\n');
+  // The first picture in a draft is the hero: Blogger turns it into og:image and it is
+  // the element LCP is measured on, so it is eager and high priority. Every later one is
+  // below the fold and stays lazy. Width and height are added by the publish pipeline,
+  // which is the first place the real dimensions are known.
+  let figures = 0;
   let i = 0;
   if (lines[0] === '---') { i = 1; while (i < lines.length && lines[i] !== '---') i++; i++; }
 
@@ -63,7 +68,9 @@ function convert(md) {
         caption = lines[j].trim();
         i = j;
       }
-      out.push('<figure>' + `<img src="${img[2]}" alt="${esc(img[1])}" loading="eager">` +
+      const loadAttrs = figures === 0 ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
+      figures += 1;
+      out.push('<figure>' + `<img src="${img[2]}" alt="${esc(img[1])}" ${loadAttrs}>` +
         (caption ? `<figcaption>${inline(caption)}</figcaption>` : '') + '</figure>');
       continue;
     }

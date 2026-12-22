@@ -1079,6 +1079,33 @@ function assertPublishGate(gate, { blocks = false } = {}) {
   throw err;
 }
 
+// Fetch, resize and store an image the body already points at. server/images/remote.js
+// can only plan responsive sources on hosts that publish fixed thumbnail widths, so every
+// other hero shipped as one fixed-size file; this is the verb that closes that gap, using
+// the same compression pipeline and the same store as an editor upload.
+function rehostForPublish(user) {
+  return async (url, { alt = '', hero = false } = {}) => {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      const r = await fetch(url, { redirect: 'follow', signal: controller.signal, headers: { accept: 'image/*,*/*;q=0.8' } });
+      clearTimeout(timer);
+      if (r.status !== 200) return null;
+      const type = String(r.headers.get('content-type') || '');
+      if (!/^image\//i.test(type)) return null;
+      const buffer = Buffer.from(await r.arrayBuffer());
+      if (!buffer.length || buffer.length > REHOST_MAX_BYTES) return null;
+      const name = url.split('/').pop().split('?')[0] || 'image';
+      const result = await processImage({ buffer, originalName: name, alt, userId: user.id, hero });
+      return { html: result.html, variants: result.variants };
+    } catch (err) {
+      // A hero that cannot be rehosted is left exactly as it is; the publish still runs.
+      console.warn(`[images] rehost skipped for ${url}: ${err.message}`);
+      return null;
+    }
+  };
+}
+
 async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   // Pre-publish claim check. Runs on everything that becomes public; a draft is
   // only reported on, so the writer can still save work in progress. Sources come
@@ -1101,7 +1128,7 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   // no image upload, so a hotlinked photo keeps its own host; this is where a 960px
   // JPEG that fills a 293px phone slot becomes a phone-sized WebP with a desktop
   // source behind it.
-  const optimized = await optimizeHtmlImages(post.html);
+  const optimized = await optimizeHtmlImages(post.html, { rehost: rehostForPublish(user) });
   if (optimized.images.length) post = { ...post, html: optimized.html };
   // Blogger turns the FIRST image of the body into og:image and the featured image,
   // and its proxy will not upscale, so a 960px hero ships a 960x630 card. Raise the

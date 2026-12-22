@@ -15,7 +15,7 @@ const WEBP_QUALITY = 80;
  * processImage({ buffer, originalName, alt, userId })
  * -> { id, alt, bytesIn, variants: [{width,url,bytes}], html }
  */
-async function processImage({ buffer, originalName, alt = '', userId }) {
+async function processImage({ buffer, originalName, alt = '', userId, hero = false }) {
   const bytesIn = buffer.length;
   const meta = await sharp(buffer).metadata();
   const srcWidth = meta.width || MAX_WIDTH;
@@ -42,7 +42,18 @@ async function processImage({ buffer, originalName, alt = '', userId }) {
   const largest = variants[variants.length - 1];
   const srcset = variants.map((v) => `${v.url} ${v.width}w`).join(', ');
   const safeAlt = escapeAttr(alt);
-  const html = `<img src="${largest.url}" srcset="${srcset}" sizes="(max-width: 800px) 100vw, 800px" alt="${safeAlt}" loading="lazy" decoding="async" style="max-width:100%;height:auto;" />`;
+  // A hero is the element LCP is measured on, so it must not be lazy and it must carry
+  // its own box: width and height reserve the space before the bytes land, which is what
+  // keeps CLS at 0 when the image arrives late on a phone.
+  const heroHeight = meta.height && meta.width
+    ? Math.round((largest.width * meta.height) / meta.width)
+    : null;
+  const dimAttrs = heroHeight ? ` width="${largest.width}" height="${heroHeight}"` : '';
+  const loadAttrs = hero ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
+  // The reading column is 100vw - 67px on a phone (32px body margin plus 1.1rem of
+  // post-body padding each side) and 40rem on desktop; 800px is the desktop cap.
+  const sizes = '(max-width: 800px) calc(100vw - 67px), 800px';
+  const html = `<img src="${largest.url}" srcset="${srcset}" sizes="${sizes}"${dimAttrs} alt="${safeAlt}" ${loadAttrs} style="max-width:100%;height:auto;" />`;
 
   return {
     id: hash,
