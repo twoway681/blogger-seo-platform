@@ -1201,3 +1201,46 @@ the desk-stage row's job, not this one. Nothing here reconciles a revision writt
 with a page edited by hand in Blogger afterwards; the ledger records what this app sent, and a hand
 edit after that is invisible to it. And the revision history reads one page at a time: there is no
 view across the blog of what changed this week.
+## 2026-12-21 - the reader number stops being a guess
+
+**Why.** The audit found 16 of 33 live posts could not record a reader: 12 of 22 on AI Pulse and
+3 of 11 on Setve Guides carried no beacon, and the FTC post carried one pointed at the blog
+itself, so every hit was a 404 while presence alone called it instrumented. The move to Redis on
+20 December left the pre-migration counts behind in a suspended store, so all-time fell to 4 views
+and 2 readers against the 56 and 69 the Saturday report quoted. And our own browser checks still
+landed as readers, because the desk flag was opt-in.
+
+**Changed.** Four things, each pinned by a test.
+`server/stats/snippet.js`: the body beacon carries a `window.__bsMeasure` guard, and a new
+`themeSnippet()` shares it and additionally refuses to fire when the document already holds a
+beacon script - so a body and the theme cannot count one reader twice, including bodies written
+before the guard existed. The beacon also reads a `bs_desk=1` cookie, so a desk browser is
+labelled without anyone remembering a query string.
+`scripts/instrument-posts.mjs`: reports and patches both gaps (missing, and reporting elsewhere),
+repointing in place rather than appending a second beacon, and `--theme` prints the snippet to
+paste into the theme.
+`server/stats/canary.js` and `GET /api/measure/canary`: one synthetic desk hit written and read
+back from the store; `vercel.json` runs it daily at 03:00 UTC. `rollup()` counts canaries as
+`canaryHits` and never as views, readers or posts.
+`server/lib/desk-url.js` (`withDesk`), used by `scripts/desk/capture.cjs` and
+`server/publish/verify.js`; `verifyRendered` now fails a beacon that reports anywhere other than
+the app's endpoint, which is the check that would have caught the FTC post.
+`docs/platform/reader-instrumentation.md` is the contract, including the write-off.
+
+**Verified.** 464/464 tests, including 8 new ones (guard, theme CDATA and scan, cookie flag,
+mispointed beacon, `withDesk` idempotence, canary writes and reads back, a store that refuses the
+write fails the canary, a canary is never a reader) and one existing fixture updated because it
+asserted a beacon with no URL. Measured live, 21 December: AI Pulse 10 of 22 report to the app,
+Setve 8 of 11; the store held 13 events, 8 views, 3 readers, 4 desk hits at 22:12 IST.
+
+**Live, the same night.** All 33 live posts were instrumented by hand in Blogger's HTML view,
+plus the FTC repoint: 22 of 22 on AI Pulse and 12 of 12 on Setve Guides now carry exactly one
+beacon reporting to the app, each verified on its own live page with the publish date and body
+unchanged. The desk loads used to check them landed as `deskHits` (16 by 23:08 IST) and moved
+views and readers not at all, which is the flag working.
+
+**What this does not fix.** The code is not deployed, so the canary, the desk cookie and the
+stricter verification do nothing until the next `vercel deploy --prod`. The theme snippet is not
+pasted, so a post written in Blogger's own editor will ship unmeasured until it is. And 15-19
+December stays unmeasurable for good: the store that held those counts was suspended and nothing
+brings them back.

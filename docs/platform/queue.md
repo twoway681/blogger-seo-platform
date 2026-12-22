@@ -33,6 +33,40 @@ day's row in `change-log.md`.
    not after. Another desk has been blocked on the signed-in browser while a lease sat
    through a reporting step.
 
+## Reader instrumentation, 21 December
+
+The audit found the counter could not be trusted, and not for one reason. Sixteen of 33 live
+posts could not record a reader: 12 of 22 on AI Pulse and 3 of 11 on Setve Guides carried no
+beacon at all, and one carried a beacon pointed at the blog itself. The move to Redis on 20
+December dropped everything written to Blob before it, so the all-time figure fell to 4 views
+and 2 readers while Saturday's report had quoted 56 and 69. And our own browser checks still
+landed as readers, because the desk flag was opt-in.
+
+What is done, and where the contract lives (`docs/platform/reader-instrumentation.md`):
+
+1. **Backfill.** `scripts/instrument-posts.mjs` now reports and patches two gaps, not one: a post
+   with no beacon, and a post whose beacon reports somewhere other than the app. `--apply` per
+   blog. Done by hand on 21 December for all 15 posts that were short (7 from 15 December on,
+   8 from 12-14 December) plus the FTC repoint; every post on both blogs now carries exactly one
+   beacon reporting to the app, checked on each live page.
+2. **Theme snippet.** `--theme` prints the snippet to paste once before `</body>`. It shares the
+   `window.__bsMeasure` guard with the body snippet and refuses to fire over a beacon already in
+   the page, so body and theme cannot count one reader twice, and a post edited in Blogger's own
+   editor is covered.
+3. **Desk flag.** `server/lib/desk-url.js` (`withDesk`), used by every scripted check, plus the
+   `bs_desk=1` cookie set once in the desk browser so every load there is labelled without
+   anyone remembering a query string.
+4. **Canary.** `GET /api/measure/canary` writes one synthetic desk hit and reads it back; Vercel
+   runs it daily at 03:00 UTC. A failed canary is a failed store, not a quiet zero.
+5. **The write-off.** 15-19 December 2026 is permanently uninstrumented. The Blob store was
+   suspended on 20 December and those counts cannot be read back, so they are not a baseline and
+   must never be quoted as one. Every pre-20-December number is a quote from a store that no
+   longer answers.
+
+Owed after the next deploy: run the canary once and read `canaryHits` in the rollup. Owed when
+the Blogger theme UI has been looked at properly: paste the theme snippet on both blogs and
+confirm with one load of a post and one of the home page (exactly one beacon fires per page).
+
 ## Blog pass on setveguides (and the same on AI Pulse where it applies)
 
 Decisions from the user, 16 December, so this is finished in one pass:

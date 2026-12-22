@@ -14,6 +14,7 @@ const collector = require('./collector');
 const snippet = require('./snippet');
 const { rollup, empty, NOTE } = require('./rollup');
 const blob = require('./blob');
+const canary = require('./canary');
 
 module.exports = {
   buildEvent: collector.buildEvent,
@@ -24,8 +25,12 @@ module.exports = {
   empty,
   NOTE,
   measureSnippet: snippet.measureSnippet,
+  themeSnippet: snippet.themeSnippet,
   hasSnippet: snippet.hasSnippet,
+  beaconEndpoints: snippet.beaconEndpoints,
+  canary,
   MARKER: snippet.MARKER,
+  THEME_MARKER: snippet.THEME_MARKER,
   storeEnabled: blob.enabled,
   __reset: collector.__reset,
   __setClient: blob.__setClient,

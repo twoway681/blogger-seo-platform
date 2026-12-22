@@ -48,6 +48,7 @@ const sc = require('../searchconsole/provider');
 const scSnapshot = require('../searchconsole/snapshot');
 const objects = require('../storage/objects');
 const measure = require('../stats/snippet');
+const canary = require('../stats/canary');
 const bing = require('../bing/provider');
 const { suggestInternalLinks, pickRelatedPosts, relatedBlock, hasRelatedBlock, RELATED_MARKER } = require('../links/suggest');
 const hubs = require('../links/hubs');
@@ -151,6 +152,31 @@ async function measureHandler(req, res) {
 }
 router.get('/measure', measureHandler);
 router.post('/measure', measureHandler);
+
+// --- The daily canary ---------------------------------------------------
+// One synthetic desk hit, written and then read back from the store. The beacon answers 204
+// whatever happens, which is right for a reader and useless as an alarm: on 20 December the
+// store refused every write and the reader count just read low. This route is the alarm. It
+// is called by the Vercel cron in vercel.json, and by hand when a number looks wrong.
+//   GET /api/measure/canary -> { ok, id, day, stored, readBack: { found, canaries } }
+// A store that cannot write, or cannot read its own write back, answers 503 with ok:false.
+function canaryAllowed(req) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return true;
+  return req.get('authorization') === `Bearer ${secret}`;
+}
+async function canaryHandler(req, res) {
+  res.set('Cache-Control', 'no-store');
+  if (!canaryAllowed(req)) return res.status(401).json({ ok: false, error: 'canary_needs_the_cron_secret' });
+  try {
+    const out = await canary.run();
+    return res.status(out.ok ? 200 : 503).json(out);
+  } catch (err) {
+    return res.status(503).json({ ok: false, error: err.message });
+  }
+}
+router.get('/measure/canary', canaryHandler);
+router.post('/measure/canary', canaryHandler);
 
 // What the counter has seen, for the app and for a report run. Reads the Blob store
 // the beacon writes to.

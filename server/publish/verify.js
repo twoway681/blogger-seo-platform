@@ -12,6 +12,20 @@
 // HTML and the caller attaches the picture.
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+const config = require('../config');
+const { beaconEndpoints } = require('../stats/snippet');
+const { withDesk } = require('../lib/desk-url');
+
+// The page this check fetches is our own load of our own post, so it is labelled as a desk
+// check. A plain fetch runs no JavaScript, so the beacon does not fire here either way; the
+// label is there so the same URL opened in a browser later cannot count as a reader.
+function beaconCheck(html) {
+  const want = String((config.measure && config.measure.endpoint) || '').replace(/\/$/, '');
+  const found = beaconEndpoints(html);
+  if (!found.length) return { ok: false, detail: 'missing' };
+  if (want && !found.includes(want)) return { ok: false, detail: `reports to ${found.join(', ')} instead of ${want}` };
+  return { ok: true, detail: `present${found.length > 1 ? ` (${found.length} beacons)` : ''}` };
+}
 
 // Blogger escapes an apostrophe in <title> as &#39;, so a title compared as raw text never
 // matches the title we sent. Decode the entities before comparing anything.
@@ -43,7 +57,7 @@ async function verifyRendered(url, { title = '', focusKeyword = '', timeoutMs = 
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-    res = await fetch(url, { headers: { 'user-agent': UA, accept: 'text/html' }, redirect: 'follow', signal: ctrl.signal });
+    res = await fetch(withDesk(url), { headers: { 'user-agent': UA, accept: 'text/html' }, redirect: 'follow', signal: ctrl.signal });
     html = await res.text();
     clearTimeout(timer);
   } catch (err) {
@@ -57,7 +71,7 @@ async function verifyRendered(url, { title = '', focusKeyword = '', timeoutMs = 
     // appended), so the check is that the title appears in it rather than equals it.
     { name: 'title', ok: Boolean(title) && pageTitle.toLowerCase().includes(String(title).toLowerCase().slice(0, 40)), detail: pageTitle.slice(0, 120) },
     { name: 'h1', ok: h1s.length === 1 && (!title || h1s[0].toLowerCase().includes(String(title).toLowerCase().slice(0, 40))), detail: `${h1s.length} H1: ${(h1s[0] || '').slice(0, 80)}` },
-    { name: 'beacon', ok: /\/api\/measure/.test(html), detail: /\/api\/measure/.test(html) ? 'present' : 'missing' },
+    { name: 'beacon', ...beaconCheck(html) },
     { name: 'breadcrumb', ok: /BreadcrumbList/.test(html), detail: /BreadcrumbList/.test(html) ? 'present' : 'missing' },
   ];
   const hero = one(html, /<img\b[^>]*\bsrc=["'](https?:[^"']+)["']/i);

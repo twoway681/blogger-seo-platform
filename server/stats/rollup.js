@@ -18,7 +18,7 @@ function empty({ since = null, until = null, note = '' } = {}) {
     note,
     objects: 0,
     events: 0,
-    totals: { views: 0, readers: 0, botHits: 0, deskHits: 0, countries: {}, referrers: {}, devices: {} },
+    totals: { views: 0, readers: 0, botHits: 0, deskHits: 0, canaryHits: 0, countries: {}, referrers: {}, devices: {} },
     days: [],
     posts: [],
   };
@@ -63,7 +63,7 @@ async function rollup({ since = null, until = null, sinceAt = null, untilAt = nu
     }
   }
 
-  const totals = { views: 0, readers: 0, botHits: 0, deskHits: 0, countries: {}, referrers: {}, devices: {} };
+  const totals = { views: 0, readers: 0, botHits: 0, deskHits: 0, canaryHits: 0, countries: {}, referrers: {}, devices: {} };
   const days = new Map();
   const posts = new Map();
   const readersByDay = new Map();
@@ -74,12 +74,15 @@ async function rollup({ since = null, until = null, sinceAt = null, untilAt = nu
 
   const blogRow = (host) => {
     const key = host || 'unknown';
-    if (!blogs.has(key)) blogs.set(key, { host: key, views: 0, readers: 0, botHits: 0, deskHits: 0, days: new Map() });
+    if (!blogs.has(key)) blogs.set(key, { host: key, views: 0, readers: 0, botHits: 0, deskHits: 0, canaryHits: 0, days: new Map() });
     return blogs.get(key);
   };
 
   for (const ev of events) {
     const blog = blogRow(ev.h);
+    // The daily canary is a store check, not a reading. Counted on its own so a store that
+    // stopped taking writes shows as zero canaries rather than as zero readers.
+    if (ev.n) { totals.canaryHits += 1; blog.canaryHits += 1; continue; }
     if (ev.b) { totals.botHits += 1; blog.botHits += 1; continue; }
     if (ev.k) { totals.deskHits += 1; blog.deskHits += 1; continue; }
     totals.views += 1;
@@ -140,6 +143,7 @@ async function rollup({ since = null, until = null, sinceAt = null, untilAt = nu
         readers: b.readers,
         botHits: b.botHits,
         deskHits: b.deskHits,
+        canaryHits: b.canaryHits,
         days: [...b.days.values()].sort((x, y) => x.day.localeCompare(y.day)),
       }))
       .sort((a, b) => b.views - a.views),

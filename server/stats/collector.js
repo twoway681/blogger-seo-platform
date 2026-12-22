@@ -92,6 +92,29 @@ function buildEvent({ path, referrer, ip, ua, country, host, desk = false, at = 
   return event;
 }
 
+// A canary is one synthetic desk hit, written and then read back, so a store that has
+// stopped accepting writes shows up as a failed canary rather than as a quiet zero on the
+// blog. Its path can never be a real post (year 0000), and rollup() keeps it out of every
+// reader number.
+const CANARY_PATH = '/0000/00/canary.html';
+
+function buildCanary({ id, at = new Date(), host = 'canary.blogsmith' } = {}) {
+  const event = buildEvent({
+    path: CANARY_PATH,
+    host,
+    referrer: '',
+    ip: '127.0.0.1',
+    ua: 'Mozilla/5.0 (compatible; blogsmith-canary)',
+    country: '',
+    desk: true,
+    at,
+  });
+  if (!event) return null;
+  event.n = 1;
+  event.cid = String(id || '').slice(0, 24);
+  return event;
+}
+
 async function flush() {
   if (!buffer.length) return { written: 0 };
   if (timer) { clearTimeout(timer); timer = null; }
@@ -136,4 +159,4 @@ function __reset() {
   lastError = null;
 }
 
-module.exports = { buildEvent, record, flush, status, deviceOf, hostOf, pathOf, POST_PATH, __reset };
+module.exports = { buildEvent, buildCanary, record, flush, status, deviceOf, hostOf, pathOf, POST_PATH, CANARY_PATH, __reset };

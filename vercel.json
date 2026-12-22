@@ -4,5 +4,16 @@
       "includeFiles": "{client/**,templates/**,public/**,docs/**}"
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index.js" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index.js"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/measure/canary",
+      "schedule": "0 3 * * *"
+    }
+  ]
 }

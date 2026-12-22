@@ -4,13 +4,17 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
+// The beacon check now reads the URL the beacon reports to, not just the word "measure": a
+// beacon pointing at the blog itself is how the FTC post looked instrumented and measured
+// nothing. So the fixture carries a real endpoint and the app is told which one to expect.
+process.env.MEASURE_ENDPOINT = 'https://app.example/api/measure';
 const { verifyRendered } = require('../server/publish/verify');
 
 const TITLE = 'Gemini on by Default: FTC\u2019s $1 Billion Google Settlement';
 const GOOD = `<html><head><title>${TITLE} - AI Pulse</title></head><body>
 <h1 class="post-title">${TITLE}</h1>
 <img src="https://example.com/hero.webp" alt="x">
-<script>/* /api/measure */</script>
+<script>navigator.sendBeacon('https://app.example/api/measure?v=1&h=blogsmithai.blogspot.com&p=%2F2026%2F12%2Fpost.html')</script>
 <script type="application/ld+json">{"@type":"BreadcrumbList"}</script></body></html>`;
 
 function serve(handler) {
