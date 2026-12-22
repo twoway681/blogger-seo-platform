@@ -740,33 +740,6 @@ async function withRelatedLinks(user, post, saveTokens) {
   }
 }
 
-// One page that links to every post, kept current on each publish. Google can
-// reach the whole archive from the homepage through this, and readers can too.
-async function syncHubPage(user, blogId, saveTokens) {
-  try {
-    const list = await provider.listPosts(user, blogId, saveTokens);
-    const posts = (list.items || []).filter((p) => p.url);
-    if (!posts.length) return null;
-    const rows = posts
-      .map((p) => {
-        const when = p.published ? new Date(p.published).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
-        return `<li><a href="${escapeHtml(p.url)}">${escapeHtml(p.title || 'Untitled')}</a>${when ? ` <span style="color:#6b7280">- ${when}</span>` : ''}</li>`;
-      })
-      .join('\n');
-    const content = `<p>Every story we have published, newest first.</p>\n<ul>\n${rows}\n</ul>`;
-    const pages = await provider.listPages(user, blogId, saveTokens);
-    const existing = (pages.items || []).find((pg) => String(pg.title || '').trim().toLowerCase() === 'all posts');
-    if (existing && existing.id) {
-      await provider.updatePage(user, blogId, existing.id, { title: 'All posts', content }, saveTokens);
-      return { id: existing.id, updated: true };
-    }
-    const created = await provider.insertPage(user, blogId, { title: 'All posts', content }, saveTokens);
-    return { id: created && created.id, created: true };
-  } catch (err) {
-    return null;
-  }
-}
-
 // Every publish attempt goes through here and is written to the durable publish
 // ledger, including the ones that fail. A ledger problem must never break a
 // publish, so the record call is best effort and reports its own errors.
@@ -774,13 +747,19 @@ async function syncHubPage(user, blogId, saveTokens) {
 // page: found by title, created the first time, rewritten on every publish in that lane
 // so the newest story is on it and its dateModified moves. Best effort - a hub problem
 // is reported in the publish response, never fatal.
-async function syncLaneHubs(user, blogId, saveTokens, { blogUrl = '', blogName = '' } = {}) {
+async function syncLaneHubs(user, blogId, saveTokens, { blogUrl = '', blogName = '', extraPost = null } = {}) {
   const results = [];
   let posts = [];
   let existingPages = [];
   try {
     const list = await provider.listPosts(user, blogId, saveTokens);
     posts = (list.items || []).filter((p) => p.url);
+    // The post being published may not be in the list yet: Blogger's post list can
+    // lag a few seconds behind the insert, and the hub then goes out one story short
+    // until the next publish in the lane. Merge it in explicitly.
+    if (extraPost && extraPost.url && !posts.some((p) => p.url === extraPost.url)) {
+      posts = [extraPost, ...posts];
+    }
     const pages = await provider.listPages(user, blogId, saveTokens);
     existingPages = pages.items || [];
   } catch (err) {
@@ -1455,12 +1434,20 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
         indexing = { url: postUrl, error: err.message };
       }
     }
-    hub = await syncHubPage(user, post.blogId, saveTokens(user.id));
+    // One hub per blog: the lane hub below is the single maintained page (the
+    // separate "All posts" page duplicated it and drifted out of date).
     // Topic hubs: rebuild the lane's page from the live post list, then make sure the
     // post itself links back to it. A page that did not exist when the post was
     // composed gets its link in this same PATCH as the breadcrumb.
     hubsSynced = await syncLaneHubs(user, post.blogId, saveTokens(user.id), {
       blogUrl: blogUrlFor(user.id, post.blogId), blogName: (blog && blog.name) || '',
+      extraPost: {
+        url: postUrl,
+        title: (result && result.title) || post.title || '',
+        labels: (() => { try { return parsePostLabels(post.labels); } catch (err) { return []; } })(),
+        published: (result && result.published) || new Date().toISOString(),
+        content: (result && result.content) || post.html || '',
+      },
     });
     const laneHub = hubsSynced.find((h) => h.lane && related.hub && h.lane === related.hub.lane);
     const hubUrl = (related.hub && related.hub.url) || (laneHub && laneHub.url) || null;
