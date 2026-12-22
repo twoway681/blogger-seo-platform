@@ -162,3 +162,30 @@ test('with no rehost callback a foreign host is left exactly as it was', async (
   assert.strictEqual(out.images.length, 0);
   assert.strictEqual(out.html, html);
 });
+
+// The incident this pins: patch 4 rehosted an image that was already ours - a desk upload served
+// from raw.githubusercontent.com - stored a second copy under a name built from the first name
+// (poe2-...-1000w-<hash>-1000w.webp), and the record's imageSource then pointed at a URL the body
+// did not use, which the publish gate refused as image-source-mismatch. Nothing on our own asset
+// hosts is rehosted now, whatever callback is supplied.
+test('an image we already serve is never rehosted, even when a callback is given', async () => {
+  let called = 0;
+  const rehost = async () => { called += 1; return { html: '<img src="/stored/other.webp">' }; };
+  const own = 'https://raw.githubusercontent.com/twoway681/blogger-seo-platform/refs/heads/main/docs/desk/assets/uploads/poe2-four-mornings-7c8987ba4f36ca20-1000w.webp';
+  const html = `<p>Intro</p><img src="${own}" alt="x" width="1000">`;
+  const out = await remote.optimizeHtmlImages(html, { rehost });
+  assert.equal(called, 0, 'our own host is not fetched');
+  assert.equal(out.images.length, 0);
+  assert.match(out.html, /poe2-four-mornings-7c8987ba4f36ca20-1000w\.webp/, 'the URL is untouched');
+  assert.doesNotMatch(out.html, /-1000w-[0-9a-f]{16}-1000w/, 'no doubled-suffix copy is produced');
+});
+
+test('the doubled-suffix URL a rehost once produced is not something the body carries', async () => {
+  // The body is the source of truth for the hero, and after a rehost it carries the stored
+  // variant. That is why the publish path writes the body and the imageSource in one step.
+  const rehost = async () => ({ html: '<img src="https://store.example/poe2-abc-1000w.webp" loading="lazy">' });
+  const out = await remote.optimizeHtmlImages('<img src="https://publisher.example/x.jpg" alt="x">', { rehost });
+  const heroInBody = (out.html.match(/<img[^>]*src="([^"]+)"/) || [])[1];
+  assert.strictEqual(heroInBody, 'https://store.example/poe2-abc-1000w.webp');
+  assert.match(out.html, /fetchpriority="high"/, 'the rehosted hero is marked as the hero');
+});

@@ -1425,6 +1425,11 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
       // The credit the page actually went out with, resolved from the editor's field when there
       // was no separate imageSource record. Recorded here so the draft and the ledger agree.
       imageSource: resolvedImageSource,
+      // The body that credit was resolved against. When the publish path rehosts a hero it
+      // rewrites the img in the body it is about to send; recording the new URL in imageSource
+      // while the stored body kept the old one leaves a pair the gate refuses on the next
+      // attempt, naming image-source-mismatch. They are written together or not at all.
+      ...(optimized.images.length ? { html: post.html } : {}),
       // Keep the check's findings with the draft so the editor can show them later.
       claimsJson: JSON.stringify(claims),
       lastPayloadJson: JSON.stringify({

@@ -55,6 +55,8 @@ const SOCIAL_MIN_SOURCE = 1200;
 const HERO_WIDTHS = [1280, 1600];
 
 const BLOGGER_HOSTS = /(^|\.)(blogger\.googleusercontent\.com|googleusercontent\.com|bp\.blogspot\.com|blogspot\.com)$/i;
+// Hosts that already serve our own assets: this repo's files, and GitHub's CDN in front of them.
+const OUR_ASSET_HOSTS = /^(raw|objects|media)\.githubusercontent\.com$/i;
 const UA = 'blogsmith-image-pipeline/1.0 (+https://blogsmithai.blogspot.com)';
 
 function esc(s) {
@@ -259,6 +261,12 @@ async function optimizeImgTag(tag, { hero = false, rehost = null } = {}) {
   let host;
   try { host = new URL(src).hostname; } catch { return null; }
   if (BLOGGER_HOSTS.test(host)) return null;
+  // A host we already serve: the desk's own uploads live in this repository and are served by
+  // raw.githubusercontent.com. Rehosting one of those stores a second copy of a file that was
+  // already ours, under a name built from the first name (poe2-...-1000w-<hash>-1000w.webp),
+  // and the record's imageSource then points at a URL the body does not use - which the publish
+  // gate refuses as image-source-mismatch. There is nothing to gain here, so it is left alone.
+  if (OUR_ASSET_HOSTS.test(host)) return null;
   const parsed = parseWikimedia(src);
   if (!parsed) {
     // Every other host serves one fixed size, so a hero from a publisher's CDN is a
