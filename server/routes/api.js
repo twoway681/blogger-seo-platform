@@ -81,6 +81,28 @@ function parseSources(raw) {
   try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
+// The claim gate counts a source as carrying text only past 40 characters (server/claims/check.js,
+// `hasText`). A shorter one is a link wearing a title: the gate cannot check a figure, a threshold
+// or a causal join against it. The desk stage route holds sources to the same bar, because a piece
+// staged with links alone used to publish cleanly and then have its first correction refused - the
+// update re-runs the gate against the stored record, and there is nothing there to check it with.
+const SOURCE_TEXT_MIN = 40;
+function sourceText(s) {
+  return typeof s === 'string' ? '' : String((s && s.text) || '').trim();
+}
+function sourceLabel(s) {
+  if (typeof s === 'string') return s;
+  return String((s && (s.url || s.title)) || 'untitled source');
+}
+function sourcesWithoutText(list) {
+  return (Array.isArray(list) ? list : []).filter((s) => sourceText(s).length <= SOURCE_TEXT_MIN);
+}
+function sourceCounts(list) {
+  const all = Array.isArray(list) ? list : [];
+  const withoutText = sourcesWithoutText(all).length;
+  return { total: all.length, withText: all.length - withoutText, withoutText };
+}
+
 // A blocked claim check is a refusal, not a server error: 409 with the findings so
 // the editor can show exactly which claim failed and why.
 function publishError(res, err) {
@@ -284,13 +306,25 @@ router.post('/desk/stage', requireDesk, async (req, res) => {
     return res.status(403).json({ error: 'out_of_scope', message: `This token is for blog ${req.desk.blogId} only.` });
   }
   if (!String(b.html || '').trim()) return res.status(400).json({ error: 'html_required' });
+  // Refuse before the draft row exists, so a refused stage leaves nothing half-staged.
+  const sources = parseSources(b.sources);
+  const textless = sourcesWithoutText(sources);
+  if (textless.length) {
+    const counts = sourceCounts(sources);
+    return res.status(400).json({
+      error: 'source_text_required',
+      message: `${counts.withoutText} of ${counts.total} source(s) carry no text: ${textless.map(sourceLabel).join(', ')}. Stage the passage each source supports - more than ${SOURCE_TEXT_MIN} characters of the source's own wording - not just its link. The claim gate checks every figure, threshold and causal join against that text, so a piece staged with links alone publishes and then has its first correction refused: the stored record has nothing to check the figure against.`,
+      sources: counts,
+      missing: textless.map((s) => ({ url: typeof s === 'string' ? s : String((s && s.url) || ''), title: typeof s === 'string' ? '' : String((s && s.title) || ''), textChars: sourceText(s).length })),
+    });
+  }
   const post = await drafts.create(req.user.id, { blogId: String(b.blogId), title: String(b.title || '') });
   const patch = {
     html: String(b.html),
     metaDescription: String(b.metaDescription || ''),
     focusKeyword: String(b.focusKeyword || ''),
     labels: JSON.stringify(parseLabels(b.labels)),
-    sources: parseSources(b.sources),
+    sources,
   };
   if (b.imageSource && typeof b.imageSource === 'object') {
     patch.imageSource = {
@@ -301,7 +335,9 @@ router.post('/desk/stage', requireDesk, async (req, res) => {
     };
   }
   const saved = await drafts.update(req.user.id, post.id, patch);
-  res.status(201).json({ id: saved.id, status: saved.status, blogId: saved.blogId, title: saved.title });
+  // The counts come back on every stage, so a caller that builds its own sources can see what the
+  // gate will have to work with instead of finding out at the first correction.
+  res.status(201).json({ id: saved.id, status: saved.status, blogId: saved.blogId, title: saved.title, sources: sourceCounts(sources) });
 });
 
 // Publish a staged piece through the same path the app uses: gate, ledger, beacon, schema,

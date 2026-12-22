@@ -177,3 +177,104 @@ test('a session is not a desk token on the update route', async () => {
   });
   assert.equal(res.status, 401);
 });
+
+// --- Sources at stage time -------------------------------------------------
+// A piece staged with links only published cleanly and then had its first correction refused:
+// the update re-runs the claim gate against the stored record, and a link cannot check a figure.
+// The stage route now holds every source to the gate's own bar for "carries text" (more than 40
+// characters of the source's wording), and says at stage time how many carry it.
+const { checkClaims } = require('../server/claims/check');
+
+const PASSAGE = 'The release notes state the model serves 1,250 tokens per second on a single H100 '
+  + 'because the card does the work alone, and a corrected note on 21 December gives 1,300 tokens per second with batching.';
+const VENDOR = { url: 'https://source.example/vendor', title: 'Release notes' };
+const HERO = 'https://source.example/press/hero.png';
+const deskHeaders = () => ({ Authorization: `Bearer ${deskToken}`, Cookie: '' });
+
+test('staging refuses a source that carries no text, and names the ones to fix', async () => {
+  assert.ok(deskToken, 'needs a minted token');
+  const res = await call('POST', '/api/desk/stage', {
+    headers: deskHeaders(),
+    body: {
+      blogId: 'fake-blog-1', title: 'Links only', html: '<p>x</p>',
+      sources: [VENDOR, { url: 'https://source.example/other', title: 'Other', text: 'too short to check anything' }],
+    },
+  });
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, 'source_text_required');
+  assert.deepEqual(body.sources, { total: 2, withText: 0, withoutText: 2 }, 'the counts say nothing carried text');
+  assert.equal(body.missing.length, 2);
+  assert.equal(body.missing[0].url, VENDOR.url);
+  assert.match(body.message, /source\.example\/vendor/, 'the refusal names the source to fix');
+  assert.match(body.message, /first correction/, 'and says what it costs: the first correction is refused');
+});
+
+test('staging a piece with no sources at all is still allowed, and says so', async () => {
+  const res = await call('POST', '/api/desk/stage', {
+    headers: deskHeaders(),
+    body: { blogId: 'fake-blog-1', title: 'No sources', html: '<p>x</p>' },
+  });
+  assert.equal(res.status, 201);
+  assert.deepEqual((await res.json()).sources, { total: 0, withText: 0, withoutText: 0 });
+});
+
+test('staging reports how many of its sources carry text', async () => {
+  const res = await call('POST', '/api/desk/stage', {
+    headers: deskHeaders(),
+    body: {
+      blogId: 'fake-blog-1', title: 'With passages', html: '<p>x</p>',
+      sources: [{ ...VENDOR, text: PASSAGE }, { url: 'https://source.example/two', title: 'Two', text: PASSAGE }],
+    },
+  });
+  assert.equal(res.status, 201);
+  const body = await res.json();
+  assert.deepEqual(body.sources, { total: 2, withText: 2, withoutText: 0 });
+});
+
+test('a link alone leaves the figure unverifiable; the passage clears it', () => {
+  // This is the failure the stage rule exists to prevent, at the level of the gate itself.
+  const html = '<p>The model serves 1,250 tokens per second on a single H100 '
+    + '<a href="https://source.example/vendor">(release notes)</a>, because the card does the work alone.</p>'
+    + '<p>Sources: <a href="https://source.example/vendor">Release notes</a>.</p>';
+  const linksOnly = checkClaims({ title: 'Throughput', html, sources: [VENDOR] });
+  assert.equal(linksOnly.sourceMode, 'links');
+  assert.ok(linksOnly.blockingCount > 0, `a correction is refused on links alone: ${JSON.stringify(linksOnly.violations)}`);
+  const block = linksOnly.violations.find((v) => v.severity === 'block');
+  assert.equal(block.id, 'causal-join-unsourced', JSON.stringify(block));
+  assert.match(block.detail, /no source text was supplied/i, 'the gate says what is missing: the source text');
+
+  const withPassage = checkClaims({ title: 'Throughput', html, sources: [{ ...VENDOR, text: PASSAGE }] });
+  assert.equal(withPassage.sourceMode, 'text');
+  assert.equal(withPassage.blockingCount, 0, JSON.stringify(withPassage.violations));
+});
+
+test('a staged piece carrying its passages can still be corrected after it publishes', async () => {
+  const html = (figure) => `<p>The model serves ${figure} tokens per second on a single H100 `
+    + '<a href="https://source.example/vendor">(release notes)</a>.</p>'
+    + `<figure><img src="${HERO}" alt="Throughput chart"></figure>`
+    + '<p>Sources: <a href="https://source.example/vendor">Release notes</a>.</p>';
+  const staged = await call('POST', '/api/desk/stage', {
+    headers: deskHeaders(),
+    body: {
+      blogId: 'fake-blog-1', title: 'Throughput note', html: html('1,250'),
+      sources: [{ ...VENDOR, text: PASSAGE }],
+      imageSource: { url: HERO, credit: 'Vendor, 21 December 2026' },
+    },
+  });
+  const stagedBody = await staged.json();
+  assert.equal(staged.status, 201, JSON.stringify(stagedBody));
+
+  const pub = await call('POST', '/api/desk/publish', { headers: deskHeaders(), body: { id: stagedBody.id, mode: 'publish' } });
+  const pubBody = await pub.json();
+  assert.equal(pub.status, 200, JSON.stringify(pubBody));
+  assert.ok(pubBody.url, 'the piece published');
+
+  // The correction runs on a session, against the record the stage wrote.
+  const upd = await call('POST', `/api/posts/${stagedBody.id}/update-published`, {
+    body: { html: html('1,300'), note: 'Corrected the throughput to the figure the notes give with batching.' },
+  });
+  const updBody = await upd.json();
+  assert.equal(upd.status, 200, JSON.stringify(updBody));
+  assert.equal(updBody.url, pubBody.url, 'the URL does not change');
+});

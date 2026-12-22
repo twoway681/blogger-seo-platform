@@ -10,13 +10,40 @@ checks counted as reader hits on it.
 
 | Route | What it does |
 | --- | --- |
-| `POST /api/desk/stage` | Body, sources, image URL, credit, title, description, keyword, labels. Holds the piece as a draft in the app. |
+| `POST /api/desk/stage` | Body, sources with their text, image URL, credit, title, description, keyword, labels. Holds the piece as a draft in the app. |
 | `POST /api/desk/publish` | Publishes a staged draft through the same path the app uses: gate, ledger, beacon, schema, sitemap, index observation. `{"mode":"dry_run"}` runs the gate and sends nothing. |
 | `POST /api/desk/update` | Updates a live page in place, keeping its URL: name it by `id` (draft id) or `url` (as the publish log records it). Same claim gate, same revision log, and the body it replaced is kept. `note` is required. `{"mode":"dry_run"}` reports without sending. |
 
 There is no fourth route. A desk token is refused on every other route - reading drafts, changing
 settings, the other blog, anything admin - and it is refused if it is presented as a session
 cookie. Those refusals are tests (`tests/desk-route.test.js`), not intentions.
+
+## Sources carry the passage, not just the link
+
+Every source in a stage body has to carry the text it supports: more than 40 characters of the
+source's own wording, which is the bar the claim gate uses before it will check a figure against a
+source at all. A source under that bar is refused, and the whole stage with it:
+
+```
+400 { "error": "source_text_required",
+      "message": "1 of 2 source(s) carry no text: https://... . Stage the passage each source supports ...",
+      "sources": { "total": 2, "withText": 1, "withoutText": 1 },
+      "missing": [{ "url": "https://...", "title": "...", "textChars": 0 }] }
+```
+
+A successful stage reports the same counts, so a caller that builds its own sources can see what
+the gate will have to work with. A piece with no sources at all stages fine; it is a link with no
+passage that is refused.
+
+Why the route is strict: on 21 December a piece published through this route and then had its
+first correction refused, because the record it was staged from carried no source text. The update
+re-runs the claim gate against that record, and the gate said what a link cannot: "This page has no
+stored sources, so the figures already on it cannot be checked." A link with a title and no passage
+is the same hole one step less obvious. The refusal at stage time costs a desk a minute; the same
+gap found at the first correction costs it a live page it cannot fix through the app.
+
+What to do: paste the passage the figure, threshold or causal sentence comes from - the format
+`docs/desk/drafts/README.md` already asks for - or drop the source.
 
 ## Getting a token
 
