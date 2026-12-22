@@ -137,3 +137,28 @@ test('optimizeHtmlImages is idempotent and keeps the surrounding markup', async 
     assert.match(once.html, /<p>Body<\/p>/);
   } finally { restore(); }
 });
+
+// A host with no fixed thumbnail widths (anything but Wikimedia) used to be left exactly as it
+// was, so a hero from a publisher's CDN shipped as one fixed file. The publish path now passes a
+// callback that fetches, compresses and stores it; these two pin the branch without a network.
+test('an image on a host with no resize story goes through the rehost callback', async () => {
+  const calls = [];
+  const rehost = async (url, opts) => {
+    calls.push([url, opts]);
+    return { html: '<img src="/stored/hero-768.webp" srcset="/stored/hero-480.webp 480w" alt="x" loading="lazy" decoding="async">' };
+  };
+  const out = await remote.optimizeHtmlImages('<p>Intro</p><img src="https://publisher.example/hero.jpg" alt="x">', { rehost });
+  assert.strictEqual(calls.length, 1, 'the callback is asked once');
+  assert.strictEqual(calls[0][0], 'https://publisher.example/hero.jpg');
+  assert.strictEqual(calls[0][1].hero, true, 'the first image is the hero');
+  assert.match(out.html, /stored\/hero-768\.webp/);
+  assert.match(out.html, /loading="eager" fetchpriority="high"/, 'a rehosted hero loads first');
+  assert.doesNotMatch(out.html, /publisher\.example/, 'the foreign URL is replaced, not kept');
+});
+
+test('with no rehost callback a foreign host is left exactly as it was', async () => {
+  const html = '<p>Intro</p><img src="https://publisher.example/hero.jpg" alt="x">';
+  const out = await remote.optimizeHtmlImages(html);
+  assert.strictEqual(out.images.length, 0);
+  assert.strictEqual(out.html, html);
+});

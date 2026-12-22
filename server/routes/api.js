@@ -1170,7 +1170,7 @@ async function runPublish(user, post, mode, scheduledAt, opts = {}) {
   // no image upload, so a hotlinked photo keeps its own host; this is where a 960px
   // JPEG that fills a 293px phone slot becomes a phone-sized WebP with a desktop
   // source behind it.
-  const optimized = await optimizeHtmlImages(post.html, { rehost: rehostForPublish(user) });
+  const optimized = await optimizeHtmlImages(post.html, { rehost: config.rehostImages ? rehostForPublish(user) : null });
   if (optimized.images.length) post = { ...post, html: optimized.html };
   // Blogger turns the FIRST image of the body into og:image and the featured image,
   // and its proxy will not upscale, so a 960px hero ships a 960x630 card. Raise the

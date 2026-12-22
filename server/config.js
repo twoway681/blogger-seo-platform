@@ -26,6 +26,16 @@ const config = {
   sessionSecret: process.env.SESSION_SECRET || null,
   provider: (process.env.PROVIDER || 'fake').toLowerCase(),
   publishMode: (process.env.PUBLISH_MODE || 'dry_run').toLowerCase(), // 'dry_run' | 'live'
+  // The publish path fetches an image from whatever host the body points at and stores a
+  // responsive copy (server/routes/api.js, rehostForPublish). A test run has no network, and a
+  // body carrying https://source.example/... made four test files sit out the route's own
+  // 20-second abort: the suite went from 45 seconds to 155, which no longer fits in one command,
+  // and a suite that has to be run in halves gets half-read. So rehosting is off by default under
+  // test and on everywhere else; REHOST_IMAGES=on|off overrides either way, and a test that wants
+  // the path passes its own callback to optimizeHtmlImages.
+  rehostImages: process.env.REHOST_IMAGES
+    ? process.env.REHOST_IMAGES.toLowerCase() !== 'off'
+    : !runningUnderTest(),
   // 'auto' -> Vercel Blob when a store is connected, local disk otherwise.
   imageStorage: (process.env.IMAGE_STORAGE || 'auto').toLowerCase(),
   draftsStorage: (process.env.DRAFTS_STORAGE || 'auto').toLowerCase(),
