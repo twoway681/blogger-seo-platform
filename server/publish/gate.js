@@ -16,6 +16,8 @@
 // The BreadcrumbList is not checked here: it is written after Blogger returns the URL, so it
 // belongs to the post-publish verification (server/publish/verify.js).
 
+const { sameImage } = require('./image-identity');
+
 const STOCK_HOSTS = [
   /(^|\.)(upload\.)?wikimedia\.org$/i,
   /(^|\.)unsplash\.com$/i,
@@ -66,8 +68,11 @@ function checkImage({ html, imageSource = null, stockReason = '' } = {}) {
     // The requirement is the credit. Licence is recorded when someone has it, not asked for: the
     // editor has no field for it, and a rule that demands what the tool cannot supply is a wall.
     failures.push({ rule: 'image-source-missing', message: `The hero image has no recorded credit. Send imageSource: { url, credit } for ${hero} - the credit is what the rule needs; licence is optional.` });
-  } else if (String(imageSource.url).trim() !== hero) {
-    failures.push({ rule: 'image-source-mismatch', message: `imageSource.url (${imageSource.url}) is not the hero image (${hero}).` });
+  } else if (!sameImage(imageSource.url, hero)) {
+    // Identity, not the exact string: the pipeline re-encodes the hero on each publish, so the
+    // record holds the upload's variant of the picture and the body the newest one. Two names
+    // for one photograph are not a mismatch; a different photograph is.
+    failures.push({ rule: 'image-source-mismatch', message: `imageSource.url (${imageSource.url}) is not the hero image (${hero}) - not even as another variant of the same file.` });
   } else if (!String(imageSource.credit || '').trim()) {
     failures.push({ rule: 'image-credit-missing', message: 'imageSource.credit is empty. A picture without a credit is not usable.' });
   }

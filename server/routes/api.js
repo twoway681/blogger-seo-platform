@@ -15,6 +15,7 @@ const { suggestQa } = require('../aeo/qa');
 const { composePostPayload } = require('../seo/compose');
 const { withByline } = require('../seo/byline');
 const { runPublishGate } = require('../publish/gate');
+const { sameImage, syncImageSource } = require('../publish/image-identity');
 const { checkImagesReachable } = require('../publish/images-reachable');
 const { verifyRendered } = require('../publish/verify');
 const { ensureSocialImage } = require('../images/social');
@@ -360,6 +361,9 @@ router.post('/desk/stage', requireDesk, async (req, res) => {
       logoReason: String(b.imageSource.logoReason || '').trim(),
     };
   }
+  // The staged body is the page: record the hero it actually carries, not the url the desk typed
+  // from an earlier upload of the same picture.
+  if (patch.imageSource) patch.imageSource = syncImageSource(patch.imageSource, patch.html);
   const saved = await drafts.update(req.user.id, post.id, patch);
   // The counts come back on every stage, so a caller that builds its own sources can see what the
   // gate will have to work with instead of finding out at the first correction.
@@ -473,6 +477,18 @@ router.put('/posts/:id', requireAuth, async (req, res) => {
       // the publish was still refused for having none.
       logoReason: String(src.logoReason || '').trim(),
     };
+  }
+  // The record describes the page it saves. The image pipeline re-encodes the hero on every
+  // publish, so a record left holding the upload's name for it disagrees with the body that holds
+  // the newest name - the same photograph, two file names - and the publish gate read that as a
+  // wrong credit. Set the url from the hero in the body being saved, and leave it alone only when
+  // it names a different picture, which is a mismatch a person has to settle.
+  if (patch.html != null || patch.imageSource !== undefined) {
+    const synced = syncImageSource(
+      patch.imageSource !== undefined ? patch.imageSource : post.imageSource,
+      patch.html != null ? patch.html : post.html,
+    );
+    if (synced) patch.imageSource = synced;
   }
   // Reconciling a draft against a post that already exists: a piece published outside the
   // app's own publish button must not leave its record reading 'draft', or the next click
@@ -1932,22 +1948,29 @@ function heldAsDraft(result) {
   return /^https?:\/\/[^/]+\/?$/.test(url);
 }
 
+// The url the record should carry for a body: the body's own hero when the supplied or stored url
+// names the same picture (the pipeline re-encodes the hero on every publish, so the record's
+// variant goes stale), and the supplied url untouched when it names a different picture, which is
+// a real mismatch the gate has to be able to report.
+function resolvedUrlFor({ supplied = '', kept = '', hero = '' } = {}) {
+  const url = String(supplied || '').trim() || String(kept || '').trim() || String(hero || '').trim();
+  if (hero && url && sameImage(url, hero)) return hero;
+  return url;
+}
+
 function resolveImageSource({ requested = null, stored = null, html = '' } = {}) {
   const req = requested || {};
   const kept = stored || {};
   const credit = String(req.credit || kept.credit || '').trim();
+  const hero = (String(html || '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i) || [])[1] || '';
   if (!credit) {
     // The field is empty: fall back to the credit the caption carries, and say so, so the
     // ledger row records where the credit came from rather than implying a writer typed it.
     const derived = creditFromCaption(html);
     if (!derived) return null;
-    const hero = (String(html || '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i) || [])[1] || '';
-    return { url: String(req.url || '').trim() || String(kept.url || '').trim() || hero, credit: derived, licence: '', from: 'caption' };
+    return { url: resolvedUrlFor({ supplied: req.url, kept: kept.url, hero }), credit: derived, licence: '', from: 'caption' };
   }
-  const hero = (String(html || '').match(/<img[^>]*\bsrc=["']([^"']+)["']/i) || [])[1] || '';
-  // A url that was supplied and does not match the body's hero is a real mismatch: keep it so the
-  // gate can say so. A missing url is filled from the body, which is the pasted-HTML case.
-  const url = String(req.url || '').trim() || String(kept.url || '').trim() || hero;
+  const url = resolvedUrlFor({ supplied: req.url, kept: kept.url, hero });
   return { url, credit, licence: String(req.licence || kept.licence || '').trim(), from: 'field' };
 }
 
@@ -2321,6 +2344,8 @@ async function applyInPlaceUpdate(req, post, input, res) {
         html,
         labels: JSON.stringify(labels),
         metaDescription,
+        // The record follows the page it now serves, hero included.
+        imageSource: resolvedUpdateImage || post.imageSource || null,
         publishedAt: publishedAt || post.publishedAt || null,
         revisions,
         seoJson: JSON.stringify(analysis),
