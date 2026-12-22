@@ -20,6 +20,7 @@ const db = require('../db');
 const config = require('../config');
 const blobStore = require('./blobStore');
 const draftsRepo = require('../posts/repo');
+const measure = require('../stats/snippet');
 
 // One place mapping database columns to the field names the API and Blob objects use.
 const FIELDS = [
@@ -504,9 +505,31 @@ async function keepDraftRecord({ userId, blogId, item, bloggerPostId, url }) {
   let rows = [];
   try { rows = await draftsRepo.listForBlog(userId, String(blogId)); } catch (err) { return null; }
   if ((rows || []).some((r) => String(r.bloggerPostId || '') === String(bloggerPostId))) return null;
+  // The post was written in Blogger's own editor, so it never went through the publish path
+  // and carries no reader beacon: its own desk checks then counted as reader hits, and the
+  // only fix was someone appending the snippet by hand. The import appends the same snippet
+  // the publish path emits (server/stats/snippet.js), and the marker guard means a post that
+  // already carries one gains nothing. The body's own words are never touched: the snippet
+  // goes after them, on its own line.
+  const body = item.content == null ? '' : String(item.content);
+  let html = body;
+  let beacon = null;
+  if (config.measure.enabled && !measure.hasSnippet(body)) {
+    const snippet = measure.measureSnippet({ endpoint: config.measure.endpoint });
+    if (snippet) {
+      html = `${body}\n${snippet}`;
+      beacon = {
+        addedBy: 'blogger_sync',
+        at: new Date().toISOString(),
+        endpoint: config.measure.endpoint,
+      };
+      console.log(`[ledger] sync added the reader beacon to "${item.title || bloggerPostId}" ${url || ''}`.trim());
+    }
+  }
   const created = await draftsRepo.create(userId, { blogId: String(blogId), title: item.title || '' });
   return draftsRepo.update(userId, created.id, {
-    html: item.content || '',
+    html,
+    beacon,
     status: 'published',
     bloggerPostId: String(bloggerPostId),
     publishedUrl: url || null,

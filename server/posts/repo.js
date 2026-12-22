@@ -25,7 +25,10 @@ const WRITABLE = ['blogId', 'bloggerPostId', 'title', 'html', 'metaDescription',
   'publishedAt', 'revisions',
   // Where the hero image came from, and who to credit. The publish gate refuses an image
   // with no recorded source, so the record has to be able to carry one.
-  'imageSource'];
+  'imageSource',
+  // The reader beacon the ledger sync appended to an imported body, so the record says
+  // where the beacon came from rather than looking like the writer's own markup.
+  'beacon'];
 
 const nowIso = () => new Date().toISOString();
 
@@ -69,6 +72,10 @@ function normalize(record) {
   if (typeof rec.imageSource === 'string') {
     try { rec.imageSource = rec.imageSource ? JSON.parse(rec.imageSource) : null; } catch { rec.imageSource = null; }
   }
+  if (typeof rec.beacon === 'string') {
+    try { rec.beacon = rec.beacon ? JSON.parse(rec.beacon) : null; } catch { rec.beacon = null; }
+  }
+  if (!rec.beacon || typeof rec.beacon !== 'object') rec.beacon = null;
   if (rec.imageSource && typeof rec.imageSource === 'object') {
     rec.imageSource = {
       url: rec.imageSource.url ? String(rec.imageSource.url) : '',
@@ -110,6 +117,7 @@ function toApi(record) {
     claimsJson: r.claimsJson,
     publishedAt: r.publishedAt || null,
     imageSource: r.imageSource,
+    beacon: r.beacon,
     revisions: r.revisions,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
